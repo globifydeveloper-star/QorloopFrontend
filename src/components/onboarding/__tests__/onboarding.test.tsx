@@ -47,85 +47,58 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); clients.forEach(q => q.clear()); clients = []; onboardingTiming.pollMs = defaultPollMs; vi.unstubAllGlobals(); });
 
-describe('get-started checklist', () => {
-  it('links to How it works from the card, on the Dashboard and on the Help & onboarding page', async () => {
-    for (const ui of [<OnboardingChecklist />, <OnboardingPage />]) {
-      const { unmount } = mount(ui);
-      await screen.findByRole('progressbar');
-      const card = within(screen.getByRole('region', { name: 'Get started' }));
-      const link = card.getByRole('link', { name: 'New to Qorloop? Read How it works.' });
-      expect(link.getAttribute('href')).toBe('/how-it-works');
-      expect(matchView('/how-it-works')).toEqual({ view: 'how-it-works' });
-      fireEvent.click(link);
-      expect(screen.getByTestId('where').textContent).toBe('/how-it-works');
-      unmount();
-    }
-  });
+const card = () => screen.queryByRole('region', { name: 'Get started' });
+const uploadButton = () => screen.findByRole('button', { name: 'Upload ERP file' });
 
-  it('links to the price-source card on the Pricing screen for a role that can see pricing', async () => {
-    const { unmount } = mount();
-    await screen.findByRole('progressbar');
-    expect(screen.queryByRole('link', { name: 'Set how your prices are decided' })).toBeNull();
-    unmount();
-    perms.add('pricing.view');
-    mount();
-    await screen.findByRole('progressbar');
-    const link = within(screen.getByRole('region', { name: 'Get started' })).getByRole('link', { name: 'Set how your prices are decided' });
-    expect(link.getAttribute('href')).toBe('/pricing#price-source');
-    expect(matchView('/pricing')).toEqual({ view: 'markups' });
+describe('get started', () => {
+  it('shows loading, then one action only: upload the ERP file', async () => {
+    mount(); expect(screen.getByRole('status', { name: 'Loading get started…' })).toBeTruthy();
+    fireEvent.click(await uploadButton());
+    expect(app.openUploadModal).toHaveBeenCalledWith('erp');
+    const region = within(card()!);
+    expect(region.getByText('Upload your ERP file to bring your products into Qorloop.')).toBeTruthy();
+    // Nothing else: no progress, no other steps, no links.
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(region.queryAllByRole('listitem')).toHaveLength(0);
+    expect(region.queryAllByRole('link')).toHaveLength(0);
+    expect(region.queryByText(/marketplace/i)).toBeNull();
+    expect(region.getAllByRole('button')).toHaveLength(1);
   });
-
-  it('shows loading, then four required steps with step one next and separate optional work for a new tenant', async () => {
-    mount(); expect(screen.getByRole('status', { name: 'Loading get-started checklist…' })).toBeTruthy();
-    expect((await screen.findByRole('progressbar')).getAttribute('aria-valuenow')).toBe('0');
-    const required = within(screen.getByRole('region', { name: 'Required steps' }));
-    const rows = required.getAllByRole('listitem'); expect(rows).toHaveLength(4);
-    expect(rows[0].getAttribute('aria-current')).toBe('step'); expect(within(rows[0]).getByText('Next')).toBeTruthy();
-    expect(required.getAllByText('To do')).toHaveLength(3);
-    const optional = within(screen.getByRole('region', { name: 'Optional steps' }));
-    expect(optional.getAllByRole('listitem')).toHaveLength(3); expect(optional.getAllByText('Optional')).toHaveLength(3); expect(optional.queryByText('Next')).toBeNull();
-    expect(screen.getByText('Server description for Secure your account.')).toBeTruthy(); expect(screen.queryByText(/categor/i)).toBeNull();
-    expect(screen.queryByText(/Recorded/)).toBeNull();
+  it('still asks for the ERP file when other steps are done, and hides once it is', async () => {
+    current = progress(['owner_mfa', 'marketplace_upload']); const first = mount();
+    expect(await uploadButton()).toBeTruthy(); first.unmount();
+    current = progress(['owner_mfa', 'erp_upload']); mount();
+    await waitFor(() => expect(onboardingCalls()).toHaveLength(2));
+    await waitFor(() => expect(card()).toBeNull());
   });
-  it('uses partial API progress, out-of-order statuses and Qatar timestamps; null MFA time stays absent', async () => {
-    current = progress(['owner_mfa', 'marketplace_upload']); mount();
-    const bar = await screen.findByRole('progressbar'); expect(bar.getAttribute('aria-valuenow')).toBe('50');
-    const rows = within(screen.getByRole('region', { name: 'Required steps' })).getAllByRole('listitem');
-    expect(within(rows[0]).getByText('Done')).toBeTruthy(); expect(rows[0].textContent).not.toContain('Recorded');
-    expect(within(rows[1]).getByText('Next')).toBeTruthy(); expect(within(rows[2]).getByText('Done')).toBeTruthy();
-    expect(screen.getByText('Recorded 03 Nov 2026, 11:30 (Qatar time)')).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Marketplace upload evidence' }).textContent).toContain('Talabat: Applied upload · 03 Nov 2026, 11:30 (Qatar time)');
+  it('tells a user who cannot upload who can, without a button', async () => {
+    perms.delete('uploads.upload'); mount();
+    expect(await screen.findByText('Ask a team member who can upload files to upload the ERP file.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Upload ERP file' })).toBeNull();
   });
-  it.each(['catalogue_manager', 'analyst'] as const)('renders no wizard and makes no onboarding call for %s', value => {
-    role = value; mount(); expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull(); expect(fetchMock).not.toHaveBeenCalled();
+  it.each(['catalogue_manager', 'analyst'] as const)('renders nothing and makes no onboarding call for %s', value => {
+    role = value; mount(); expect(card()).toBeNull(); expect(fetchMock).not.toHaveBeenCalled();
   });
-  it('shows Owner progress from the API and hides with the flag off or an empty server step list', async () => {
-    role = 'owner'; current = progress(['owner_mfa']); const first = mount();
-    expect((await screen.findByRole('progressbar')).getAttribute('aria-valuenow')).toBe('25'); first.unmount();
+  it('hides with the flag off or an empty server step list', async () => {
     current = { steps: [], percent: 0, nextStepId: null, complete: false, marketplaces: [] }; mount();
-    await waitFor(() => expect(onboardingCalls()).toHaveLength(2)); await waitFor(() => expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull());
+    await waitFor(() => expect(onboardingCalls()).toHaveLength(1)); await waitFor(() => expect(card()).toBeNull());
     cleanup(); fetchMock.mockClear(); vi.stubEnv('VITE_REAL_ONBOARDING', ''); mount(); expect(fetchMock).not.toHaveBeenCalled();
   });
-  it('hides a complete Dashboard card automatically, keeps Help completion honest, and can show evidence loss later', async () => {
+  it('shows on the Dashboard until the ERP file is applied; the Help page then says so', async () => {
     vi.stubEnv('VITE_REAL_RECON', 'true'); const { qc } = mount(<DashboardView />);
-    await screen.findByRole('progressbar'); expect(screen.getByText('Real dashboard content')).toBeTruthy();
-    current = completeProgress(); await act(async () => { await invalidateOnboarding(qc); });
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull()); expect(screen.getByText('Real dashboard content')).toBeTruthy();
-    current = progress(['owner_mfa']); await act(async () => { await invalidateOnboarding(qc); });
-    expect((await screen.findByRole('progressbar')).getAttribute('aria-valuenow')).toBe('25');
-    cleanup(); current = completeProgress(); mount(<OnboardingPage />, '/onboarding');
-    expect(await screen.findByText("You're all set")).toBeTruthy(); expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull();
+    await uploadButton(); expect(screen.getByText('Real dashboard content')).toBeTruthy();
+    current = progress(['owner_mfa', 'erp_upload']); await act(async () => { await invalidateOnboarding(qc); });
+    await waitFor(() => expect(card()).toBeNull()); expect(screen.getByText('Real dashboard content')).toBeTruthy();
+    cleanup(); mount(<OnboardingPage />, '/onboarding');
+    expect(await screen.findByText("You're all set")).toBeTruthy(); expect(card()).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Open the Dashboard' }));
+    expect(screen.getByTestId('where').textContent).toBe('/');
   });
-  it('does not count optional evidence toward required progress or hide remaining required work', async () => {
-    current.steps.filter(s => !s.required).forEach(s => { s.status = 'done'; s.doneAt = EVIDENCE_TIME; }); mount();
-    expect((await screen.findByRole('progressbar')).getAttribute('aria-valuenow')).toBe('0');
-    expect(within(screen.getByRole('region', { name: 'Optional steps' })).getAllByText('Done')).toHaveLength(3);
-  });
-  it('refreshes incomplete server evidence automatically, hides the complete card and stops polling', async () => {
+  it('refreshes server evidence while the ERP file is pending, hides the card and stops polling', async () => {
     onboardingTiming.pollMs = 20;
-    mount(); await screen.findByRole('progressbar');
-    current = completeProgress();
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull());
+    mount(); await uploadButton();
+    current = progress(['erp_upload']);
+    await waitFor(() => expect(card()).toBeNull());
     const reads = onboardingCalls().length;
     await new Promise(resolve => setTimeout(resolve, 60));
     expect(onboardingCalls()).toHaveLength(reads);
@@ -133,21 +106,12 @@ describe('get-started checklist', () => {
   });
 });
 
-describe('all committed action targets', () => {
-  it.each([
-    ['Review security', '/settings#security'], ['Upload ERP file', '/uploads?start=erp'], ['Choose marketplace', '/uploads?start=marketplace'], ['Open dashboard', '/'],
-    ['Invite team member', '/settings/team?invite=1'], ['Review pricing', '/pricing'], ['Generate files', '/files'],
-  ])('navigates %s to %s without a progress write', async (label, path) => {
-    mount(); fireEvent.click(await screen.findByRole('link', { name: label }));
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(path));
-    expect(matchView(path.split(/[?#]/)[0])).not.toBeNull();
-    expect(fetchMock.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
-  });
+describe('route entries and the upload modal', () => {
   it.each(['erp', 'marketplace'])('opens and consumes the %s upload entry while retaining other query parameters', async source => {
     mount(<OnboardingRouteActions />, `/uploads?start=${source}&retain=1`);
     await waitFor(() => expect(app.openUploadModal).toHaveBeenCalledWith(source));
     expect(screen.getByTestId('where').textContent).toBe('/uploads?retain=1'); expect(app.openUploadModal).toHaveBeenCalledTimes(1);
+    expect(matchView('/uploads')).not.toBeNull();
   });
   it('opens the team invitation form and consumes its entry without sending anything', async () => {
     handler = async () => ok([]); mount(<TeamView />, '/settings/team?invite=1');
@@ -167,9 +131,13 @@ describe('all committed action targets', () => {
     expect((screen.getByRole('button', { name: 'Upload' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole('list', { name: 'Marketplace upload evidence' }).textContent).toContain('03 Nov 2026, 11:30 (Qatar time)');
   });
-  it('preselects ERP for the ERP upload entry', () => {
+  it('asks only for the file for the ERP upload entry', () => {
     app.uploadModalPreselectedSource = 'erp'; mount(<RealUploadModal />);
-    expect(screen.getByRole('button', { name: 'ERP' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('heading', { name: 'Upload your ERP file' })).toBeTruthy();
+    for (const name of ['ERP', 'Talabat', 'Snoonu']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByText('2. File contains')).toBeNull();
+    fireEvent.change(screen.getByTestId('upload-input'), { target: { files: [new File(['barcode,name\n1,Water'], 'erp.csv', { type: 'text/csv' })] } });
+    expect((screen.getByRole('button', { name: 'Upload' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
@@ -178,7 +146,7 @@ describe('shared onboarding error states', () => {
     handler = async () => { if (kind === 'network') throw new TypeError('Failed to fetch'); return new Response(JSON.stringify({ error: { code: 'UPSTREAM_UNREACHABLE', message: 'Unavailable' } }), { status: 503 }); };
     mount(); expect(await screen.findByText("Qorloop can't reach the server. Check your connection and try again.")).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull(); expect(document.body.textContent).not.toContain('Request ID');
-    handler = async () => ok(current); fireEvent.click(screen.getByRole('button', { name: 'Try again' })); expect(await screen.findByRole('progressbar')).toBeTruthy();
+    handler = async () => ok(current); fireEvent.click(screen.getByRole('button', { name: 'Try again' })); expect(await uploadButton()).toBeTruthy();
   });
   it('shows 500 Request ID and Copy', async () => {
     const copy = vi.fn(async () => undefined); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: copy } });
@@ -189,32 +157,16 @@ describe('shared onboarding error states', () => {
 });
 
 describe('derived evidence refresh', () => {
-  it('refreshes after a successful invitation and updates optional status from the GET', async () => {
-    handler = async (url, init) => {
-      if (url === '/api/onboarding') return ok(current);
-      if (url === '/api/team/invitations' && init.method === 'POST') {
-        current.steps.find(s => s.id === 'invite_team')!.status = 'done';
-        return ok({ id: 'invitation', email: 'fixture@example.test', role: 'analyst', expiresAt: EVIDENCE_TIME });
-      }
-      return ok([]);
-    };
-    mount(<><OnboardingChecklist /><TeamView /></>); await screen.findByRole('progressbar');
-    fireEvent.click(screen.getByRole('button', { name: 'Invite member' }));
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'fixture@example.test' } }); fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
-    await waitFor(() => expect(onboardingCalls().length).toBeGreaterThan(1));
-    await waitFor(() => expect(screen.getByText('Invite your team').closest('li')!.textContent).toContain('Done'));
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
-  });
-  it('refreshes when a new comparison result arrives and hides the completed Dashboard card', async () => {
+  it('refreshes when a new comparison result arrives and hides the card once the ERP file is in', async () => {
     let computedAt: string | null = null;
-    current = progress(['owner_mfa', 'erp_upload', 'marketplace_upload']);
+    current = progress(['owner_mfa']);
     handler = async url => url.startsWith('/api/recon/summary') ? ok({ reference: 'marketplace', computedAt, marketplaces: [] }) : ok(current);
     const Comparison = () => { useReconSummary(); return null; };
     const { qc } = mount(<><OnboardingChecklist /><Comparison /></>);
-    expect((await screen.findByRole('progressbar')).getAttribute('aria-valuenow')).toBe('75');
+    await uploadButton();
     current = completeProgress(); computedAt = EVIDENCE_TIME;
     await act(async () => { await qc.invalidateQueries({ queryKey: ['recon', 'summary'] }); });
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull());
+    await waitFor(() => expect(card()).toBeNull());
     expect(onboardingCalls().length).toBeGreaterThan(1);
   });
   it('keeps the query untouched when the feature is off', async () => {

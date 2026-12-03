@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Upload, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../auth/AuthContext';
 import { UploadStepError, completeUpload, uploadFile, validateFile } from '../../api/directUpload';
+import { uploadsApi } from '../../api/uploads';
 import { UPLOAD_SOURCES } from '../../api/types';
-import type { UploadContains, UploadSource } from '../../api/types';
-import { SOURCE_LABELS, StatusProgress, UPLOADS_LIST_KEY, errorText, failureCopy, formatBytes, uploadPath, useUploadStatus } from './shared';
+import type { UploadContains, UploadDetail, UploadSource } from '../../api/types';
+import { invalidateOnboarding } from '../onboarding/shared';
+import { SOURCE_LABELS, StatusProgress, UPLOADS_LIST_KEY, errorText, failureCopy, formatBytes, uploadKey, uploadPath, useUploadStatus } from './shared';
 import { useOnboardingProgress } from '../onboarding/OnboardingChecklist';
 import { qatarDateTime } from '../../lib/format';
 
@@ -16,12 +19,20 @@ type Phase =
   | { kind: 'processing'; id: string }
   | { kind: 'error'; message: string; retry: 'restart' | { completeId: string } };
 
-/** Upload modal wired to /api/uploads: create -> PUT to storage -> complete -> poll status. */
+/**
+ * Upload modal wired to /api/uploads: create -> PUT to storage -> complete -> poll status. Opened for the ERP file
+ * ("Upload ERP file") it asks only for the file. The store's first ERP file has nothing to compare with, so once it is
+ * read it is applied straight away and the Dashboard opens; any later file goes to its review page first.
+ */
 export const RealUploadModal: React.FC = () => {
   const { isUploadModalOpen, closeUploadModal, uploadModalPreselectedSource, showToast } = useApp();
+  const { can } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const marketplaceChoice = uploadModalPreselectedSource === 'marketplace';
+  const erpOnly = uploadModalPreselectedSource === 'erp';
+  // The upload this modal applied by itself (the first ERP file), so reaching `applied` opens the Dashboard once.
+  const autoApplied = useRef<string | null>(null);
   const onboarding = useOnboardingProgress(isUploadModalOpen && marketplaceChoice);
   const [source, setSource] = useState<UploadSource | undefined>(uploadModalPreselectedSource === 'marketplace' ? undefined : uploadModalPreselectedSource || 'talabat');
   const [contains, setContains] = useState<UploadContains>('full');
@@ -46,6 +57,38 @@ export const RealUploadModal: React.FC = () => {
   // Leave the modal once the backend has settled on what happens next.
   useEffect(() => {
     if (!processingId || !detail) return;
+    const firstErp = detail.source === 'erp' && detail.status === 'needs_review' && detail.summary?.firstImport === true && can('uploads.apply');
+    if (firstErp && autoApplied.current !== detail.id) {
+      const id = detail.id;
+      autoApplied.current = id;
+      uploadsApi.apply(id).then(rec => {
+        qc.setQueryData<UploadDetail>(uploadKey(id), old => (old ? { ...old, ...rec } : old));
+        void qc.invalidateQueries({ queryKey: uploadKey(id) });
+      }, e => {
+        // Not applied: its review page shows the file and lets the user apply it.
+        console.error('[uploads] applying the first ERP file failed', e);
+        // Leave the processing phase (and keep autoApplied set), so nothing here sends the apply a second time.
+        setPhase({ kind: 'idle' });
+        void qc.invalidateQueries({ queryKey: UPLOADS_LIST_KEY });
+        closeUploadModal();
+        showToast(`Your ERP file was read but could not be applied: ${errorText(e)}`, 'error');
+        navigate(uploadPath(detail));
+      });
+      return;
+    }
+    if (autoApplied.current === detail.id) {
+      if (detail.status !== 'applied') return;
+      autoApplied.current = null;
+      setPhase({ kind: 'idle' });
+      void qc.invalidateQueries({ queryKey: UPLOADS_LIST_KEY });
+      void qc.invalidateQueries({ queryKey: ['products'] });
+      void qc.invalidateQueries({ queryKey: ['recon'] });
+      invalidateOnboarding(qc);
+      closeUploadModal();
+      showToast('Your ERP file was uploaded. Your products are now in Qorloop.', 'success');
+      navigate('/');
+      return;
+    }
     if (detail.status === 'needs_mapping' || detail.status === 'needs_review') {
       void qc.invalidateQueries({ queryKey: UPLOADS_LIST_KEY });
       closeUploadModal();
@@ -55,7 +98,7 @@ export const RealUploadModal: React.FC = () => {
       const copy = failureCopy(detail);
       setPhase({ kind: 'error', message: copy ? `${copy.title}: ${copy.detail} ${copy.next}` : 'This upload was discarded.', retry: 'restart' });
     }
-  }, [processingId, detail, qc, closeUploadModal, navigate]);
+  }, [processingId, detail, qc, closeUploadModal, navigate, can, showToast]);
   useEffect(() => {
     if (!processingId || !status.isError) return;
     console.error('[uploads] reading upload status failed', status.error);
@@ -119,8 +162,10 @@ export const RealUploadModal: React.FC = () => {
       <div role="dialog" aria-modal="true" aria-labelledby="upload-title" className="relative bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 text-gray-900 z-10 border border-gray-100">
         <div className="flex items-start justify-between pb-3">
           <div>
-            <h2 id="upload-title" className="text-xl font-bold text-gray-900 tracking-tight">Upload file</h2>
-            <p className="text-xs text-gray-500 mt-1">Select the source, choose the file and upload it.</p>
+            <h2 id="upload-title" className="text-xl font-bold text-gray-900 tracking-tight">{erpOnly ? 'Upload your ERP file' : 'Upload file'}</h2>
+            <p className={`${erpOnly ? 'text-sm' : 'text-xs'} text-gray-500 mt-1`}>
+              {erpOnly ? 'Choose the file exported from your ERP with all your products.' : 'Select the source, choose the file and upload it.'}
+            </p>
           </div>
           <button onClick={close} aria-label="Close" className="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100">
             <X className="w-5 h-5" />
@@ -128,6 +173,7 @@ export const RealUploadModal: React.FC = () => {
         </div>
 
         <fieldset disabled={busy} className="space-y-5 pt-3">
+          {!erpOnly && <>
           <div>
             <div className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">1. Source</div>
             <div className={`grid ${marketplaceChoice ? 'grid-cols-4' : 'grid-cols-5'} gap-1.5 p-1 bg-gray-50 border border-gray-200 rounded-lg`}>
@@ -163,8 +209,10 @@ export const RealUploadModal: React.FC = () => {
             </div>
           </div>
 
+          </>}
+
           <div>
-            <div className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">3. Choose file</div>
+            {!erpOnly && <div className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">3. Choose file</div>}
             <div
               onClick={() => !busy && inputRef.current?.click()}
               onDragOver={e => { e.preventDefault(); setDragOver(true); }}

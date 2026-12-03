@@ -102,8 +102,9 @@ const Dashboard: React.FC = () => {
 
       {data && <StockConflictsBadge count={data.stockConflicts ?? 0} />}
 
-      {can('pricing.view') && <ActiveOffersDashboard />}
-
+      {/* The marketplace cards are the main column; the running offers sit beside them, not above. */}
+      <div className={`grid grid-cols-1 gap-6 items-start ${can('pricing.view') ? 'xl:grid-cols-3' : ''}`}>
+      <div className="space-y-6 xl:col-span-2 min-w-0">
       {summary.isPending ? (
         <LoadingState label="Loading the comparison…" rows={4} />
       ) : summary.isError && !data ? (
@@ -124,13 +125,16 @@ const Dashboard: React.FC = () => {
           />
         </div>
       ) : (
-        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${summary.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={summary.isFetching}>
+        <div className={`grid grid-cols-1 gap-4 ${can('pricing.view') ? '' : 'lg:grid-cols-2'} ${summary.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={summary.isFetching}>
           {data.marketplaces.map(m => <MarketplaceCard key={m.marketplaceId} summary={m} reference={data.reference} />)}
         </div>
       )}
 
       {/* Two marketplaces compared with each other (needs the real catalogue: GET /api/products). */}
       {data && realCatalogueEnabled() && can('products.view') && <MarketplaceComparisonCard marketplaces={data.marketplaces} />}
+      </div>
+      {can('pricing.view') && <aside className="min-w-0"><ActiveOffersDashboard /></aside>}
+      </div>
     </div>
   );
 };
@@ -171,16 +175,16 @@ const MarketplaceCard: React.FC<{ summary: ReconMarketplaceSummary; reference: R
     <section aria-label={name} className="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 flex flex-col gap-4">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold text-gray-900">{name}</h2>
+          <h2 className="text-lg font-bold text-gray-900">{name}</h2>
           {s.hasData && (
-            <p data-testid="freshness" data-stale={s.stale} className={`mt-1 inline-flex items-center gap-1.5 text-[11px] ${s.stale ? 'text-amber-800 font-semibold' : 'text-gray-500'}`}>
+            <p data-testid="freshness" data-stale={s.stale} className={`mt-1 inline-flex items-center gap-1.5 text-sm ${s.stale ? 'text-amber-800 font-semibold' : 'text-gray-500'}`}>
               {s.stale ? <AlertTriangle className="w-3.5 h-3.5 text-amber-600" aria-hidden /> : <Clock className="w-3.5 h-3.5" aria-hidden />}
               {fresh ?? `${name} upload time unknown`}
               {s.stale && <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px]">Out of date</span>}
             </p>
           )}
         </div>
-        {s.hasData && s.lastUploadAt && <span className="text-[11px] text-gray-400 whitespace-nowrap">Uploaded {qatarDateTime(s.lastUploadAt)}</span>}
+        {s.hasData && s.lastUploadAt && <span className="text-sm text-gray-400 whitespace-nowrap">Uploaded {qatarDateTime(s.lastUploadAt)}</span>}
       </header>
 
       {!s.hasData ? (
@@ -203,21 +207,21 @@ const MarketplaceCard: React.FC<{ summary: ReconMarketplaceSummary; reference: R
             <p data-testid="things-to-fix" className={`text-2xl font-bold ${toFix > 0 ? 'text-gray-900' : 'text-[#027864]'}`}>{thingsToFix(toFix)}</p>
             {REVIEW_CARD_SLOT}
           </div>
-          <details className="group">
-            <summary className="cursor-pointer select-none text-xs font-semibold text-gray-600 hover:text-gray-900">Details</summary>
-            <div className="mt-3 space-y-3">
-              <div className="grid grid-cols-3 gap-3">
-                <Tile label="Total mismatches" value={s.total} testId="tile-total" />
-                <Tile label="Stock" value={s.stock} testId="tile-stock" to={reportLink('stock', s.marketplaceId, reference)} />
-                <Tile label="Price" value={s.price} testId="tile-price" to={reportLink('price', s.marketplaceId, reference)} />
-              </div>
-              <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-gray-500">
-                {([['Listed', s.listed], ['Not listed', s.notListed], ['Missing from ERP', s.missingFromErp], ['New', s.newCount]] as const).map(([k, v]) => (
-                  <div key={k} className="flex gap-1"><dt>{k}</dt><dd className="font-semibold text-gray-800">{v}</dd></div>
-                ))}
-              </dl>
+          {/* Always shown (no "Details" toggle), so what is missing is visible here without going back to the upload. */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <Tile label="Total mismatches" value={s.total} testId="tile-total" />
+              <Tile label="Stock" value={s.stock} testId="tile-stock" to={reportLink('stock', s.marketplaceId, reference)} />
+              <Tile label="Price" value={s.price} testId="tile-price" to={reportLink('price', s.marketplaceId, reference)} />
+              <Tile label="Not listed" value={s.notListed} testId="tile-not-listed" neutral
+                to={realCatalogueEnabled() && can('products.view') ? notListedLink(s.marketplaceId) : undefined} />
             </div>
-          </details>
+            <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-500">
+              {([['Listed', s.listed], ['Missing from ERP', s.missingFromErp], ['New', s.newCount]] as const).map(([k, v]) => (
+                <div key={k} className="flex gap-1"><dt>{k}</dt><dd className="font-semibold text-gray-800">{v}</dd></div>
+              ))}
+            </dl>
+          </div>
           <NeedsAttention summary={s} reference={reference} />
           {realMarketplaceValuesEnabled() && (
             <Link
@@ -235,11 +239,16 @@ const MarketplaceCard: React.FC<{ summary: ReconMarketplaceSummary; reference: R
   );
 };
 
-const Tile: React.FC<{ label: string; value: number; testId: string; to?: string }> = ({ label, value, testId, to }) => {
+/** The Catalogue with one marketplace's columns, showing only the products not listed on it. */
+export const notListedLink = (marketplaceId: string) =>
+  `${pathFor('catalogue')}?${new URLSearchParams({ marketplace: marketplaceId, notListed: '1' })}`;
+
+/** `neutral`: a count that is not a problem to fix (no green "all good" at 0). */
+const Tile: React.FC<{ label: string; value: number; testId: string; to?: string; neutral?: boolean }> = ({ label, value, testId, to, neutral }) => {
   const body = (
     <>
-      <div className="text-[11px] font-medium text-gray-500 flex items-center justify-between">{label}{to && <ChevronRight className="w-3.5 h-3.5" aria-hidden />}</div>
-      <div data-testid={testId} className={`mt-1 text-2xl font-bold ${value > 0 ? 'text-gray-900' : 'text-[#027864]'}`}>{value}</div>
+      <div className="text-sm font-medium text-gray-500 flex items-center justify-between">{label}{to && <ChevronRight className="w-4 h-4" aria-hidden />}</div>
+      <div data-testid={testId} className={`mt-1 text-2xl font-bold ${value > 0 || neutral ? 'text-gray-900' : 'text-[#027864]'}`}>{value}</div>
     </>
   );
   const cls = 'block rounded-xl border border-gray-200 bg-[#F8FBFA] p-3';
@@ -258,8 +267,8 @@ const NeedsAttention: React.FC<{ summary: ReconMarketplaceSummary; reference: Re
 
   return (
     <div aria-label={`Needs attention on ${name}`} role="region" className="border-t border-gray-100 pt-3">
-      <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Needs attention</h3>
-      {s.stock > 0 && <p data-testid="file-note" className="mt-0.5 text-[11px] text-gray-500">{fileNote(s)}</p>}
+      <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">Needs attention</h3>
+      {s.stock > 0 && <p data-testid="file-note" className="mt-0.5 text-xs text-gray-500">{fileNote(s)}</p>}
       {s.stock === 0 ? (
         <p className="mt-2 text-xs text-gray-500">No stock issues on {name}.</p>
       ) : rows.isPending ? (
@@ -276,7 +285,7 @@ const NeedsAttention: React.FC<{ summary: ReconMarketplaceSummary; reference: Re
               <li
                 key={r.productId} data-testid="attention-row" data-issue={r.stockIssue ?? ''}
                 onClick={editable ? e => { if (rowClickOpens(e)) setEditing(r.productId); } : undefined}
-                className={`py-2 flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3 text-xs ${editable ? 'cursor-pointer hover:bg-gray-50' : ''}`}
+                className={`py-2.5 flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3 text-sm ${editable ? 'cursor-pointer hover:bg-gray-50' : ''}`}
               >
                 {meta && (
                   <span className={`self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${meta.tone}`}>
@@ -288,13 +297,13 @@ const NeedsAttention: React.FC<{ summary: ReconMarketplaceSummary; reference: Re
                     {can('products.view')
                       ? <Link to={pathFor('product-detail', r.productId)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.nameEn}</Link>
                       : <span className="font-semibold text-gray-900">{r.nameEn}</span>}
-                    <span className="ml-2 font-mono text-[11px] text-gray-500">{r.barcode}</span>
+                    <span className="ml-2 font-mono text-xs text-gray-500">{r.barcode}</span>
                   </div>
                   <RowValues row={r} kind="stock" reference={reference} />
                 </div>
                 <span className="self-start flex flex-wrap items-center gap-2">
                   {can('files.view') && can('files.preview') && can('files.generate') && r.stockIssue && (
-                    <Link to={stockFileLink(s.marketplaceId, reference)} className="text-[11px] font-semibold text-[#027864] hover:underline">
+                    <Link to={stockFileLink(s.marketplaceId, reference)} className="text-xs font-semibold text-[#027864] hover:underline">
                       Prepare {r.stockIssue === 'available_but_out_of_stock' ? 'Unavailable' : 'Available'} update
                     </Link>
                   )}
@@ -306,7 +315,7 @@ const NeedsAttention: React.FC<{ summary: ReconMarketplaceSummary; reference: Re
         </ul>
       )}
       {s.stock > 0 && (
-        <Link to={reportLink('stock', s.marketplaceId, reference)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#027864] hover:underline">
+        <Link to={reportLink('stock', s.marketplaceId, reference)} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-[#027864] hover:underline">
           See all {s.stock} stock {s.stock === 1 ? 'issue' : 'issues'} <ChevronRight className="w-3.5 h-3.5" aria-hidden />
         </Link>
       )}

@@ -102,9 +102,6 @@ const Dashboard: React.FC = () => {
 
       {data && <StockConflictsBadge count={data.stockConflicts ?? 0} />}
 
-      {/* The marketplace cards are the main column; the running offers sit beside them, not above. */}
-      <div className={`grid grid-cols-1 gap-6 items-start ${can('pricing.view') ? 'xl:grid-cols-3' : ''}`}>
-      <div className="space-y-6 xl:col-span-2 min-w-0">
       {summary.isPending ? (
         <LoadingState label="Loading the comparison…" rows={4} />
       ) : summary.isError && !data ? (
@@ -125,16 +122,27 @@ const Dashboard: React.FC = () => {
           />
         </div>
       ) : (
-        <div className={`grid grid-cols-1 gap-4 ${can('pricing.view') ? '' : 'lg:grid-cols-2'} ${summary.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={summary.isFetching}>
+        // The marketplace cards side by side, across the full width.
+        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 items-start ${summary.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={summary.isFetching}>
           {data.marketplaces.map(m => <MarketplaceCard key={m.marketplaceId} summary={m} reference={data.reference} />)}
         </div>
       )}
 
-      {/* Two marketplaces compared with each other (needs the real catalogue: GET /api/products). */}
-      {data && realCatalogueEnabled() && can('products.view') && <MarketplaceComparisonCard marketplaces={data.marketplaces} />}
-      </div>
-      {can('pricing.view') && <aside className="min-w-0"><ActiveOffersDashboard /></aside>}
-      </div>
+      {/* Below the cards: the two marketplaces compared with each other (needs the real catalogue: GET /api/products),
+          with the running offers in a side panel next to it. */}
+      {(() => {
+        // The comparison card shows only with two marketplaces that have a file; otherwise the offers take the row.
+        const compare = data && realCatalogueEnabled() && can('products.view') && data.marketplaces.filter(m => m.hasData).length >= 2
+          ? <MarketplaceComparisonCard marketplaces={data.marketplaces} /> : null;
+        const offers = can('pricing.view') ? <ActiveOffersDashboard /> : null;
+        if (!compare || !offers) return <>{compare}{offers}</>;
+        return (
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+            <div className="xl:col-span-2 min-w-0">{compare}</div>
+            <aside className="min-w-0">{offers}</aside>
+          </div>
+        );
+      })()}
     </div>
   );
 };
@@ -209,7 +217,7 @@ const MarketplaceCard: React.FC<{ summary: ReconMarketplaceSummary; reference: R
           </div>
           {/* Always shown (no "Details" toggle), so what is missing is visible here without going back to the upload. */}
           <div className="space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4 gap-3">
               <Tile label="Total mismatches" value={s.total} testId="tile-total" />
               <Tile label="Stock" value={s.stock} testId="tile-stock" to={reportLink('stock', s.marketplaceId, reference)} />
               <Tile label="Price" value={s.price} testId="tile-price" to={reportLink('price', s.marketplaceId, reference)} />
@@ -285,7 +293,7 @@ const NeedsAttention: React.FC<{ summary: ReconMarketplaceSummary; reference: Re
               <li
                 key={r.productId} data-testid="attention-row" data-issue={r.stockIssue ?? ''}
                 onClick={editable ? e => { if (rowClickOpens(e)) setEditing(r.productId); } : undefined}
-                className={`py-2.5 flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3 text-sm ${editable ? 'cursor-pointer hover:bg-gray-50' : ''}`}
+                className={`py-2.5 flex flex-col sm:flex-row sm:items-start lg:flex-col 2xl:flex-row gap-1.5 sm:gap-3 text-sm ${editable ? 'cursor-pointer hover:bg-gray-50' : ''}`}
               >
                 {meta && (
                   <span className={`self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[0.6875rem] font-semibold whitespace-nowrap ${meta.tone}`}>

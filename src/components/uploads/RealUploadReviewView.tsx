@@ -399,13 +399,13 @@ const ReviewTable: React.FC<{ tab: ReviewTab; rows: ReviewRow[] }> = ({ tab, row
               <tr key={r.rowNumber} className="hover:bg-gray-50/70">
                 <td className="py-2.5 px-3 text-gray-600 font-mono">{r.rowNumber}</td>
                 {tab === 'all' && <td className="py-2.5 px-3 text-gray-700 whitespace-nowrap">{CHANGE_LABELS[r.changeType] ?? r.changeType}</td>}
-                <td className="py-2.5 px-3 text-gray-700 max-w-[280px] truncate" title={data}>{data}</td>
+                <td className="py-2.5 px-3 text-gray-700 max-w-[17.5rem] truncate" title={data}>{data}</td>
                 {tab !== 'new' && tab !== 'unmatched' && <td className="py-2.5 px-3 text-gray-600 font-mono whitespace-nowrap">{r.matchProductId ?? '—'}</td>}
                 {changeCols.map(c => (
                   <td key={c} className="py-2.5 px-3 whitespace-nowrap">
                     <OldNew field={c} change={r.parsed.change[c]} />
                     {c === 'stock' && r.parsed.change.stockConflict && (
-                      <span data-testid="row-conflict" className="block mt-0.5 text-[11px] font-semibold text-amber-800">Conflict with your edited stock (yours stays)</span>
+                      <span data-testid="row-conflict" className="block mt-0.5 text-[0.6875rem] font-semibold text-amber-800">Conflict with your edited stock (yours stays)</span>
                     )}
                   </td>
                 ))}
@@ -494,7 +494,7 @@ const ErrorsTable: React.FC<{ errors: UploadRowError[] }> = ({ errors }) => (
           <tr key={`${e.row}-${e.column}-${i}`} className="hover:bg-gray-50/70">
             <td className="py-2.5 px-3 text-gray-600 font-mono">{e.row}</td>
             <td className="py-2.5 px-3 font-medium text-gray-900">{e.column ?? '—'}</td>
-            <td className="py-2.5 px-3 font-mono text-gray-600 max-w-[200px] truncate">{e.value ?? ''}</td>
+            <td className="py-2.5 px-3 font-mono text-gray-600 max-w-[12.5rem] truncate">{e.value ?? ''}</td>
             <td className="py-2.5 px-3 text-red-600">{e.reason}</td>
           </tr>
         ))}

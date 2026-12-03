@@ -374,7 +374,7 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
                   >
                     Bulk offer…
                   </button>
-                  {offerReason && <span id="bulk-offer-reason" className={canEditPrice ? 'sr-only' : 'text-[11px] text-gray-500'}>{offerReason}</span>}
+                  {offerReason && <span id="bulk-offer-reason" className={canEditPrice ? 'sr-only' : 'text-[0.6875rem] text-gray-500'}>{offerReason}</span>}
                 </>
               )}
               {canBulk && (
@@ -438,7 +438,7 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
           </div>
         )}
         {showMarketplace && (
-          <p data-testid="marketplace-note" className="px-4 py-2.5 border-b border-gray-100 text-[11px] text-gray-500">
+          <p data-testid="marketplace-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.6875rem] text-gray-500">
             {marketplaceNote(marketplaceId, latestUpload, computedAt)}
             {realMarketplaceValuesEnabled() && can('recon.view') && (
               <> <Link to={updateFilesLink(marketplaceId, 'adjust')} data-testid="catalogue-update-files" className="font-semibold text-[#027864] hover:underline">{`Update the ${mpName} file`}</Link></>
@@ -446,7 +446,7 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
           </p>
         )}
         {showCompare && (
-          <p data-testid="compare-note" className="px-4 py-2.5 border-b border-gray-100 text-[11px] text-gray-500">
+          <p data-testid="compare-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.6875rem] text-gray-500">
             {marketplaceNote(compareId, latestCompare, computedAt)}
             {realMarketplaceValuesEnabled() && can('recon.view') && (
               <> <Link to={updateFilesLink(compareId, 'adjust')} data-testid="catalogue-update-compare-file" className="font-semibold text-[#027864] hover:underline">{`Update the ${cmpName} file`}</Link></>
@@ -472,7 +472,7 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
         ) : (
           <div className="overflow-x-auto" aria-busy={list.isFetching}>
             <table className={`w-full text-left text-xs ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
                 <tr>
                   {canTick && (
                     <th className="pl-4 py-3 w-8">
@@ -513,11 +513,11 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
                           <input type="checkbox" aria-label={`Tick ${p.nameEn}`} checked={ticked.has(p.id)} onChange={e => toggle([p.id], e.target.checked)} className="accent-[#027864]" />
                         </td>
                       )}
-                      <td className="px-4 py-3 font-mono text-[11px] text-gray-900 whitespace-nowrap">{p.barcode}</td>
-                      <td className="px-4 py-3 min-w-[220px]">
+                      <td className="px-4 py-3 font-mono text-[0.6875rem] text-gray-900 whitespace-nowrap">{p.barcode}</td>
+                      <td className="px-4 py-3 min-w-[13.75rem]">
                         <Link to={pathFor('product-detail', p.id)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{p.nameEn}</Link>
-                        {p.nameAr ? <div dir="rtl" lang="ar" className="text-[11px] text-gray-500 text-left">{p.nameAr}</div>
-                          : <div className="text-[11px] text-amber-700">No Arabic name</div>}
+                        {p.nameAr ? <div dir="rtl" lang="ar" className="text-[0.6875rem] text-gray-500 text-left">{p.nameAr}</div>
+                          : <div className="text-[0.6875rem] text-amber-700">No Arabic name</div>}
                         {showCompare
                           ? <StackedTwoMarketplaces a={p.marketplace} b={p.compareMarketplace} aName={mpName} bName={cmpName} latestA={latestUpload} latestB={latestCompare} />
                           : showMarketplace && <StackedMarketplaceValues m={p.marketplace} name={mpName} latest={latestUpload} />}
@@ -550,7 +550,7 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
                           <StatusToggle product={p} canEdit={canEditProduct} canActivate={canActivate} />
                           <ProductStatusPill status={p.status} />
                         </span>
-                        {!p.inLatestErpFile && <div className="mt-1 text-[11px] text-amber-700">Not in latest ERP file</div>}
+                        {!p.inLatestErpFile && <div className="mt-1 text-[0.6875rem] text-amber-700">Not in latest ERP file</div>}
                       </td>
                       <td className="px-4 py-3">
                         <CategoryCell product={p} tree={tree.data} names={names} editable={canEditProduct} />

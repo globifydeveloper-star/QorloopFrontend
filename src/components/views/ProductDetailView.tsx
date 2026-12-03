@@ -154,7 +154,7 @@ const DemoProductDetailView: React.FC = () => {
 
                 <div>
                   <div className="text-gray-400">Status</div>
-                  <div className="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-semibold bg-[#E3FAF3] text-[#027864]">
+                  <div className="inline-flex items-center px-1.5 py-0.2 rounded text-[0.6875rem] font-semibold bg-[#E3FAF3] text-[#027864]">
                     {product.status}
                   </div>
                 </div>
@@ -182,7 +182,7 @@ const DemoProductDetailView: React.FC = () => {
                   >
                     <span className="font-bold text-gray-900">{formatQar(marketplacePrice.price)}</span>
                     <span
-                      className={`text-[10px] ${
+                      className={`text-[0.625rem] ${
                         priceDiff < -0.004 ? 'text-emerald-600 font-semibold' : 'text-gray-400'
                       }`}
                     >
@@ -196,7 +196,7 @@ const DemoProductDetailView: React.FC = () => {
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <PriceSourceChip source={marketplacePrice.source} />
                     {product.offerUntil && marketplacePrice.source === 'offer' && (
-                      <span className="text-[10px] text-gray-500">until {product.offerUntil}</span>
+                      <span className="text-[0.625rem] text-gray-500">until {product.offerUntil}</span>
                     )}
                   </div>
                 </div>
@@ -282,14 +282,14 @@ const DemoProductDetailView: React.FC = () => {
                     <MarketplaceBadge marketplace="talabat" />
                   </td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#E3FAF3] text-[#027864]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
                       Listed
                     </span>
                   </td>
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-1.5 font-semibold text-gray-900">
                       <span>2.75</span>
-                      <span className="text-[10px] font-bold text-red-600 bg-red-50 px-1 py-0.2 rounded">
+                      <span className="text-[0.625rem] font-bold text-red-600 bg-red-50 px-1 py-0.2 rounded">
                         +0.25
                       </span>
                     </div>
@@ -297,14 +297,14 @@ const DemoProductDetailView: React.FC = () => {
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-1.5 font-semibold text-gray-900">
                       <span>80</span>
-                      <span className="text-[10px] font-bold text-red-600 bg-red-50 px-1 py-0.2 rounded">
+                      <span className="text-[0.625rem] font-bold text-red-600 bg-red-50 px-1 py-0.2 rounded">
                         -40
                       </span>
                     </div>
                   </td>
                   <td className="py-3 px-3 text-gray-500">05 Oct 2026 18:40</td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-amber-50 text-amber-800 border border-amber-200">
                       Price and stock mismatch
                     </span>
                   </td>
@@ -321,7 +321,7 @@ const DemoProductDetailView: React.FC = () => {
                     <MarketplaceBadge marketplace="snoonu" />
                   </td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#E3FAF3] text-[#027864]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
                       Listed
                     </span>
                   </td>
@@ -339,7 +339,7 @@ const DemoProductDetailView: React.FC = () => {
                   </td>
                   <td className="py-3 px-3 text-gray-500">06 Oct 2026 08:55</td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#E3FAF3] text-[#027864]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
                       In sync
                     </span>
                   </td>
@@ -356,14 +356,14 @@ const DemoProductDetailView: React.FC = () => {
                     <MarketplaceBadge marketplace="rafeeq" />
                   </td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#E3FAF3] text-[#027864]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
                       Listed
                     </span>
                   </td>
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-1.5 font-semibold text-gray-900">
                       <span>2.75</span>
-                      <span className="text-[10px] font-bold text-red-600 bg-red-50 px-1 py-0.2 rounded">
+                      <span className="text-[0.625rem] font-bold text-red-600 bg-red-50 px-1 py-0.2 rounded">
                         +0.25
                       </span>
                     </div>
@@ -371,14 +371,14 @@ const DemoProductDetailView: React.FC = () => {
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-1.5 font-semibold text-gray-900">
                       <span>60</span>
-                      <span className="text-[10px] font-bold text-red-600 bg-red-50 px-1 py-0.2 rounded">
+                      <span className="text-[0.625rem] font-bold text-red-600 bg-red-50 px-1 py-0.2 rounded">
                         -20
                       </span>
                     </div>
                   </td>
                   <td className="py-3 px-3 text-gray-500">06 Oct 2026 07:30</td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-amber-50 text-amber-800 border border-amber-200">
                       Price and stock mismatch
                     </span>
                   </td>
@@ -395,7 +395,7 @@ const DemoProductDetailView: React.FC = () => {
                     <MarketplaceBadge marketplace="keeta" />
                   </td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-600">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-gray-100 text-gray-600">
                       Not listed
                     </span>
                   </td>
@@ -403,7 +403,7 @@ const DemoProductDetailView: React.FC = () => {
                   <td className="py-3 px-3 text-gray-400">—</td>
                   <td className="py-3 px-3 text-gray-400">—</td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-600">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-gray-100 text-gray-600">
                       No file uploaded yet
                     </span>
                   </td>
@@ -535,7 +535,7 @@ const DemoProductDetailView: React.FC = () => {
                 className="w-16 h-16 border-2 border-dashed border-gray-300 hover:border-gray-400 rounded-lg flex flex-col items-center justify-center text-gray-500 hover:text-gray-700 transition-colors"
               >
                 <Plus className="w-4 h-4" />
-                <span className="text-[10px] mt-0.5">Add image</span>
+                <span className="text-[0.625rem] mt-0.5">Add image</span>
               </button>
             </div>
           </div>
@@ -575,7 +575,7 @@ const DemoProductDetailView: React.FC = () => {
                 <span className="text-gray-500">Updated</span>
                 <span className="text-gray-900 text-right leading-tight">
                   {product.updatedAt} <br />
-                  <span className="text-gray-500 text-[10px]">by {product.updatedBy}</span>
+                  <span className="text-gray-500 text-[0.625rem]">by {product.updatedBy}</span>
                 </span>
               </div>
             </div>

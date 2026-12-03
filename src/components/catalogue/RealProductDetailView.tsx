@@ -49,7 +49,7 @@ export const RealProductDetailView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">{p.nameEn}</h1>
           <ProductStatusPill status={p.status} />
-          {p.isBlocked && <span data-testid="blocked-pill" className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-red-200 bg-red-50 text-red-700">Blocked</span>}
+          {p.isBlocked && <span data-testid="blocked-pill" className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold border border-red-200 bg-red-50 text-red-700">Blocked</span>}
           {!p.isBlocked && <span className="ml-auto"><BlockButton product={p} variant="button" /></span>}
         </div>
         <p className="text-xs text-gray-500 mt-0.5 font-mono">Barcode {p.barcode}{p.sku ? ` · SKU ${p.sku}` : ''}</p>
@@ -259,7 +259,7 @@ const YesNo: React.FC<{ value: boolean; yes?: string; no?: string }> = ({ value,
 const ErpData: React.FC<{ product: ProductDetail }> = ({ product: p }) => (
   <section className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm" aria-label="From the ERP">
     <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900">From the ERP</h3>
-    <p className="text-[11px] text-gray-500 mb-2">Read only. These values change with each ERP upload.</p>
+    <p className="text-[0.6875rem] text-gray-500 mb-2">Read only. These values change with each ERP upload.</p>
     <dl className="divide-y divide-gray-100">
       <Row label="Barcode"><span className="font-mono">{p.barcode}</span></Row>
       <Row label="SKU">{p.sku ?? '—'}</Row>
@@ -286,7 +286,7 @@ const Listings: React.FC<{ product: ProductDetail }> = ({ product: p }) => (
       <p className="p-5 text-xs text-gray-500">This product is not matched to any marketplace listing yet.</p>
     ) : (
       <table className="w-full text-left text-xs">
-        <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider">
+        <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
           <tr>
             <th className="px-5 py-2.5">Marketplace</th>
             <th className="px-5 py-2.5">Marketplace ID</th>
@@ -299,7 +299,7 @@ const Listings: React.FC<{ product: ProductDetail }> = ({ product: p }) => (
           {p.listings.map(l => (
             <tr key={`${l.marketplaceId}:${l.marketplaceProductId ?? ''}`}>
               <td className="px-5 py-2.5 font-semibold">{MARKETPLACE_NAMES[l.marketplaceId as keyof typeof MARKETPLACE_NAMES] ?? l.marketplaceId}</td>
-              <td className="px-5 py-2.5 font-mono text-[11px]">{l.marketplaceProductId ?? '—'}</td>
+              <td className="px-5 py-2.5 font-mono text-[0.6875rem]">{l.marketplaceProductId ?? '—'}</td>
               <td className="px-5 py-2.5 text-right font-mono">{qar(l.price)}</td>
               <td className="px-5 py-2.5"><YesNo value={l.available} yes="Available" no="Unavailable" /></td>
               <td className="px-5 py-2.5 text-gray-500">{qatarDateTime(l.updatedAt)} (Qatar time)</td>

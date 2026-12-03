@@ -59,7 +59,7 @@ export const SOURCE_META: Record<PriceSource, { label: string; Icon: IconType; t
 export const PriceSourceChip: React.FC<{ source: PriceSource }> = ({ source }) => {
   const m = SOURCE_META[source] ?? { label: source, Icon: Layers, tone: 'bg-gray-100 text-gray-700 border-gray-300' };
   return (
-    <span data-testid="price-source" className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${m.tone}`}>
+    <span data-testid="price-source" className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[0.6875rem] font-semibold whitespace-nowrap ${m.tone}`}>
       <m.Icon className="w-3 h-3" aria-hidden />
       {m.label}
     </span>
@@ -118,7 +118,7 @@ export function ruleFromDraft(d: RuleDraft): { rule?: PriceRule; error?: string 
 }
 
 export const FieldError: React.FC<{ id: string; message?: string }> = ({ id, message }) =>
-  message ? <p id={id} role="alert" className="mt-1 text-[11px] text-red-700">{message}</p> : null;
+  message ? <p id={id} role="alert" className="mt-1 text-[0.6875rem] text-red-700">{message}</p> : null;
 
 export const inputCls = (error?: string) =>
   `w-full h-9 px-3 text-sm border rounded-lg bg-white disabled:bg-gray-50 disabled:text-gray-600 ${error ? 'border-red-400' : 'border-gray-300'}`;
@@ -173,7 +173,7 @@ function stepDetail(s: PriceChainStep): string {
 export const Chain: React.FC<{ chain: PriceChainStep[]; label?: string }> = ({ chain, label = 'Price rule chain' }) => (
   <div role="region" aria-label={label} className="overflow-x-auto">
     <table className="w-full text-left text-xs">
-      <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider">
+      <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
         <tr>
           <th className="px-5 py-2.5">Order</th>
           <th className="px-5 py-2.5">Step</th>

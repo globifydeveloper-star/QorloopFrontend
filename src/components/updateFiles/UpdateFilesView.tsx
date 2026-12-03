@@ -109,7 +109,7 @@ export const StepIndicator: React.FC<{ step: Step; onStep: (s: Step) => void }> 
                 className={`inline-flex items-center gap-2 h-9 pl-1.5 pr-3.5 rounded-full border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] ${
                   current ? 'border-[#027864] bg-[#027864] text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'}`}
               >
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] ${current ? 'bg-white text-[#027864]' : done ? 'bg-[#E3FAF3] text-[#027864]' : 'bg-gray-100 text-gray-600'}`}>
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[0.6875rem] ${current ? 'bg-white text-[#027864]' : done ? 'bg-[#E3FAF3] text-[#027864]' : 'bg-gray-100 text-gray-600'}`}>
                   {done ? <Check className="w-3.5 h-3.5" aria-label="done" /> : i + 1}
                 </span>
                 {STEP_LABELS[s]}
@@ -149,7 +149,7 @@ export const MarketplaceTabs: React.FC<{ marketplaces: ReconMarketplaceSummary[]
             className={`-mb-px shrink-0 px-4 py-2.5 border-b-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] ${active ? 'border-[#027864]' : 'border-transparent hover:border-gray-300'}`}
           >
             <span className={`block text-sm font-bold ${active ? 'text-gray-900' : 'text-gray-600'}`}>{name}</span>
-            <span data-testid={`tab-counts-${m.marketplaceId}`} className="block text-[11px] text-gray-500 whitespace-nowrap">
+            <span data-testid={`tab-counts-${m.marketplaceId}`} className="block text-[0.6875rem] text-gray-500 whitespace-nowrap">
               {count(m.stock)} stock · {count(m.price)} price to fix
               {c.waitingForExport !== undefined ? ` · ${count(c.waitingForExport)} waiting` : ''}
               {m.stale ? ' · out of date' : ''}

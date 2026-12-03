@@ -97,7 +97,7 @@ const CategoryEditor: React.FC<{
   const select = 'h-8 w-full px-2 text-xs border border-gray-300 rounded-lg bg-white disabled:bg-gray-50 disabled:text-gray-500';
   return (
     <div
-      role="group" aria-label={`Category of ${p.nameEn}`} className="min-w-[200px] space-y-1.5"
+      role="group" aria-label={`Category of ${p.nameEn}`} className="min-w-[12.5rem] space-y-1.5"
       onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
     >
       <label className="block">
@@ -126,7 +126,7 @@ const CategoryEditor: React.FC<{
         </select>
       </label>
       {error && (
-        <p role="alert" className="text-[11px] text-red-700">
+        <p role="alert" className="text-[0.6875rem] text-red-700">
           {error.conflict
             ? <>{CONFLICT_TEXT}. <button type="button" onClick={reload} className="font-semibold underline">Reload</button></>
             : error.message ?? 'Could not save the category.'}
@@ -135,11 +135,11 @@ const CategoryEditor: React.FC<{
       <div className="flex items-center gap-2">
         <button
           type="button" onClick={() => void save()} disabled={!dirty || saving}
-          className="h-7 px-2.5 rounded-lg text-[11px] font-semibold text-white bg-[#027864] hover:bg-[#02604F] disabled:opacity-50"
+          className="h-7 px-2.5 rounded-lg text-[0.6875rem] font-semibold text-white bg-[#027864] hover:bg-[#02604F] disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onClose} disabled={saving} className="h-7 px-2.5 rounded-lg text-[11px] font-semibold border border-gray-300 bg-white hover:bg-gray-50">
+        <button type="button" onClick={onClose} disabled={saving} className="h-7 px-2.5 rounded-lg text-[0.6875rem] font-semibold border border-gray-300 bg-white hover:bg-gray-50">
           Cancel
         </button>
       </div>

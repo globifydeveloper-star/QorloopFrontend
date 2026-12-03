@@ -54,9 +54,9 @@ export const LoginPage: React.FC = () => {
         <Field label="Work email" icon={Mail} type="email" autoComplete="username" value={email} onChange={setEmail} required autoFocus />
         <Field
           label="Password" icon={Lock} type="password" autoComplete="current-password" value={password} onChange={setPassword} required
-          action={<Link to="/forgot-password" className="text-[13px] font-semibold text-[#027864] hover:underline">Forgot password?</Link>}
+          action={<Link to="/forgot-password" className="text-[0.8125rem] font-semibold text-[#027864] hover:underline">Forgot password?</Link>}
         />
-        <label className="flex items-start gap-2 text-[13px] text-gray-700">
+        <label className="flex items-start gap-2 text-[0.8125rem] text-gray-700">
           <input type="checkbox" checked={shared} onChange={e => setShared(e.target.checked)} className="mt-0.5 rounded" aria-describedby="shared-hint" />
           <span>
             This is a shared computer
@@ -113,7 +113,7 @@ const CodeStep: React.FC<{
         <FormError error={error} message={codeErrorMessage(error) ?? undefined} />
         <SubmitButton pending={verify.isPending} disabled={!codeReady(mode, code)}>Verify</SubmitButton>
         {app ? (
-          <button type="button" onClick={() => { setMode(m => (m === 'code' ? 'recovery' : 'code')); setCode(''); verify.reset(); }} className="block mx-auto text-[13px] font-semibold text-[#027864] hover:underline">
+          <button type="button" onClick={() => { setMode(m => (m === 'code' ? 'recovery' : 'code')); setCode(''); verify.reset(); }} className="block mx-auto text-[0.8125rem] font-semibold text-[#027864] hover:underline">
             {mode === 'code' ? 'Use a recovery code' : 'Use my authenticator app instead'}
           </button>
         ) : (

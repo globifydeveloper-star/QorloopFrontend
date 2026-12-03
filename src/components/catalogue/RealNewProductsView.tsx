@@ -181,7 +181,7 @@ export const RealNewProductsView: React.FC = () => {
                 <caption className="text-left text-xs text-gray-500 pb-2">
                   Skipped products and why{outcome.skippedCount > outcome.skipped.length ? ` (showing the first ${outcome.skipped.length} of ${outcome.skippedCount})` : ''}
                 </caption>
-                <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider">
+                <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
                   <tr><th className="px-3 py-2">Product</th><th className="px-3 py-2">Barcode</th><th className="px-3 py-2">Reason</th></tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -190,7 +190,7 @@ export const RealNewProductsView: React.FC = () => {
                       <td className="px-3 py-2">
                         <Link to={pathFor('product-detail', s.id)} className="font-semibold text-gray-900 hover:underline">{outcome.names[s.id]?.nameEn ?? s.id}</Link>
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px]">{outcome.names[s.id]?.barcode ?? '—'}</td>
+                      <td className="px-3 py-2 font-mono text-[0.6875rem]">{outcome.names[s.id]?.barcode ?? '—'}</td>
                       <td className="px-3 py-2 text-amber-800"><AlertCircle className="inline w-3 h-3 mr-1" aria-hidden="true" />{s.reason}</td>
                     </tr>
                   ))}
@@ -214,7 +214,7 @@ export const RealNewProductsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
                 <tr>
                   {canActivate && (
                     <th className="px-4 py-3 w-8"><input type="checkbox" aria-label="Select all shown" checked={allVisibleSelected} onChange={toggleAll} /></th>
@@ -235,12 +235,12 @@ export const RealNewProductsView: React.FC = () => {
                       {canActivate && (
                         <td className="px-4 py-3"><input type="checkbox" aria-label={`Select ${p.nameEn}`} checked={selected.has(p.id)} onChange={() => toggle(p.id)} /></td>
                       )}
-                      <td className="px-4 py-3 min-w-[200px]">
+                      <td className="px-4 py-3 min-w-[12.5rem]">
                         <Link to={pathFor('product-detail', p.id)} className="font-semibold text-gray-900 hover:underline">{p.nameEn}</Link>
-                        <div className="font-mono text-[11px] text-gray-500">{p.barcode}</div>
-                        {p.erpCategory && <div className="text-[11px] text-gray-500">ERP category: {p.erpCategory}</div>}
+                        <div className="font-mono text-[0.6875rem] text-gray-500">{p.barcode}</div>
+                        {p.erpCategory && <div className="text-[0.6875rem] text-gray-500">ERP category: {p.erpCategory}</div>}
                       </td>
-                      <td className="px-4 py-3 min-w-[200px]">
+                      <td className="px-4 py-3 min-w-[12.5rem]">
                         {editable ? (
                           <>
                             <input
@@ -254,7 +254,7 @@ export const RealNewProductsView: React.FC = () => {
                           </>
                         ) : <span dir="rtl" lang="ar">{p.nameAr ?? '—'}</span>}
                       </td>
-                      <td className="px-4 py-3 min-w-[180px]">
+                      <td className="px-4 py-3 min-w-[11.25rem]">
                         {editable ? (
                           <>
                             <select
@@ -281,12 +281,12 @@ export const RealNewProductsView: React.FC = () => {
                           </div>
                         )}
                         {err?.conflict && (
-                          <div role="alert" className="text-[11px] text-amber-900">
+                          <div role="alert" className="text-[0.6875rem] text-amber-900">
                             {CONFLICT_TEXT}.{' '}
                             <button onClick={() => void reload()} className="inline-flex items-center gap-0.5 font-semibold underline"><RefreshCw className="w-3 h-3" aria-hidden="true" />Reload</button>
                           </div>
                         )}
-                        {err?.general && <p role="alert" className="text-[11px] text-red-700 max-w-[220px] whitespace-normal text-left">{err.general}</p>}
+                        {err?.general && <p role="alert" className="text-[0.6875rem] text-red-700 max-w-[13.75rem] whitespace-normal text-left">{err.general}</p>}
                       </td>
                     </tr>
                   );

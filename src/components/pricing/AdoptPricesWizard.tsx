@@ -151,7 +151,7 @@ export const AdoptPricesWizard: React.FC<{ onClose: () => void }> = ({ onClose }
 
 const Stat: React.FC<{ label: string; value: number; testId?: string }> = ({ label, value, testId }) => (
   <div className="rounded-xl border border-gray-200 bg-[#F8FBFA] p-3">
-    <div className="text-[11px] text-gray-500">{label}</div>
+    <div className="text-[0.6875rem] text-gray-500">{label}</div>
     <div data-testid={testId} className="mt-0.5 text-xl font-bold text-gray-900">{value}</div>
   </div>
 );
@@ -236,7 +236,7 @@ const PreviewResult: React.FC<{ preview: AdoptPreview }> = ({ preview: p }) => {
 const Table: React.FC<{ head: string[]; children: React.ReactNode }> = ({ head, children }) => (
   <div className="overflow-x-auto border border-gray-100 rounded-lg">
     <table className="w-full text-left text-xs">
-      <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider">
+      <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
         <tr>{head.map((h, i) => <th key={h} className={`px-3 py-2 ${i > 0 && h.endsWith('(QAR)') ? 'text-right' : ''}`}>{h}</th>)}</tr>
       </thead>
       <tbody className="divide-y divide-gray-100 text-gray-700">{children}</tbody>
@@ -245,7 +245,7 @@ const Table: React.FC<{ head: string[]; children: React.ReactNode }> = ({ head, 
 );
 
 const ProductCell: React.FC<{ nameEn: string; barcode: string }> = ({ nameEn, barcode }) => (
-  <td className="px-3 py-2"><div className="font-semibold text-gray-900">{nameEn || '—'}</div><div className="font-mono text-[11px] text-gray-500">{barcode}</div></td>
+  <td className="px-3 py-2"><div className="font-semibold text-gray-900">{nameEn || '—'}</div><div className="font-mono text-[0.6875rem] text-gray-500">{barcode}</div></td>
 );
 
 const AdoptRows: React.FC<{ rows: AdoptRow[] }> = ({ rows }) => (
@@ -257,7 +257,7 @@ const AdoptRows: React.FC<{ rows: AdoptRow[] }> = ({ rows }) => (
         <td className="px-3 py-2 text-right"><span className="font-mono">{money2(r.currentPrice)}</span> <PriceSourceChip source={r.currentSource} /></td>
         <td className="px-3 py-2 text-right font-mono">{money2(r.newPrice)}</td>
         <td className="px-3 py-2 text-right font-mono" data-testid="adopt-difference">{r.difference > 0 ? '+' : r.difference < 0 ? '−' : ''}{money2(Math.abs(r.difference))}</td>
-        <td className="px-3 py-2">{ruleText(r.rule)}{r.fallback && <span className="block text-[11px] text-gray-500">Fixed instead of percent ({r.fallback === 'rounding' ? 'rounding' : 'out of range'})</span>}</td>
+        <td className="px-3 py-2">{ruleText(r.rule)}{r.fallback && <span className="block text-[0.6875rem] text-gray-500">Fixed instead of percent ({r.fallback === 'rounding' ? 'rounding' : 'out of range'})</span>}</td>
       </tr>
     ))}
   </Table>

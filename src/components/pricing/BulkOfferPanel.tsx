@@ -181,7 +181,7 @@ export const BulkOfferPanel: React.FC<{
               ) : (
                 <fieldset disabled={!editable} className="overflow-x-auto border border-gray-100 rounded-lg">
                   <table ref={tableRef} onKeyDown={onTableKey} aria-label="Offers to set" className="w-full min-w-[56rem] text-left text-xs">
-                    <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider">
+                    <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
                       <tr>
                         <th className="px-3 py-2">Product</th>
                         <th className="px-3 py-2 text-right">Normal price (QAR)</th>
@@ -200,7 +200,7 @@ export const BulkOfferPanel: React.FC<{
                           <tr key={r.id} data-testid="offer-row" data-problem={bad.length > 0 || undefined} className={bad.length ? 'bg-red-50/50' : ''}>
                             <td className="px-3 py-2 align-top">
                               <div className="font-semibold text-gray-900">{r.nameEn || '—'}</div>
-                              <div className="font-mono text-[11px] text-gray-500">{r.barcode}</div>
+                              <div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}</div>
                               {r.offer && <CurrentOffer offer={r.offer} />}
                             </td>
                             <td className="px-3 py-2 align-top text-right font-mono" data-testid="normal-price">
@@ -284,7 +284,7 @@ export const BulkOfferPanel: React.FC<{
 const CurrentOffer: React.FC<{ offer: NonNullable<OfferRow['offer']> }> = ({ offer: o }) => {
   const state = o.state ? OFFER_STATE_META[o.state] : undefined;
   return (
-    <div data-testid="current-offer" className="mt-1 text-[11px] text-purple-800">
+    <div data-testid="current-offer" className="mt-1 text-[0.6875rem] text-purple-800">
       Current offer: <span className="font-mono">{priceText(o.price)}</span> QAR
       {o.validFrom ? `, from ${qatarDateTime(o.validFrom)}` : ''}{o.validUntil ? `, until ${qatarDateTime(o.validUntil)}` : ', no end date'}
       {state ? ` (${state.label})` : ''}
@@ -294,7 +294,7 @@ const CurrentOffer: React.FC<{ offer: NonNullable<OfferRow['offer']> }> = ({ off
 
 const Stat: React.FC<{ label: string; value: number; testId: string }> = ({ label, value, testId }) => (
   <div className="rounded-xl border border-gray-200 bg-[#F8FBFA] p-3">
-    <div className="text-[11px] text-gray-500">{label}</div>
+    <div className="text-[0.6875rem] text-gray-500">{label}</div>
     <div data-testid={testId} className="mt-0.5 text-xl font-bold text-gray-900">{count(value)}</div>
   </div>
 );

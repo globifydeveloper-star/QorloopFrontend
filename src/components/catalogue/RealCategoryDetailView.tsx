@@ -263,13 +263,13 @@ const CategoryProducts: React.FC<{ category: Category; isSub: boolean }> = ({ ca
         <EmptyState title="No products in this category" />
       ) : (
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider">
+          <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
             <tr><th className="px-5 py-2.5">Barcode</th><th className="px-5 py-2.5">Name</th><th className="px-5 py-2.5 text-right">ERP price</th><th className="px-5 py-2.5 text-right">ERP stock</th><th className="px-5 py-2.5">Status</th></tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {items.map(p => (
               <tr key={p.id}>
-                <td className="px-5 py-2.5 font-mono text-[11px]">{p.barcode}</td>
+                <td className="px-5 py-2.5 font-mono text-[0.6875rem]">{p.barcode}</td>
                 <td className="px-5 py-2.5"><Link to={pathFor('product-detail', p.id)} className="font-semibold text-gray-900 hover:underline">{p.nameEn}</Link></td>
                 <td className="px-5 py-2.5 text-right font-mono">{qar(p.erpPrice)}</td>
                 <td className="px-5 py-2.5 text-right font-mono">{p.erpStock}</td>

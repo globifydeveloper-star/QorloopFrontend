@@ -7,7 +7,7 @@ export const PriceSourceChip: React.FC<{ source: PriceSource; className?: string
   className = '',
 }) => (
   <span
-    className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none ${SOURCE_STYLES[source]} ${className}`}
+    className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[0.625rem] font-medium leading-none ${SOURCE_STYLES[source]} ${className}`}
   >
     {SOURCE_LABELS[source]}
   </span>

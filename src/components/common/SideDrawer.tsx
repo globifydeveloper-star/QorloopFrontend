@@ -93,7 +93,7 @@ export const SideDrawer: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
-        className="q-drawer absolute inset-y-0 right-0 w-full sm:w-[480px] sm:max-w-[calc(100vw-2rem)] bg-white shadow-2xl flex flex-col"
+        className="q-drawer absolute inset-y-0 right-0 w-full sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] bg-white shadow-2xl flex flex-col"
       >
         <header className="shrink-0 border-b border-gray-200 px-4 sm:px-5 py-4 space-y-3" inert={confirm ? true : undefined}>
           <div className="flex items-start gap-3">
@@ -122,7 +122,7 @@ export const SideDrawer: React.FC<{
         <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-5 space-y-6" inert={confirm ? true : undefined}>
           {children}
         </div>
-        {position && <p className="hidden sm:block shrink-0 border-t border-gray-100 px-5 py-2 text-[11px] text-gray-500">Keys: J next, K previous, Esc close.</p>}
+        {position && <p className="hidden sm:block shrink-0 border-t border-gray-100 px-5 py-2 text-[0.6875rem] text-gray-500">Keys: J next, K previous, Esc close.</p>}
 
         {confirm && (
           <div role="alertdialog" aria-modal="true" aria-labelledby={`${uid}-discard`} aria-describedby={`${uid}-discard-text`} className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 p-4">

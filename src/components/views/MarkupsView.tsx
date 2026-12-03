@@ -168,7 +168,7 @@ const DemoMarkupsView: React.FC = () => {
                           <MarketplaceBadge key={mp} marketplace={mp} showName={false} size="sm" />
                         ))}
                       </div>
-                      <div className="text-[11px] text-gray-500 mt-1">All marketplaces</div>
+                      <div className="text-[0.6875rem] text-gray-500 mt-1">All marketplaces</div>
                     </td>
                     <td className="py-3 px-3">
                       <select
@@ -527,7 +527,7 @@ const DemoMarkupsView: React.FC = () => {
                           <td className="py-3 px-3 text-right">
                             <button
                               onClick={() => setMarketplaceMarkup(mp, { active: !m.active })}
-                              className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium ${
                                 m.active ? 'bg-[#E3FAF3] text-[#027864]' : 'bg-gray-100 text-gray-600'
                               }`}
                             >
@@ -539,7 +539,7 @@ const DemoMarkupsView: React.FC = () => {
                     })}
                   </tbody>
                 </table>
-                <p className="text-[11px] text-gray-500 mt-2">Click "Save rules" above to apply markup changes.</p>
+                <p className="text-[0.6875rem] text-gray-500 mt-2">Click "Save rules" above to apply markup changes.</p>
               </div>
             )}
           </div>
@@ -557,19 +557,19 @@ const DemoMarkupsView: React.FC = () => {
                 ['default', 'Default rule', 'Everything else.'],
               ].map(([source, title, desc], i) => (
                 <li key={source} className="flex gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-[#E3FAF3] text-[#027864] font-bold flex items-center justify-center shrink-0 text-[11px]">
+                  <span className="w-5 h-5 rounded-full bg-[#E3FAF3] text-[#027864] font-bold flex items-center justify-center shrink-0 text-[0.6875rem]">
                     {i + 1}
                   </span>
                   <div>
                     <div className="flex items-center gap-1.5 font-semibold text-gray-900">
                       {title} <PriceSourceChip source={source as 'offer'} />
                     </div>
-                    <div className="text-[11px] text-gray-500 leading-relaxed">{desc}</div>
+                    <div className="text-[0.6875rem] text-gray-500 leading-relaxed">{desc}</div>
                   </div>
                 </li>
               ))}
             </ol>
-            <p className="text-[11px] text-gray-500 leading-relaxed pt-2 border-t border-gray-100">
+            <p className="text-[0.6875rem] text-gray-500 leading-relaxed pt-2 border-t border-gray-100">
               The same marketplace price is used on every marketplace, in price reports and in generated price
               files.
             </p>

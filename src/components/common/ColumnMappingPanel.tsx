@@ -75,7 +75,7 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
                   <td className="py-2.5 px-4 font-medium text-gray-900">
                     {field.label}
                     {!chosenHeader && missingRequired.includes(field.key) && (
-                      <div className="text-[11px] font-normal text-red-600 mt-0.5">
+                      <div className="text-[0.6875rem] font-normal text-red-600 mt-0.5">
                         Not found in this file automatically. Pick the column that holds it.
                       </div>
                     )}
@@ -100,7 +100,7 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
                       ))}
                     </select>
                   </td>
-                  <td className="py-2.5 px-4 text-gray-500 font-mono truncate max-w-[200px]">
+                  <td className="py-2.5 px-4 text-gray-500 font-mono truncate max-w-[12.5rem]">
                     {String(sampleValue)}
                   </td>
                 </tr>
@@ -112,7 +112,7 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
 
       {/* Template Name */}
       <div className="bg-white border border-gray-200 rounded-xl p-3.5 shadow-xs space-y-1.5">
-        <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700">
+        <label className="block text-[0.6875rem] font-bold uppercase tracking-wider text-gray-700">
           File mapping name{!requireTemplateName && <span className="normal-case font-normal text-gray-400"> (optional)</span>}
         </label>
         <input
@@ -122,7 +122,7 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
           placeholder={`e.g. ${sourceName} export`}
           className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#027864]"
         />
-        <p className="text-[11px] text-gray-500">
+        <p className="text-[0.6875rem] text-gray-500">
           Qorloop will recognise this file layout automatically on future uploads.
         </p>
       </div>
@@ -131,7 +131,7 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
       {previewRows.length > 0 && Object.keys(mapping).some((k) => mapping[k]) && (
         <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
           <div className="px-3.5 py-2 border-b border-gray-100">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-700">
+            <h4 className="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-700">
               Preview ({previewRows.length} rows)
             </h4>
           </div>
@@ -148,7 +148,7 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
                 {previewRows.map((row, i) => (
                   <tr key={i} className="hover:bg-gray-50/70">
                     {fields.filter((f) => mapping[f.key]).map((f) => (
-                      <td key={f.key} className="py-2 px-3 text-gray-700 whitespace-nowrap truncate max-w-[180px]">
+                      <td key={f.key} className="py-2 px-3 text-gray-700 whitespace-nowrap truncate max-w-[11.25rem]">
                         {String(row[mapping[f.key]] ?? '')}
                       </td>
                     ))}
@@ -163,12 +163,12 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
       {/* Unmapped Columns */}
       {unmappedHeaders.length > 0 && (
         <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 shadow-xs">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+          <h4 className="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
             Unmapped columns in file ({unmappedHeaders.length})
           </h4>
           <div className="flex flex-wrap gap-1.5">
             {unmappedHeaders.map((h) => (
-              <span key={h} className="px-2 py-0.5 bg-white border border-gray-200 rounded text-[11px] text-gray-600">
+              <span key={h} className="px-2 py-0.5 bg-white border border-gray-200 rounded text-[0.6875rem] text-gray-600">
                 {h}
               </span>
             ))}

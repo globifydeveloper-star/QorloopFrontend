@@ -327,7 +327,7 @@ export const BulkPriceModal: React.FC<BulkPriceModalProps> = ({
                               {formatQar(next)}
                             </span>
                             {changed && (
-                              <span className="ml-1 text-[10px] text-gray-500">({formatDiff(next - current)})</span>
+                              <span className="ml-1 text-[0.625rem] text-gray-500">({formatDiff(next - current)})</span>
                             )}
                           </td>
                         </tr>
@@ -369,7 +369,7 @@ export const BulkPriceModal: React.FC<BulkPriceModalProps> = ({
                   <Download className="w-5 h-5 text-[#027864]" />
                   <div>
                     <div className="font-semibold text-gray-900">Download template</div>
-                    <div className="text-[11px] text-gray-500">
+                    <div className="text-[0.6875rem] text-gray-500">
                       {scope === 'all' ? `All ${products.length} products` : `${targets.length} products`} with current prices (.csv)
                     </div>
                   </div>
@@ -381,7 +381,7 @@ export const BulkPriceModal: React.FC<BulkPriceModalProps> = ({
                   <Upload className="w-5 h-5 text-gray-500" />
                   <div>
                     <div className="font-semibold text-gray-900">{fileName || 'Upload price file'}</div>
-                    <div className="text-[11px] text-gray-500">CSV · Barcode + New marketplace price</div>
+                    <div className="text-[0.6875rem] text-gray-500">CSV · Barcode + New marketplace price</div>
                   </div>
                 </button>
                 <input

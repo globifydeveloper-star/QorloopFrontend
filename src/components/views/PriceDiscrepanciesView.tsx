@@ -178,7 +178,7 @@ const DemoPriceDiscrepanciesView: React.FC = () => {
             <RotateCw className="w-3 h-3 text-gray-500" />
             <span>Refresh data</span>
           </button>
-          <span className="text-[10px] text-gray-500">Last updated 06 Oct 2026 09:15</span>
+          <span className="text-[0.625rem] text-gray-500">Last updated 06 Oct 2026 09:15</span>
         </div>
       </div>
 
@@ -186,7 +186,7 @@ const DemoPriceDiscrepanciesView: React.FC = () => {
       <div className="bg-white border border-gray-200 rounded-xl p-3.5 shadow-xs flex flex-wrap items-center gap-3 text-xs">
         <AdvancedDisclosure id="price-report-advanced"><CompareAgainstToggle /></AdvancedDisclosure>
 
-        <div className="relative flex-1 min-w-[240px]">
+        <div className="relative flex-1 min-w-[15rem]">
           <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
           <input
             type="text"
@@ -260,7 +260,7 @@ const DemoPriceDiscrepanciesView: React.FC = () => {
                 {MARKETPLACE_IDS.map((mp) => (
                   <th key={mp} className="py-1.5 px-3 text-center border-l border-gray-200" colSpan={2}>
                     <div className="inline-flex items-center gap-1.5">
-                      <span className={`w-4 h-4 ${MP_HEADER[mp].bg} ${MP_HEADER[mp].text} rounded text-[10px] font-bold flex items-center justify-center`}>
+                      <span className={`w-4 h-4 ${MP_HEADER[mp].bg} ${MP_HEADER[mp].text} rounded text-[0.625rem] font-bold flex items-center justify-center`}>
                         {MP_HEADER[mp].letter}
                       </span>
                       <span>{MARKETPLACE_NAMES[mp]}</span>
@@ -271,7 +271,7 @@ const DemoPriceDiscrepanciesView: React.FC = () => {
                 <th className="py-2.5 px-3" rowSpan={2}>Comment</th>
                 <th className="py-2.5 px-3 w-8" rowSpan={2}>Actions</th>
               </tr>
-              <tr className="border-t border-gray-200 text-[11px] text-gray-500">
+              <tr className="border-t border-gray-200 text-[0.6875rem] text-gray-500">
                 {MARKETPLACE_IDS.map((mp) => (
                   <React.Fragment key={mp}>
                     <th className="py-1 px-2 text-center border-l border-gray-200">Expected</th>
@@ -302,7 +302,7 @@ const DemoPriceDiscrepanciesView: React.FC = () => {
                           <div className="font-medium text-gray-900 group-hover:text-[#027864] transition-colors leading-tight">
                             {item.nameEn}
                           </div>
-                          <div className="text-[11px] text-gray-500 font-arabic leading-tight">
+                          <div className="text-[0.6875rem] text-gray-500 font-arabic leading-tight">
                             {item.nameAr}
                           </div>
                         </div>
@@ -340,9 +340,9 @@ const DemoPriceDiscrepanciesView: React.FC = () => {
                           </td>
                           <td className="py-3 px-2 text-center">
                             {c.mismatch ? (
-                              <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FEF2F2] text-[#B91C1C]">
+                              <span className="inline-block px-1.5 py-0.5 rounded text-[0.6875rem] font-bold bg-[#FEF2F2] text-[#B91C1C]">
                                 {formatQar(c.actual)} <br />
-                                <span className="text-[10px]">{formatDiff(c.diff)}</span>
+                                <span className="text-[0.625rem]">{formatDiff(c.diff)}</span>
                               </span>
                             ) : (
                               <span className="text-gray-800">{formatQar(c.actual)}</span>

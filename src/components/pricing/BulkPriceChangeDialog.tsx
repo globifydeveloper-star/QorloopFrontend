@@ -177,15 +177,15 @@ export const BulkPriceChangeDialog: React.FC<{
                     {markets.state === 'loading' && <option value="">Loading marketplaces…</option>}
                     {markets.ids.map(m => <option key={m} value={m}>{marketplaceName(m)}</option>)}
                   </select>
-                  <p id={`${uid}-mp-hint`} className="mt-1 text-[11px] text-gray-500">Prices are calculated and compared on this marketplace.</p>
-                  {markets.state === 'none' && <p role="note" className="mt-1 text-[11px] text-gray-700">No marketplace is enabled for this store yet.</p>}
+                  <p id={`${uid}-mp-hint`} className="mt-1 text-[0.6875rem] text-gray-500">Prices are calculated and compared on this marketplace.</p>
+                  {markets.state === 'none' && <p role="note" className="mt-1 text-[0.6875rem] text-gray-700">No marketplace is enabled for this store yet.</p>}
                 </div>
                 <div>
                   <label htmlFor={`${uid}-action`} className="block text-xs font-semibold text-gray-700">Change</label>
                   <select id={`${uid}-action`} value={action} onChange={e => { setAction(e.target.value as BulkActionType); setValueError(undefined); }} className={`${inputCls()} mt-1`}>
                     {BULK_ACTION_TYPES.map(t => <option key={t} value={t}>{t === 'match_marketplace' ? `Match the ${mpName} price` : BULK_ACTION_LABELS[t]}</option>)}
                   </select>
-                  <p className="mt-1 text-[11px] text-gray-500">{ACTION_HINTS[action](mpName)}</p>
+                  <p className="mt-1 text-[0.6875rem] text-gray-500">{ACTION_HINTS[action](mpName)}</p>
                 </div>
                 {kind && (
                   <div>
@@ -205,7 +205,7 @@ export const BulkPriceChangeDialog: React.FC<{
                     <select id={`${uid}-rounding`} value={rounding} onChange={e => setRounding(e.target.value as BulkRounding)} aria-describedby={`${uid}-rounding-hint`} className={`${inputCls()} mt-1`}>
                       {BULK_ROUNDINGS.map(r => <option key={r} value={r}>{BULK_ROUNDING_LABELS[r]}</option>)}
                     </select>
-                    <p id={`${uid}-rounding-hint`} className="mt-1 text-[11px] text-gray-500">The new price is rounded once, halves up. No rounding keeps up to 3 decimals.</p>
+                    <p id={`${uid}-rounding-hint`} className="mt-1 text-[0.6875rem] text-gray-500">The new price is rounded once, halves up. No rounding keeps up to 3 decimals.</p>
                   </div>
                 )}
               </fieldset>
@@ -327,7 +327,7 @@ const ACTION_HINTS: Record<BulkActionType, (marketplace: string) => string> = {
 
 const Stat: React.FC<{ label: string; value: number; testId: string }> = ({ label, value, testId }) => (
   <div className="rounded-xl border border-gray-200 bg-[#F8FBFA] p-3">
-    <div className="text-[11px] text-gray-500">{label}</div>
+    <div className="text-[0.6875rem] text-gray-500">{label}</div>
     <div data-testid={testId} className="mt-0.5 text-xl font-bold text-gray-900">{count(value)}</div>
   </div>
 );
@@ -395,7 +395,7 @@ const PreviewResult: React.FC<{ preview: BulkPreview; faded?: boolean }> = ({ pr
           <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">First {p.rows.length} of {productsText(p.willChange)}</h3>
           <div className="overflow-x-auto border border-gray-100 rounded-lg">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
                 <tr>
                   <th className="px-3 py-2">Product</th>
                   <th className="px-3 py-2 text-right">Old price (QAR)</th>
@@ -407,13 +407,13 @@ const PreviewResult: React.FC<{ preview: BulkPreview; faded?: boolean }> = ({ pr
               <tbody className="divide-y divide-gray-100 text-gray-700">
                 {p.rows.map(r => (
                   <tr key={r.productId} data-testid="bulk-row">
-                    <td className="px-3 py-2"><div className="font-semibold text-gray-900">{r.nameEn || '—'}</div><div className="font-mono text-[11px] text-gray-500">{r.barcode}</div></td>
+                    <td className="px-3 py-2"><div className="font-semibold text-gray-900">{r.nameEn || '—'}</div><div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}</div></td>
                     <td className="px-3 py-2 text-right whitespace-nowrap"><span className="font-mono">{priceText(r.oldPrice)}</span> <PriceSourceChip source={r.oldSource} /></td>
                     <td className="px-3 py-2 text-right whitespace-nowrap"><span className="font-mono">{priceText(r.newPrice)}</span> <PriceSourceChip source={r.newSource} /></td>
                     <td className="px-3 py-2 text-right font-mono">{signedPrice(r.difference)}</td>
                     <td className="px-3 py-2">
                       {r.rule ? ruleText(r.rule) : 'Product price rule removed'}
-                      <span className="block text-[11px] text-gray-500">{r.previousRule ? `Was: ${ruleText(r.previousRule)}` : 'Had no product price rule'}</span>
+                      <span className="block text-[0.6875rem] text-gray-500">{r.previousRule ? `Was: ${ruleText(r.previousRule)}` : 'Had no product price rule'}</span>
                     </td>
                   </tr>
                 ))}

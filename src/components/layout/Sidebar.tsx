@@ -79,20 +79,20 @@ export const Sidebar: React.FC = () => {
       <button
         onClick={() => navigate(item.view)}
         aria-current={active ? 'page' : undefined}
-        className={`relative w-full flex items-center gap-3 px-3 py-2 text-[13.5px] rounded-[10px] transition-colors text-left ${
+        className={`relative w-full flex items-center gap-3 px-3 py-2 text-[0.8438rem] rounded-[0.625rem] transition-colors text-left ${
           active
             ? 'bg-gradient-to-r from-[#00D9A9]/20 to-[#00D9A9]/[0.04] text-white font-semibold'
             : 'text-[#BFD6D1] font-medium hover:text-white hover:bg-white/[0.05]'
         }`}
       >
         {active && (
-          <span className="absolute -left-3.5 top-2 h-5 w-[3px] rounded-r bg-[#00FFD2] shadow-[0_0_12px_#00FFD2]" />
+          <span className="absolute -left-3.5 top-2 h-5 w-[0.1875rem] rounded-r bg-[#00FFD2] shadow-[0_0_12px_#00FFD2]" />
         )}
-        <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#00FFD2]' : 'text-[#7FA8A0]'}`} />
+        <Icon className={`w-[1.125rem] h-[1.125rem] shrink-0 ${active ? 'text-[#00FFD2]' : 'text-[#7FA8A0]'}`} />
         <span className="truncate">{item.label}</span>
         {item.count !== undefined && (
           <span
-            className={`ml-auto text-[11px] font-bold rounded-full px-1.5 min-w-[20px] text-center ${
+            className={`ml-auto text-[0.6875rem] font-bold rounded-full px-1.5 min-w-[1.25rem] text-center ${
               item.countTone === 'brand' ? 'bg-[#00D9A9] text-[#031E1B]' : 'bg-white/10 text-[#BFD6D1]'
             }`}
           >
@@ -111,16 +111,16 @@ export const Sidebar: React.FC = () => {
     .toUpperCase();
 
   return (
-    <aside className="q-sidebar w-[248px] shrink-0 h-screen sticky top-0 flex flex-col justify-between pt-5 pb-4 px-3.5 z-20 overflow-y-auto">
+    <aside className="q-sidebar w-[15.5rem] shrink-0 h-screen sticky top-0 flex flex-col justify-between pt-5 pb-4 px-3.5 z-20 overflow-y-auto">
       <div>
         {/* Brand */}
         <button onClick={() => navigate('dashboard')} className="px-2.5 pb-5 block select-none" title="Qorloop">
-          <img src={logo} alt="Qorloop — Connect Predict Act" className="h-[52px] w-auto" />
+          <img src={logo} alt="Qorloop — Connect Predict Act" className="h-[3.25rem] w-auto" />
         </button>
 
         {/* Workspace */}
         <div className="mx-1 mb-3 flex items-center gap-2.5 rounded-xl border border-[#8CFFE7]/15 bg-white/[0.06] px-3 py-2.5">
-          <div className="w-[30px] h-[30px] shrink-0 rounded-lg bg-gradient-to-br from-[#00D9A9] to-[#027864] text-[#031E1B] text-[13px] font-extrabold flex items-center justify-center">
+          <div className="w-[1.875rem] h-[1.875rem] shrink-0 rounded-lg bg-gradient-to-br from-[#00D9A9] to-[#027864] text-[#031E1B] text-[0.8125rem] font-extrabold flex items-center justify-center">
             {tenantName
               .split(' ')
               .map((w) => w[0])
@@ -129,8 +129,8 @@ export const Sidebar: React.FC = () => {
               .toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-semibold text-white truncate">{tenantName}</div>
-            <div className="text-[11px] text-[#8FB8B0] truncate">{roleLabel}</div>
+            <div className="text-[0.8125rem] font-semibold text-white truncate">{tenantName}</div>
+            <div className="text-[0.6875rem] text-[#8FB8B0] truncate">{roleLabel}</div>
           </div>
         </div>
 
@@ -147,7 +147,7 @@ export const Sidebar: React.FC = () => {
                   aria-controls={listId}
                   data-has-active={adminHasActive ? 'true' : undefined}
                   onClick={() => setAdminOpen(!open)}
-                  className={`w-full flex items-center justify-between px-3 pt-3.5 pb-1.5 text-[10.5px] font-bold uppercase tracking-[1.2px] hover:text-white ${
+                  className={`w-full flex items-center justify-between px-3 pt-3.5 pb-1.5 text-[0.6563rem] font-bold uppercase tracking-[1.2px] hover:text-white ${
                     !open && adminHasActive ? 'text-[#00FFD2]' : 'text-[#5F8F86]'
                   }`}
                 >
@@ -155,7 +155,7 @@ export const Sidebar: React.FC = () => {
                   {open ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
                 </button>
               ) : (
-                <div className="px-3 pt-3.5 pb-1.5 text-[10.5px] font-bold uppercase tracking-[1.2px] text-[#5F8F86]">{g.title}</div>
+                <div className="px-3 pt-3.5 pb-1.5 text-[0.6563rem] font-bold uppercase tracking-[1.2px] text-[#5F8F86]">{g.title}</div>
               )}
               {open && (
                 <nav id={listId} className="space-y-0.5">
@@ -176,8 +176,8 @@ export const Sidebar: React.FC = () => {
             {initials}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-semibold text-white truncate">{userName}</div>
-            <div className="text-[11px] text-[#8FB8B0] truncate">{roleLabel}</div>
+            <div className="text-[0.8125rem] font-semibold text-white truncate">{userName}</div>
+            <div className="text-[0.6875rem] text-[#8FB8B0] truncate">{roleLabel}</div>
           </div>
           <button onClick={logout} title="Sign out" className="p-1 rounded-md text-[#7FA8A0] hover:text-white hover:bg-white/10">
             <LogOut className="w-4 h-4" />

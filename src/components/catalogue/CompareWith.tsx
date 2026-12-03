@@ -37,7 +37,7 @@ export const CompareWith: React.FC<{ marketplaceIds: string[]; selected: string[
           );
         })}
       </div>
-      <span data-testid="compare-hint" className="text-[11px] text-gray-500">
+      <span data-testid="compare-hint" className="text-[0.6875rem] text-gray-500">
         {selected.length === 0 ? 'Choose a marketplace to see its values next to your catalogue.'
           : selected.length === 1 ? 'Read-only. Choose a second marketplace to see both side by side.'
             : 'Read-only. Your catalogue does not change.'}

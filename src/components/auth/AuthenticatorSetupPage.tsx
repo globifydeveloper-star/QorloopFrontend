@@ -42,8 +42,8 @@ export const AuthenticatorSetupPage: React.FC = () => {
     const text = codes.join('\n');
     return (
       <AuthLayout title="Save your recovery codes" subtitle="Each code works once if you lose your authenticator. They will not be shown again.">
-        <div className="rounded-[10px] border border-gray-200 bg-white p-4">
-          <ul data-testid="recovery-codes" className="grid grid-cols-1 gap-1.5 font-mono text-[13px] text-gray-900">
+        <div className="rounded-[0.625rem] border border-gray-200 bg-white p-4">
+          <ul data-testid="recovery-codes" className="grid grid-cols-1 gap-1.5 font-mono text-[0.8125rem] text-gray-900">
             {codes.map(c => <li key={c} className="select-all break-all">{c}</li>)}
           </ul>
         </div>
@@ -58,14 +58,14 @@ export const AuthenticatorSetupPage: React.FC = () => {
             <Download className="w-3.5 h-3.5" /> Download
           </a>
         </div>
-        <label className="mt-5 flex items-start gap-2 text-[13px] text-gray-700">
+        <label className="mt-5 flex items-start gap-2 text-[0.8125rem] text-gray-700">
           <input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)} className="mt-0.5 rounded" />
           I have stored these codes somewhere safe.
         </label>
         <button
           disabled={!saved}
           onClick={async () => { await establish(); navigate(safeReturnTo(params.get('next')), { replace: true }); }}
-          className="mt-4 w-full h-11 rounded-[10px] text-sm font-semibold text-white bg-[#027864] hover:bg-[#02604F] disabled:opacity-60"
+          className="mt-4 w-full h-11 rounded-[0.625rem] text-sm font-semibold text-white bg-[#027864] hover:bg-[#02604F] disabled:opacity-60"
         >
           Continue to Qorloop
         </button>
@@ -84,7 +84,7 @@ export const AuthenticatorSetupPage: React.FC = () => {
       ) : (
         <form onSubmit={e => { e.preventDefault(); verify.mutate(); }} className="space-y-4" noValidate>
           <p className="text-sm text-gray-600">Scan this code with Google Authenticator, Microsoft Authenticator, 1Password or similar.</p>
-          <div className="flex justify-center rounded-[10px] border border-gray-200 bg-white p-3">
+          <div className="flex justify-center rounded-[0.625rem] border border-gray-200 bg-white p-3">
             {qr ? <img src={qr} alt="Authenticator QR code" width={192} height={192} /> : <div className="w-48 h-48 animate-pulse bg-gray-100 rounded" />}
           </div>
           {secret && (

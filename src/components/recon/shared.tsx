@@ -179,7 +179,7 @@ export const STOCK_ISSUE_META: Record<StockIssue, Meta & { detail: string }> = {
 };
 
 const Pill: React.FC<{ meta: Meta; testId: string }> =({ meta, testId }) => (
-  <span data-testid={testId} className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${meta.tone}`}>
+  <span data-testid={testId} className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold border whitespace-nowrap ${meta.tone}`}>
     <meta.Icon className="w-3 h-3" aria-hidden />
     {meta.label}
   </span>
@@ -250,7 +250,7 @@ const Labelled: React.FC<{ label: string; testId: string; children: React.ReactN
 export const RowValues: React.FC<{ row: ReconRow; kind: 'stock' | 'price'; reference: ReconReference; marketplaceId?: string }> = ({ row, kind, reference, marketplaceId }) => {
   if (kind === 'price') {
     return (
-      <div className="flex flex-col sm:flex-row sm:gap-4 gap-0.5 text-[11px] text-gray-800">
+      <div className="flex flex-col sm:flex-row sm:gap-4 gap-0.5 text-[0.6875rem] text-gray-800">
         <Labelled label="Expected price" testId="value-expected">{row.expectedPrice === null ? '—' : `${money2(row.expectedPrice)} QAR`}</Labelled>
         <Labelled label={marketplaceId ? `Price on ${marketplaceName(marketplaceId)}` : 'Price on the marketplace'} testId="value-marketplace">
           {row.actualPrice === null ? <span className="text-gray-500">{NOT_IN_FILE}</span> : `${money2(row.actualPrice)} QAR`}
@@ -260,7 +260,7 @@ export const RowValues: React.FC<{ row: ReconRow; kind: 'stock' | 'price'; refer
   }
   const own = ownSide(row, reference);
   return (
-    <div className="flex flex-col sm:flex-row sm:gap-4 gap-0.5 text-[11px] text-gray-800">
+    <div className="flex flex-col sm:flex-row sm:gap-4 gap-0.5 text-[0.6875rem] text-gray-800">
       <Labelled label={own.label} testId="value-own"><OwnAvailability available={own.available} stock={own.stock} /></Labelled>
       <Labelled label="Marketplace" testId="value-marketplace"><MarketplaceAvailability value={row.actualAvailable} /></Labelled>
     </div>

@@ -88,7 +88,7 @@ const DemoUploadsHistoryView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
                 <tr>
                   <th className="px-6 py-3.5">Date & Time</th>
                   <th className="px-6 py-3.5">Source</th>
@@ -102,7 +102,7 @@ const DemoUploadsHistoryView: React.FC = () => {
               <tbody className="divide-y divide-gray-100 text-gray-600 font-medium">
                 {state.uploads.map((up) => (
                   <tr key={up.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-mono text-[11px]">
+                    <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-mono text-[0.6875rem]">
                       {dateTime(up.uploadedAt)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -115,7 +115,7 @@ const DemoUploadsHistoryView: React.FC = () => {
                         <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
                         <span className="font-semibold text-gray-900">{up.fileName}</span>
                         {up.fileSizeKb > 0 && (
-                          <span className="text-[11px] text-gray-400">({up.fileSizeKb} KB)</span>
+                          <span className="text-[0.6875rem] text-gray-400">({up.fileSizeKb} KB)</span>
                         )}
                       </div>
                     </td>
@@ -130,17 +130,17 @@ const DemoUploadsHistoryView: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
                       {up.status === 'applied' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           <CheckCircle2 className="w-3 h-3" />
                           Applied
                         </span>
                       ) : up.status === 'needs_review' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                           <Clock className="w-3 h-3" />
                           Needs review
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
                           Discarded
                         </span>
                       )}

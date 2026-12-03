@@ -51,7 +51,7 @@ export const AdjustStep: React.FC<StepProps> = ({ summary: s, marketplaces, refe
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
         <div>
           <h2 id="adjust-heading" className="text-sm font-bold text-gray-900">Adjust the values to export to {name}</h2>
-          <p className="text-[11px] text-gray-500">Availability and price only. Marketplace values are from the {name} file; times are Qatar time.</p>
+          <p className="text-[0.6875rem] text-gray-500">Availability and price only. Marketplace values are from the {name} file; times are Qatar time.</p>
         </div>
         <Filters show={state.show} type={state.type} onShow={show => set({ show })} onType={type => set({ type })} />
       </div>
@@ -107,7 +107,7 @@ export const AdjustStep: React.FC<StepProps> = ({ summary: s, marketplaces, refe
                   </tbody>
                 </table>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-gray-500">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-[0.6875rem] text-gray-500">
                 <span data-testid="loaded-count">{count(items.length)} {more ? 'loaded, more to load' : items.length === 1 ? 'product' : 'products'}</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => void rows.refetch()} disabled={rows.isFetching} className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-gray-300 bg-white font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
@@ -120,7 +120,7 @@ export const AdjustStep: React.FC<StepProps> = ({ summary: s, marketplaces, refe
                   )}
                 </div>
               </div>
-              <p className="text-[11px] text-gray-500">Rows you change stay in this list with their new state until you refresh it.</p>
+              <p className="text-[0.6875rem] text-gray-500">Rows you change stay in this list with their new state until you refresh it.</p>
             </>
           )}
     </section>
@@ -165,7 +165,7 @@ const BulkActions: React.FC<{
         <div className="flex flex-col lg:flex-row lg:items-end gap-3">
           {sources.length > 0 && (
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-[11px] font-semibold text-gray-600">
+              <label className="text-[0.6875rem] font-semibold text-gray-600">
                 Fill from
                 <select data-testid="fill-from" value={source ? fillFrom : CATALOGUE} onChange={e => setFillFrom(e.target.value)}
                   className="mt-1 block h-9 px-2 text-xs border border-gray-300 rounded-lg bg-white">
@@ -174,7 +174,7 @@ const BulkActions: React.FC<{
                 </select>
               </label>
               {source && (
-                <div className="text-[11px] text-gray-600">
+                <div className="text-[0.6875rem] text-gray-600">
                   <span className="font-semibold">What to copy</span>
                   <div className="mt-1 flex items-center gap-2 h-9">
                     <span data-testid="copy-what" className="text-xs font-semibold text-gray-900">{COPY_WHAT_LABELS[copyWhat]}</span>
@@ -214,7 +214,7 @@ const BulkActions: React.FC<{
           </div>
         )}
         {source?.stale && (
-          <p role="note" data-testid="fill-source-stale" className="text-[11px] font-semibold text-amber-800">
+          <p role="note" data-testid="fill-source-stale" className="text-[0.6875rem] font-semibold text-amber-800">
             {age ?? `The ${sourceName} file is old`}. Its values may be out of date; upload a fresh {sourceName} file first if you can.
           </p>
         )}
@@ -244,13 +244,13 @@ const BulkActions: React.FC<{
 
 const Filters: React.FC<{ show: Show; type: ReconRowType; onShow: (s: Show) => void; onType: (t: ReconRowType) => void }> = ({ show, type, onShow, onType }) => (
   <div className="flex flex-wrap items-end gap-3">
-    <label className="text-[11px] font-semibold text-gray-600">
+    <label className="text-[0.6875rem] font-semibold text-gray-600">
       Show
       <select value={show} onChange={e => onShow(e.target.value as Show)} className="mt-1 block h-9 px-2 text-xs border border-gray-300 rounded-lg bg-white">
         {SHOWS.map(s => <option key={s} value={s}>{SHOW_LABELS[s]}</option>)}
       </select>
     </label>
-    <label className="text-[11px] font-semibold text-gray-600">
+    <label className="text-[0.6875rem] font-semibold text-gray-600">
       Differences
       <select value={type} onChange={e => onType(e.target.value as ReconRowType)} className="mt-1 block h-9 px-2 text-xs border border-gray-300 rounded-lg bg-white">
         {TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
@@ -262,7 +262,7 @@ const Filters: React.FC<{ show: Show; type: ReconRowType; onShow: (s: Show) => v
 /** On a phone the cells stack into a card, each with its own label. */
 const Cell: React.FC<{ label: string; children: React.ReactNode; className?: string }> = ({ label, children, className = '' }) => (
   <td className={`block md:table-cell py-1.5 md:py-3 px-3 align-top ${className}`}>
-    <span className="md:hidden block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5">{label}</span>
+    <span className="md:hidden block text-[0.625rem] font-bold uppercase tracking-wider text-gray-500 mb-0.5">{label}</span>
     {children}
   </td>
 );
@@ -288,12 +288,12 @@ const AdjustRow: React.FC<{
         {can('products.view')
           ? <Link to={pathFor('product-detail', r.productId)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.nameEn}</Link>
           : <span className="font-semibold text-gray-900">{r.nameEn}</span>}
-        <div className="font-mono text-[11px] text-gray-500">{r.barcode}</div>
+        <div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}</div>
       </Cell>
       <Cell label={`${marketplaceName(marketplaceId)} now`}>
         <div data-testid="mp-now-available"><MarketplaceAvailability value={r.actualAvailable} /></div>
         <div data-testid="mp-now-price" className="font-mono">{r.actualPrice === null ? <span className="font-sans text-gray-500">{NOT_IN_FILE}</span> : `${priceText(r.actualPrice)} QAR`}</div>
-        {source && !source.isLatestFile && <div className="text-[11px] text-amber-700">From the file of {qatarDateTime(source.uploadedAt)}</div>}
+        {source && !source.isLatestFile && <div className="text-[0.6875rem] text-amber-700">From the file of {qatarDateTime(source.uploadedAt)}</div>}
       </Cell>
       <Cell label="Catalogue value">
         <div data-testid="catalogue-available"><OwnAvailability available={catalogueAvailable} stock={own.stock} /></div>

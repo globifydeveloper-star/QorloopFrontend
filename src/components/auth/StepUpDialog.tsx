@@ -86,13 +86,13 @@ const StepUpBody: React.FC<{ window?: string; onDone: () => void; onCancel: () =
           <FormError error={error} message={codeErrorMessage(error, 'step-up') ?? undefined} />
           {started && !spent && <SubmitButton pending={busy} disabled={!codeReady(mode, code)}>Confirm</SubmitButton>}
           {(!started && start.isError) || (spent && app) ? (
-            <button type="button" onClick={() => start.mutate()} disabled={start.isPending} className="w-full h-11 rounded-[10px] text-sm font-semibold border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60">
+            <button type="button" onClick={() => start.mutate()} disabled={start.isPending} className="w-full h-11 rounded-[0.625rem] text-sm font-semibold border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60">
               Try again
             </button>
           ) : null}
           {started && (app
             ? !spent && (
-              <button type="button" onClick={() => { setMode(m => (m === 'code' ? 'recovery' : 'code')); setCode(''); verify.reset(); }} className="block mx-auto text-[13px] font-semibold text-[#027864] hover:underline">
+              <button type="button" onClick={() => { setMode(m => (m === 'code' ? 'recovery' : 'code')); setCode(''); verify.reset(); }} className="block mx-auto text-[0.8125rem] font-semibold text-[#027864] hover:underline">
                 {mode === 'code' ? 'Use a recovery code' : 'Use my authenticator app instead'}
               </button>
             )

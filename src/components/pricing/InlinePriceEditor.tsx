@@ -179,7 +179,7 @@ export const InlinePriceEditor: React.FC<{
               {markets.state === 'loading' && <option value="">Loading marketplaces…</option>}
               {markets.ids.map(m => <option key={m} value={m}>{marketplaceName(m)}</option>)}
             </select>
-            <p id={`${uid}-mp-hint`} className="mt-1 text-[11px] text-gray-500">The price is checked and shown for this marketplace.</p>
+            <p id={`${uid}-mp-hint`} className="mt-1 text-[0.6875rem] text-gray-500">The price is checked and shown for this marketplace.</p>
             <FieldError id={`${uid}-mp-err`} message={errors.fields.marketplaceId} />
           </div>
           <fieldset disabled={busy}>
@@ -201,7 +201,7 @@ export const InlinePriceEditor: React.FC<{
               aria-invalid={Boolean(valueError)} aria-describedby={valueError ? `${uid}-value-err` : `${uid}-value-hint`}
               className={`${inputCls(valueError)} mt-1 font-mono`}
             />
-            <p id={`${uid}-value-hint`} className="mt-1 text-[11px] text-gray-500">
+            <p id={`${uid}-value-hint`} className="mt-1 text-[0.6875rem] text-gray-500">
               {draft.mode === 'fixed'
                 ? 'Used exactly as entered (up to 3 decimals).'
                 : `ERP price ${priceText(p.erpPrice)} QAR. 10 means ERP price + 10 %, −10 means 10 % below. Rounded with your store's rounding.`}
@@ -245,7 +245,7 @@ const InlineResult: React.FC<{ kind: 'set' | 'removed'; result: InlinePricing }>
         <PriceSourceChip source={r.resolved.source} />
       </p>
       <div>
-        <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Price on each marketplace</h4>
+        <h4 className="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-500">Price on each marketplace</h4>
         <ul aria-label="Price on each marketplace" className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-700">
           {r.marketplaces.map(m => (
             <li key={m.marketplaceId} data-testid="marketplace-price-row" className="inline-flex items-center gap-2">

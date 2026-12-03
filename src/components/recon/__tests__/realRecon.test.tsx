@@ -135,14 +135,15 @@ describe('dashboard (DASH-001)', () => {
     expect(params(calls(isSummary)[0][0] as string)).toEqual({ reference: 'marketplace' }); // Catalogue pricing: Advanced is closed
 
     const t = within(talabat);
-    // The card leads with one plain number (stock 3 + price 2); the existing numbers sit under Details.
+    // The card leads with one plain number (stock 3 + price 2); the tiles follow, always shown (no Details toggle).
     expect(t.getByTestId('things-to-fix').textContent).toBe('5 things to fix');
     expect(within(screen.getByRole('region', { name: 'Snoonu' })).getByTestId('things-to-fix').textContent).toBe('1 thing to fix');
-    const details = t.getByText('Details').closest('details')!;
-    expect(details.open).toBe(false);
-    expect(details.contains(t.getByTestId('tile-total'))).toBe(true);
-    expect(details.textContent).toContain('Missing from ERP');
-    expect(t.getByTestId('things-to-fix').compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(t.queryByText('Details')).toBeNull();
+    expect(talabat.querySelector('details')).toBeNull();
+    expect(talabat.textContent).toContain('Missing from ERP');
+    expect(t.getByTestId('things-to-fix').compareDocumentPosition(t.getByTestId('tile-total')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // "Not listed" is a box too; it opens the Catalogue showing only those products (when the real catalogue is on).
+    expect(t.getByTestId('tile-not-listed')).toBeTruthy();
     // No Review route exists yet, so the card has no Review button.
     expect(t.queryByRole('button', { name: /Review/ })).toBeNull();
     expect(t.queryByRole('link', { name: /^Review/ })).toBeNull();

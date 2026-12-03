@@ -131,8 +131,10 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
   const compareChosen = marketplaceId ? choices.find(c => c.marketplaceId === params.get('compare') && c.marketplaceId !== marketplaceId) : undefined;
   const compareId = compareChosen?.marketplaceId ?? '';
   const two = Boolean(compareId);
-  const onlyMismatches = Boolean(marketplaceId) && !two && params.get('mismatches') === '1';
-  const marketplaceStatus: MarketplaceStatusFilter | '' = onlyMismatches ? 'mismatch' : '';
+  // &notListed=1 (the Dashboard's "Not listed" box): only the products the marketplace's latest file does not list.
+  const onlyNotListed = Boolean(marketplaceId) && !two && params.get('notListed') === '1';
+  const onlyMismatches = Boolean(marketplaceId) && !two && !onlyNotListed && params.get('mismatches') === '1';
+  const marketplaceStatus: MarketplaceStatusFilter | '' = onlyNotListed ? 'not_in_file' : onlyMismatches ? 'mismatch' : '';
   const differParam = params.get('differ');
   const differ: MarketplacesDiffer | '' = two && MARKETPLACES_DIFFER.includes(differParam as MarketplacesDiffer) ? differParam as MarketplacesDiffer : '';
   const setParam = (key: string, value: string | null) => setParams(prev => {
@@ -146,10 +148,19 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
     if (ids[0]) next.set('marketplace', ids[0]); else next.delete('marketplace');
     if (ids[1]) next.set('compare', ids[1]); else next.delete('compare');
     next.delete('mismatches');
+    next.delete('notListed');
     next.delete('differ');
     return next;
   });
-  const setOnlyMismatches = (on: boolean) => setParam('mismatches', on ? '1' : null);
+  // The two filters exclude each other: turning one on turns the other off.
+  const setOnly = (key: 'mismatches' | 'notListed', on: boolean) => setParams(prev => {
+    const next = new URLSearchParams(prev);
+    next.delete('mismatches');
+    next.delete('notListed');
+    if (on) next.set(key, '1');
+    return next;
+  }, { replace: true });
+  const setOnlyMismatches = (on: boolean) => setOnly('mismatches', on);
   const setDiffer = (d: MarketplacesDiffer | '') => setParam('differ', d || null);
 
   const filter = useMemo(() => ({
@@ -166,7 +177,7 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
   // The backend leaves blocked products out by default; a row that still says so is never shown here.
   const items = (list.data?.pages.flatMap(p => p.items) ?? []).filter(p => !p.isBlocked);
   const counts = list.data?.pages[0]?.counts;
-  const filtered = Boolean(q || category || onlyMismatches || differ);
+  const filtered = Boolean(q || category || onlyMismatches || onlyNotListed || differ);
   const marketplaceProblem = marketplaceId ? list.data?.pages[0]?.marketplaceProblem : undefined;
   const compareProblem = two && !marketplaceProblem ? list.data?.pages[0]?.compareProblem : undefined;
   // A missing marketplace object means "not available": no extra columns.
@@ -229,7 +240,7 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
   // The bulk changes take no marketplace filter: with "Only mismatches" or "Only where … differ" on, the list's counts
   // are narrowed, so count apart.
   const narrowedByStatus = Boolean(marketplaceId && (marketplaceStatus || (differ && !compareProblem)) && !marketplaceProblem);
-  const narrowedLabel = differ ? differLabel : 'Only mismatches';
+  const narrowedLabel = differ ? differLabel : onlyNotListed ? 'Only not listed' : 'Only mismatches';
   const plainCounts = useProductCounts(
     { q: filter.q, tab: 'all', categoryId: filter.categoryId, subcategoryId: filter.subcategoryId },
     narrowedByStatus && (bulkOpen || stockBulkOpen),
@@ -404,6 +415,10 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
               <input type="checkbox" checked={onlyMismatches} onChange={e => setOnlyMismatches(e.target.checked)} className="accent-[#027864]" />
               Only mismatches
             </label>
+            <label className="inline-flex items-center gap-2 text-gray-700">
+              <input type="checkbox" checked={onlyNotListed} onChange={e => setOnly('notListed', e.target.checked)} className="accent-[#027864]" />
+              Only not listed
+            </label>
             <span className="text-gray-500">{`Read-only: the ${mpName} values come from its latest file.`}</span>
           </div>
         ))}
@@ -447,9 +462,11 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
           <EmptyState
             title={differ && !q && !category ? `${mpName} and ${cmpName} match`
               : onlyMismatches && !q && !category ? `No mismatches on ${mpName}`
+              : onlyNotListed && !q && !category ? `Every product is listed on ${mpName}`
                 : filtered ? 'No products match this search' : tab === 'all' ? 'No products yet' : `No ${TAB_LABELS[tab].toLowerCase()} products`}
             hint={differ && !q && !category ? `No product shown here differs between their latest files.`
               : onlyMismatches && !q && !category ? `No product shown here differs from ${mpName}'s latest file.`
+              : onlyNotListed && !q && !category ? `${mpName}'s latest file lists every product shown here.`
                 : filtered ? 'Try another name, barcode or category.' : tab === 'all' ? 'Import an ERP file to add your products.' : undefined}
           />
         ) : (

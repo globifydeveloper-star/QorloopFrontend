@@ -141,6 +141,8 @@ export interface UploadSummary {
   costChanges?: number;
   /** ERP: stock changes predicted to meet an owner-edited catalogue stock. */
   stockConflicts?: number;
+  /** ERP: rows whose stock was negative in the file (stored as 0). Older uploads lack it. */
+  negativeStockClamped?: number;
   /** Written by the apply (ADR 017): what it really changed; changesRecorded = the per-row change list exists. */
   applied?: { changesRecorded: boolean; changes: number; stockConflicts: number; stockEditsCleared: number };
 }

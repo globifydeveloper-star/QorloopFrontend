@@ -53,6 +53,26 @@ const SUMMARY_COUNTS: { key: keyof UploadSummary; label: string; tone?: (n: numb
   { key: 'unmatched', label: 'Unmatched rows', tone: n => (n > 0 ? 'text-amber-600' : undefined) },
 ];
 
+/**
+ * An ERP file shows only these counts; the rest confuse more than they help. Rows with errors is added back only when
+ * there are some, since those rows are left out of the catalogue.
+ */
+const ERP_SUMMARY_COUNTS: typeof SUMMARY_COUNTS = [
+  { key: 'rowsRead', label: 'Rows read' },
+  { key: 'newProducts', label: 'New products', tone: () => 'text-blue-600' },
+  { key: 'negativeStockClamped', label: 'Negative inventory', tone: n => (n > 0 ? 'text-amber-600' : undefined) },
+  { key: 'stockChanges', label: 'Stock changes', tone: () => 'text-blue-600' },
+  { key: 'costChanges', label: 'Cost changes', tone: () => 'text-blue-600' },
+];
+
+/** The tiles for an upload's summary, in order. */
+function summaryTiles(s: UploadSummary, upload: UploadDetail): typeof SUMMARY_COUNTS {
+  if (upload.source !== 'erp') return SUMMARY_COUNTS.filter(c => showsTile(s, c.key, upload.status));
+  // Negative inventory and cost changes read 0 when the server did not count them (older uploads, no cost column).
+  const tiles = ERP_SUMMARY_COUNTS.filter(c => c.key !== 'costChanges' || typeof s.costChanges === 'number');
+  return s.rowsWithErrors > 0 ? [...tiles, SUMMARY_COUNTS.find(c => c.key === 'rowsWithErrors')!] : tiles;
+}
+
 /** Counts the apply confirmation lists: what is about to change in the catalogue. */
 const APPLY_COUNTS: { key: keyof UploadSummary; label: string }[] = [
   { key: 'newProducts', label: 'New products' },
@@ -220,12 +240,12 @@ const Detail: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
             <p className="text-xs text-blue-800 bg-blue-50 border border-blue-100 rounded-lg p-2">This is the first file from this source.</p>
           )}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {SUMMARY_COUNTS.filter(c => showsTile(summary, c.key, upload.status)).map(c => {
-              const n = summary[c.key] as number;
+            {summaryTiles(summary, upload).map(c => {
+              const n = (summary[c.key] as number | undefined) ?? 0;
               return (
-                <div key={c.key} className="bg-white border border-gray-200 rounded-xl p-3">
-                  <div className="text-[11px] text-gray-500">{c.label}</div>
-                  <div className={`text-xl font-bold mt-1 ${c.tone?.(n) ?? 'text-gray-900'}`}>{n.toLocaleString()}</div>
+                <div key={c.key} className="bg-white border border-gray-200 rounded-xl p-4">
+                  <div className="text-sm text-gray-500">{c.label}</div>
+                  <div className={`text-2xl font-bold mt-1 ${c.tone?.(n) ?? 'text-gray-900'}`}>{n.toLocaleString()}</div>
                   {c.key === 'rowsWithErrors' && tileDownload && n > 0 && (
                     <div className="mt-2">
                       <DownloadErrorsButton id={upload.id} capped={n > ERRORS_XLSX_LIMIT} align="start" />
@@ -235,11 +255,6 @@ const Detail: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
               );
             })}
           </div>
-          {upload.source === 'erp' && (
-            <p data-testid="price-precision" className="text-[11px] text-gray-500">
-              Prices are compared to 3 decimals (whole fils), exactly as the apply writes them, so a change of 0.005 QAR counts as a price change.
-            </p>
-          )}
           {upload.status === 'needs_review' && (summary.stockConflicts ?? 0) > 0 && (
             <p role="note" data-testid="predicted-conflicts" className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2">
               {summary.stockConflicts!.toLocaleString()} stock {summary.stockConflicts === 1 ? 'change' : 'changes'} in this file will meet a stock you edited.

@@ -105,6 +105,26 @@ describe('review page (real mode)', () => {
     expect(value('Unmatched rows')).toBe('1');
   });
 
+  it('shows an ERP file with only Rows read, New products, Negative inventory, Stock changes and Cost changes (and errors when any)', async () => {
+    const erp = { ...summary, nameChanges: 7, costChanges: 8, stockConflicts: 0, negativeStockClamped: 9 };
+    handler = url => {
+      if (url === '/api/uploads/up_1') return json(200, { data: rec('applied', { source: 'erp', fileName: 'erp.xlsx', summary: erp }) });
+      return json(200, { data: { page: 1, total: 0, errors: [] } });
+    };
+    renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+    await screen.findByText('Rows read');
+    const block = within(screen.getByRole('heading', { name: 'Summary' }).parentElement!);
+    const value = (label: string) => block.getByText(label).nextElementSibling?.textContent;
+    expect(value('Rows read')).toBe('120');
+    expect(value('New products')).toBe('4');
+    expect(value('Negative inventory')).toBe('9');
+    expect(value('Stock changes')).toBe('5');
+    expect(value('Cost changes')).toBe('8');
+    expect(value('Rows with errors')).toBe('2');
+    for (const gone of ['Matched to catalogue', 'Price changes', 'Name changes', 'Missing from file', 'Unmatched rows']) expect(block.queryByText(gone)).toBeNull();
+    expect(screen.queryByTestId('price-precision')).toBeNull();
+  });
+
   it('renders old -> new values per backend tab', async () => {
     renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
     expect((await screen.findByTestId('change-price')).textContent).toBe('10.00→12.50');
@@ -717,6 +737,77 @@ describe('upload modal (real mode)', () => {
     expect(OkXHR.sent).toEqual([{ url: 'https://bucket.example/k?sig=1', headers: { 'Content-Type': 'text/csv', 'x-amz-server-side-encryption': 'AES256' } }]);
     expect(calls(u => u === '/api/uploads/up_1/complete')).toHaveLength(1);
     expect(app.closeUploadModal).toHaveBeenCalled();
+  });
+
+  describe('the first ERP file', () => {
+    class OkXHR {
+      upload = { onprogress: null as null | ((e: object) => void) };
+      status = 0; responseText = ''; withCredentials = false;
+      onload: null | (() => void) = null; onloadend: null | (() => void) = null; onerror = null; onabort = null;
+      open() {}
+      setRequestHeader() {}
+      send() { queueMicrotask(() => { this.status = 200; this.onload?.(); this.onloadend?.(); }); }
+    }
+    const erp = (status: UploadStatus, firstImport: boolean) => rec(status, { source: 'erp', fileName: 'erp.csv', summary: { ...summary, firstImport } });
+    let firstImport: boolean;
+    let applied: boolean;
+    let applyStatus: number;
+    beforeEach(() => {
+      vi.stubGlobal('XMLHttpRequest', OkXHR);
+      perms.add('uploads.apply');
+      app.uploadModalPreselectedSource = 'erp';
+      app.closeUploadModal.mockClear(); app.showToast.mockClear();
+      firstImport = true; applied = false; applyStatus = 200;
+      handler = (url, init) => {
+        if (url === '/api/uploads' && init.method === 'POST') return json(201, { data: {
+          ...rec('uploading'), source: 'erp', uploadUrl: 'https://bucket.example/k?sig=1', uploadMethod: 'PUT', uploadHeaders: {}, uploadUrlExpiresAt: new Date(Date.now() + 600_000).toISOString(),
+        } });
+        if (url === '/api/uploads/up_1/complete') return new Response(null, { status: 204 });
+        if (url === '/api/uploads/up_1/apply' && init.method === 'POST') {
+          if (applyStatus !== 200) return json(applyStatus, { error: { code: 'CONFLICT', message: 'Another apply is running' } });
+          applied = true; return json(200, { data: erp('applying', firstImport) });
+        }
+        if (url === '/api/uploads/up_1') return json(200, { data: erp(applied ? 'applied' : 'needs_review', firstImport) });
+        return undefined;
+      };
+    });
+    afterEach(() => { app.uploadModalPreselectedSource = 'talabat'; });
+    const upload = () => {
+      renderAt('/uploads', <UploadModal />);
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).queryByRole('button', { name: 'Talabat' })).toBeNull();
+      fireEvent.change(screen.getByTestId('upload-input'), { target: { files: [new File(['a,b\n1,2'], 'erp.csv', { type: 'text/csv' })] } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Upload' }));
+    };
+    const applies = () => calls((u, m) => u === '/api/uploads/up_1/apply' && m === 'POST');
+
+    it('is applied without a review and opens the Dashboard', async () => {
+      upload();
+      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
+      expect(applies()).toHaveLength(1);
+      expect(JSON.parse(String((calls((u, m) => u === '/api/uploads' && m === 'POST')[0][1] as RequestInit).body)).source).toBe('erp');
+      expect(app.closeUploadModal).toHaveBeenCalled();
+      expect(app.showToast).toHaveBeenCalledWith('Your ERP file was uploaded. Your products are now in Qorloop.', 'success');
+    });
+    it('a later ERP file goes to its review page instead', async () => {
+      firstImport = false;
+      upload();
+      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/uploads/review?upload=up_1'));
+      expect(applies()).toHaveLength(0);
+    });
+    it('without uploads.apply it goes to the review page', async () => {
+      perms.delete('uploads.apply');
+      upload();
+      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/uploads/review?upload=up_1'));
+      expect(applies()).toHaveLength(0);
+    });
+    it('a refused apply opens the review page and says why', async () => {
+      applyStatus = 409;
+      upload();
+      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/uploads/review?upload=up_1'));
+      expect(applies()).toHaveLength(1);
+      expect(app.showToast).toHaveBeenCalledWith(expect.stringContaining('Your ERP file was read but could not be applied'), 'error');
+    });
   });
 
   describe('says which step failed (and logs it)', () => {

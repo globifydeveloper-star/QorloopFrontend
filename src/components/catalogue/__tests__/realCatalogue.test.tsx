@@ -564,6 +564,31 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     expect(screen.queryByRole('checkbox', { name: 'Only mismatches' })).toBeNull();
   });
 
+  it('"Only not listed" (the Dashboard\'s Not listed box) sends marketplaceStatus=not_in_file and excludes "Only mismatches"', async () => {
+    serve(p => ok({ items: [withMp('1', mp({ marketplaceId: p.marketplaceId ?? 'talabat' }))], nextCursor: null, counts: counts() }));
+    renderAt('/catalogue?marketplace=talabat&notListed=1', <CatalogueView />);
+    await screen.findByText('Product 1');
+    const notListed = () => screen.getByRole('checkbox', { name: 'Only not listed' }) as HTMLInputElement;
+    expect(lastList()).toMatchObject({ marketplaceId: 'talabat', marketplaceStatus: 'not_in_file' });
+    expect(notListed().checked).toBe(true);
+    expect(mismatches().checked).toBe(false);
+
+    fireEvent.click(mismatches());
+    await waitFor(() => expect(lastList()).toMatchObject({ marketplaceStatus: 'mismatch' }));
+    expect(search()).toBe('?marketplace=talabat&mismatches=1');
+    expect(notListed().checked).toBe(false);
+
+    fireEvent.click(notListed());
+    await waitFor(() => expect(lastList()).toMatchObject({ marketplaceStatus: 'not_in_file' }));
+    expect(search()).toBe('?marketplace=talabat&notListed=1');
+  });
+
+  it('says so when "Only not listed" finds none', async () => {
+    serve(p => ok({ items: p.marketplaceStatus ? [] : [p.marketplaceId ? withMp('1', mp()) : prod('1')], nextCursor: null, counts: counts() }));
+    renderAt('/catalogue?marketplace=talabat&notListed=1', <CatalogueView />);
+    await screen.findByText('Every product is listed on Talabat');
+  });
+
   it('says so when "Only mismatches" finds none', async () => {
     serve(p => ok({ items: p.marketplaceStatus ? [] : [p.marketplaceId ? withMp('1', mp()) : prod('1')], nextCursor: null, counts: counts() }));
     renderAt('/catalogue?marketplace=talabat&mismatches=1', <CatalogueView />);

@@ -155,7 +155,7 @@ const ReportBody: React.FC<{
           <span className="text-gray-400"> · </span>{s.total} total ({s.stock} stock, {s.price} price)
           <span className="text-gray-400"> · </span>
           <span className={s.stale ? 'text-amber-800 font-semibold' : ''}>{freshnessText(s) ?? 'Upload time unknown'}{s.stale ? ' (out of date)' : ''}</span>
-          <p data-testid="file-note" className="mt-0.5 text-[11px] text-gray-500">{fileNote(s)}</p>
+          <p data-testid="file-note" className="mt-0.5 text-[0.6875rem] text-gray-500">{fileNote(s)}</p>
         </div>
         <label className="flex items-center gap-2 text-xs text-gray-600">
           Status
@@ -178,7 +178,7 @@ const ReportBody: React.FC<{
       ) : (
         <div className="overflow-x-auto" aria-busy={rows.isFetching}>
           <table className={`w-full text-left text-xs ${rows.isPlaceholderData || stale ? 'opacity-60' : ''}`}>
-            <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider border-b border-gray-100">
+            <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
               {kind === 'stock' ? (
                 <tr>
                   <th className="px-4 py-3">Product</th>
@@ -207,11 +207,11 @@ const ReportBody: React.FC<{
             <tbody className="divide-y divide-gray-100 text-gray-700">
               {items.map(r => (
                 <tr key={r.productId} onClick={e => open(e, r)} className={linkable ? 'hover:bg-gray-50 cursor-pointer' : ''}>
-                  <td className="px-4 py-3 min-w-[220px]">
+                  <td className="px-4 py-3 min-w-[13.75rem]">
                     {linkable
                       ? <Link to={pathFor('product-detail', r.productId)} onClick={e => e.stopPropagation()} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.nameEn}</Link>
                       : <span className="font-semibold text-gray-900">{r.nameEn}</span>}
-                    <div className="font-mono text-[11px] text-gray-500">{r.barcode}{r.sku ? ` · ${r.sku}` : ''}</div>
+                    <div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}{r.sku ? ` · ${r.sku}` : ''}</div>
                   </td>
                   {kind === 'stock' ? (
                     <>
@@ -220,7 +220,7 @@ const ReportBody: React.FC<{
                       <td className="px-4 py-3 text-right font-mono">{r.erpStock}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap"><CatalogueStockCell catalogueStock={r.catalogueStock} source={r.catalogueStockSource} conflict={r.stockConflict} /></td>
                       {/* The availability the issue was judged on: by the catalogue stock (marketplace reference) or the ERP stock. */}
-                      <td className="px-4 py-3 min-w-[140px]" data-testid="reference-available">
+                      <td className="px-4 py-3 min-w-[8.75rem]" data-testid="reference-available">
                         <OwnAvailability {...ownSide(r, reference)} />
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap" data-testid="marketplace-available"><MarketplaceAvailability value={r.actualAvailable} /></td>

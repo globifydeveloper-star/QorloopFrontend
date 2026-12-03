@@ -172,7 +172,7 @@ const DemoCategoryDetailView: React.FC = () => {
                         {isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
-                    <div className="text-[10px] text-gray-500 mt-1">
+                    <div className="text-[0.625rem] text-gray-500 mt-1">
                       Inactive categories will not be shown in marketplace listings.
                     </div>
                   </div>
@@ -207,7 +207,7 @@ const DemoCategoryDetailView: React.FC = () => {
                     <span>Remove</span>
                   </button>
                 </div>
-                <div className="text-[10px] text-gray-400 text-center leading-tight">
+                <div className="text-[0.625rem] text-gray-400 text-center leading-tight">
                   Recommended: 1000 × 1000 px (JPG or PNG) <br /> Max size: 5 MB
                 </div>
               </div>
@@ -312,7 +312,7 @@ const DemoCategoryDetailView: React.FC = () => {
                             <div className="font-medium text-gray-900 group-hover:text-[#027864] transition-colors leading-tight">
                               {p.nameEn}
                             </div>
-                            <div className="text-[11px] text-gray-500 font-arabic leading-tight">
+                            <div className="text-[0.6875rem] text-gray-500 font-arabic leading-tight">
                               {p.nameAr}
                             </div>
                           </div>
@@ -326,7 +326,7 @@ const DemoCategoryDetailView: React.FC = () => {
                         {p.erpPrice.toFixed(2)}
                       </td>
                       <td className="py-3 px-3 text-center">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E3FAF3] text-[#027864]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
                           Active
                         </span>
                       </td>
@@ -399,7 +399,7 @@ const DemoCategoryDetailView: React.FC = () => {
                 <span className="text-gray-500">Last updated</span>
                 <span className="text-gray-900 text-right leading-tight">
                   06 Oct 2026 08:50 <br />
-                  <span className="text-[10px] text-gray-500">by Omar Haddad</span>
+                  <span className="text-[0.625rem] text-gray-500">by Omar Haddad</span>
                 </span>
               </div>
             </div>
@@ -411,7 +411,7 @@ const DemoCategoryDetailView: React.FC = () => {
               <h3 className="font-bold text-gray-900">Subcategories (4)</h3>
               <button
                 onClick={() => showToast('Add subcategory dialog')}
-                className="flex items-center gap-1 text-[11px] font-semibold text-[#027864] hover:underline"
+                className="flex items-center gap-1 text-[0.6875rem] font-semibold text-[#027864] hover:underline"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add subcategory</span>
@@ -424,7 +424,7 @@ const DemoCategoryDetailView: React.FC = () => {
                   <ProductImage imageKey="lays" size="sm" />
                   <div>
                     <div className="font-semibold text-gray-900">Chips & Crisps</div>
-                    <div className="text-[11px] text-gray-500">421 products</div>
+                    <div className="text-[0.6875rem] text-gray-500">421 products</div>
                   </div>
                 </div>
                 <MoreHorizontal className="w-4 h-4 text-gray-400" />
@@ -435,7 +435,7 @@ const DemoCategoryDetailView: React.FC = () => {
                   <ProductImage imageKey="snickers" size="sm" />
                   <div>
                     <div className="font-semibold text-gray-900">Chocolate & Bars</div>
-                    <div className="text-[11px] text-gray-500">538 products</div>
+                    <div className="text-[0.6875rem] text-gray-500">538 products</div>
                   </div>
                 </div>
                 <MoreHorizontal className="w-4 h-4 text-gray-400" />
@@ -446,7 +446,7 @@ const DemoCategoryDetailView: React.FC = () => {
                   <ProductImage imageKey="oreo" size="sm" />
                   <div>
                     <div className="font-semibold text-gray-900">Biscuits & Cookies</div>
-                    <div className="text-[11px] text-gray-500">356 products</div>
+                    <div className="text-[0.6875rem] text-gray-500">356 products</div>
                   </div>
                 </div>
                 <MoreHorizontal className="w-4 h-4 text-gray-400" />
@@ -457,7 +457,7 @@ const DemoCategoryDetailView: React.FC = () => {
                   <ProductImage imageKey="haribo" size="sm" />
                   <div>
                     <div className="font-semibold text-gray-900">Candy & Sweets</div>
-                    <div className="text-[11px] text-gray-500">330 products</div>
+                    <div className="text-[0.6875rem] text-gray-500">330 products</div>
                   </div>
                 </div>
                 <MoreHorizontal className="w-4 h-4 text-gray-400" />
@@ -472,19 +472,19 @@ const DemoCategoryDetailView: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-center justify-between py-1.5 px-2 border border-gray-100 rounded-lg">
                 <MarketplaceBadge marketplace="talabat" />
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#E3FAF3] text-[#027864]">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
                   Listed
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5 px-2 border border-gray-100 rounded-lg">
                 <MarketplaceBadge marketplace="snoonu" />
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#E3FAF3] text-[#027864]">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
                   Listed
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5 px-2 border border-gray-100 rounded-lg">
                 <MarketplaceBadge marketplace="rafeeq" />
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#E3FAF3] text-[#027864]">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
                   Listed
                 </span>
               </div>

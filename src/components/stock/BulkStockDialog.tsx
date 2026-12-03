@@ -133,8 +133,8 @@ export const BulkStockDialog: React.FC<{
                       aria-invalid={Boolean(errors.value)} aria-describedby={errors.value ? `${uid}-value-err` : undefined}
                       className={`mt-1 w-full h-9 px-3 text-sm font-mono border rounded-lg bg-white ${errors.value ? 'border-red-400' : 'border-gray-300'}`}
                     />
-                    {errors.value && <p id={`${uid}-value-err`} role="alert" className="mt-1 text-[11px] text-red-700">{errors.value}</p>}
-                    <p className="mt-1 text-[11px] text-gray-500">A product whose ERP stock is this value goes back to following the ERP.</p>
+                    {errors.value && <p id={`${uid}-value-err`} role="alert" className="mt-1 text-[0.6875rem] text-red-700">{errors.value}</p>}
+                    <p className="mt-1 text-[0.6875rem] text-gray-500">A product whose ERP stock is this value goes back to following the ERP.</p>
                   </div>
                 )}
                 <label className="flex items-center gap-2 text-sm">
@@ -149,7 +149,7 @@ export const BulkStockDialog: React.FC<{
                     aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason ? `${uid}-reason-err` : undefined}
                     className={`mt-1 w-full h-9 px-3 text-sm border rounded-lg bg-white ${errors.reason ? 'border-red-400' : 'border-gray-300'}`}
                   />
-                  {errors.reason && <p id={`${uid}-reason-err`} role="alert" className="mt-1 text-[11px] text-red-700">{errors.reason}</p>}
+                  {errors.reason && <p id={`${uid}-reason-err`} role="alert" className="mt-1 text-[0.6875rem] text-red-700">{errors.reason}</p>}
                 </div>
               </fieldset>
 
@@ -254,7 +254,7 @@ const PreviewResult: React.FC<{ preview: StockBulkPreview; faded?: boolean }> = 
           <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">First {p.rows.length} of {productsText(p.willChange)}</h3>
           <div className="overflow-x-auto border border-gray-100 rounded-lg">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[10px] tracking-wider">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
                 <tr><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">ERP stock</th><th className="px-3 py-2 text-right">Catalogue stock now</th><th className="px-3 py-2 text-right">After</th></tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-gray-700">
@@ -270,9 +270,9 @@ const PreviewResult: React.FC<{ preview: StockBulkPreview; faded?: boolean }> = 
 
 const Row: React.FC<{ row: StockBulkRow }> = ({ row: r }) => (
   <tr data-testid="stock-bulk-row">
-    <td className="px-3 py-2"><div className="font-semibold text-gray-900">{r.nameEn || '—'}</div><div className="font-mono text-[11px] text-gray-500">{r.barcode}</div></td>
+    <td className="px-3 py-2"><div className="font-semibold text-gray-900">{r.nameEn || '—'}</div><div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}</div></td>
     <td className="px-3 py-2 text-right font-mono">{count(r.erpStock)}</td>
-    <td className="px-3 py-2 text-right whitespace-nowrap"><span className="font-mono">{count(r.old.stock)}</span> <span className="text-[11px] text-gray-500">({sourceText(r.old.source)}{r.old.state === 'conflict' ? ', in conflict' : ''})</span></td>
-    <td className="px-3 py-2 text-right whitespace-nowrap"><span className="font-mono font-semibold">{count(r.new.stock)}</span> <span className="text-[11px] text-gray-500">({sourceText(r.new.source)})</span></td>
+    <td className="px-3 py-2 text-right whitespace-nowrap"><span className="font-mono">{count(r.old.stock)}</span> <span className="text-[0.6875rem] text-gray-500">({sourceText(r.old.source)}{r.old.state === 'conflict' ? ', in conflict' : ''})</span></td>
+    <td className="px-3 py-2 text-right whitespace-nowrap"><span className="font-mono font-semibold">{count(r.new.stock)}</span> <span className="text-[0.6875rem] text-gray-500">({sourceText(r.new.source)})</span></td>
   </tr>
 );

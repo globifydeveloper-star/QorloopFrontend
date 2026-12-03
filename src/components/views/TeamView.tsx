@@ -74,7 +74,7 @@ export const TeamView: React.FC = () => {
           <p className="text-xs text-gray-500 mt-1">People who can sign in to {me?.tenant.name}. Access is by invitation only.</p>
         </div>
         {canInvite && (
-          <button onClick={() => setInviting(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-[10px] text-sm font-semibold text-white bg-[#027864] hover:bg-[#02604F]">
+          <button onClick={() => setInviting(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-[0.625rem] text-sm font-semibold text-white bg-[#027864] hover:bg-[#02604F]">
             <UserPlus className="w-4 h-4" /> Invite member
           </button>
         )}
@@ -89,14 +89,14 @@ export const TeamView: React.FC = () => {
          members.data.length === 0 ? <EmptyState title="No members yet" /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
+              <thead className="bg-gray-50 text-[0.6875rem] uppercase tracking-wide text-gray-500">
                 <tr><th className="text-left px-5 py-2.5 font-semibold">Name</th><th className="text-left px-3 py-2.5 font-semibold">Role</th><th className="text-left px-3 py-2.5 font-semibold">Two-step</th><th className="text-left px-3 py-2.5 font-semibold">Joined</th><th className="px-5 py-2.5" /></tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {members.data.map(m => (
                   <tr key={m.id} data-testid={`member-${m.user.email}`}>
                     <td className="px-5 py-3">
-                      <div className="font-semibold text-gray-900">{m.user.name}{m.user.id === me?.user.id && <span className="ml-2 text-[11px] font-medium text-gray-400">(you)</span>}</div>
+                      <div className="font-semibold text-gray-900">{m.user.name}{m.user.id === me?.user.id && <span className="ml-2 text-[0.6875rem] font-medium text-gray-400">(you)</span>}</div>
                       <div className="text-xs text-gray-500">{m.user.email}</div>
                     </td>
                     <td className="px-3 py-3">
@@ -104,11 +104,11 @@ export const TeamView: React.FC = () => {
                         <select
                           aria-label={`Role for ${m.user.email}`} value={m.role}
                           onChange={e => setConfirm({ kind: 'role', member: m, role: e.target.value as Role })}
-                          className="h-9 rounded-lg border border-gray-300 bg-white px-2 text-[13px]"
+                          className="h-9 rounded-lg border border-gray-300 bg-white px-2 text-[0.8125rem]"
                         >
                           {(m.role === 'owner' && !grantable.includes('owner') ? [...grantable, 'owner' as Role] : grantable).map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                         </select>
-                      ) : <span className="text-[13px] text-gray-800">{ROLE_LABELS[m.role]}</span>}
+                      ) : <span className="text-[0.8125rem] text-gray-800">{ROLE_LABELS[m.role]}</span>}
                     </td>
                     <td className="px-3 py-3">
                       {m.user.mfaEnabled
@@ -204,19 +204,19 @@ const InviteDialog: React.FC<{ roles: Role[]; onClose: () => void; onDone: (emai
     <Dialog title="Invite a team member" onClose={onClose}>
       <form onSubmit={e => { e.preventDefault(); setTouched(true); if (EMAIL.test(email.trim())) invite.mutate(); }} className="space-y-4" noValidate>
         <div>
-          <label htmlFor="invite-email" className="text-[13px] font-semibold text-gray-700">Email</label>
+          <label htmlFor="invite-email" className="text-[0.8125rem] font-semibold text-gray-700">Email</label>
           <input id="invite-email" type="email" autoFocus value={email} onChange={e => setEmail(e.target.value)} aria-invalid={Boolean(emailError)}
-            className={`mt-1.5 w-full h-11 px-3 rounded-[10px] border text-sm outline-none focus:ring-4 ${emailError ? 'border-red-400 focus:ring-red-100' : 'border-gray-300 focus:border-[#00B894] focus:ring-[#00D9A9]/15'}`} />
+            className={`mt-1.5 w-full h-11 px-3 rounded-[0.625rem] border text-sm outline-none focus:ring-4 ${emailError ? 'border-red-400 focus:ring-red-100' : 'border-gray-300 focus:border-[#00B894] focus:ring-[#00D9A9]/15'}`} />
           {(emailError || serverField.email) && <p className="mt-1 text-xs text-red-600">{emailError ?? serverField.email}</p>}
         </div>
         <div>
-          <label htmlFor="invite-role" className="text-[13px] font-semibold text-gray-700">Role</label>
-          <select id="invite-role" value={role} onChange={e => setRole(e.target.value as Role)} className="mt-1.5 w-full h-11 px-3 rounded-[10px] border border-gray-300 bg-white text-sm">
+          <label htmlFor="invite-role" className="text-[0.8125rem] font-semibold text-gray-700">Role</label>
+          <select id="invite-role" value={role} onChange={e => setRole(e.target.value as Role)} className="mt-1.5 w-full h-11 px-3 rounded-[0.625rem] border border-gray-300 bg-white text-sm">
             {roles.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
           </select>
           {!roles.includes('owner') && <p className="mt-1 text-xs text-gray-500">Only an Owner can invite another Owner.</p>}
         </div>
-        {invite.error && !serverField.email && <div role="alert" className="rounded-[10px] border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">{invite.error.message}</div>}
+        {invite.error && !serverField.email && <div role="alert" className="rounded-[0.625rem] border border-red-200 bg-red-50 p-3 text-[0.8125rem] text-red-700">{invite.error.message}</div>}
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg text-sm font-semibold border border-gray-300 bg-white hover:bg-gray-50">Cancel</button>
           <button type="submit" disabled={invite.isPending} className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-semibold text-white bg-[#027864] hover:bg-[#02604F] disabled:opacity-60">

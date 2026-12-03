@@ -149,7 +149,7 @@ export const ExportPanel: React.FC<{
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 id="export-heading" className="text-sm font-bold text-gray-900">Export the files</h2>
-          <p data-testid="export-description" className="text-[11px] text-gray-500">{fileDescription(file)}</p>
+          <p data-testid="export-description" className="text-[0.6875rem] text-gray-500">{fileDescription(file)}</p>
         </div>
         {both}
       </div>
@@ -195,7 +195,7 @@ const MarketplaceExport: React.FC<{
 
   const progress = state && (
     <span role="status" data-testid={`job-${m.marketplaceId}`} data-state={state}
-      className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${state === 'failed' ? 'text-red-700' : state === 'done' ? 'text-[#027864]' : 'text-blue-800'}`}>
+      className={`inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold ${state === 'failed' ? 'text-red-700' : state === 'done' ? 'text-[#027864]' : 'text-blue-800'}`}>
       {state === 'failed' ? <XCircle className="w-3.5 h-3.5" aria-hidden /> : state === 'done' ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden /> : <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />}
       {state === 'queued' ? 'Waiting to start…' : state === 'running' ? 'Building the file…' : state === 'done' ? 'The file is ready.' : `The file could not be made.${job.data?.message ? ` ${job.data.message}` : ''}`}
     </span>
@@ -219,7 +219,7 @@ const MarketplaceExport: React.FC<{
   );
 
   const errors = Boolean(startError || downloadError || job.error) && (
-    <p role="alert" className="text-[11px] text-red-700">{startError ?? downloadError ?? `We could not check the ${name} file: ${reconErrorText(job.error)}`}</p>
+    <p role="alert" className="text-[0.6875rem] text-red-700">{startError ?? downloadError ?? `We could not check the ${name} file: ${reconErrorText(job.error)}`}</p>
   );
 
   if (variant === 'bar') {
@@ -247,7 +247,7 @@ const MarketplaceExport: React.FC<{
             ['Not in the marketplace file', p.notInFile, 'not-in-file'],
           ] as const).map(([label, v, id]) => (
             <div key={id} className="rounded-lg bg-[#F8FBFA] border border-gray-100 px-3 py-2">
-              <dt className="text-[11px] text-gray-500">{label}</dt>
+              <dt className="text-[0.6875rem] text-gray-500">{label}</dt>
               <dd data-testid={`export-${id}-${m.marketplaceId}`} className="text-lg font-bold text-gray-900">{v === undefined ? '—' : count(v)}</dd>
             </div>
           ))}
@@ -255,12 +255,12 @@ const MarketplaceExport: React.FC<{
       )}
       {p && p.warnings.length > 0 && (
         <ul aria-label={`${name} warnings`} className="space-y-1">
-          {p.warnings.map(w => <li key={w} className="flex items-start gap-1.5 text-[11px] text-amber-900"><AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden />{w}</li>)}
+          {p.warnings.map(w => <li key={w} className="flex items-start gap-1.5 text-[0.6875rem] text-amber-900"><AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden />{w}</li>)}
         </ul>
       )}
       {buttons}
       {progress}
-      {fileId && <p className="text-[11px] text-gray-500">Each click on Download makes a new link that lasts 5 minutes.</p>}
+      {fileId && <p className="text-[0.6875rem] text-gray-500">Each click on Download makes a new link that lasts 5 minutes.</p>}
       {errors}
     </div>
   );

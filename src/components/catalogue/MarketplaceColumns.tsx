@@ -36,7 +36,7 @@ export const MarketplacePriceCell: React.FC<{ m: ProductMarketplaceValues | unde
   return (
     <span className="inline-block">
       <span data-testid="mp-price" className="font-mono">{m.price === null ? '—' : `QAR ${money2(Number(m.price))}`}</span>
-      {older && <span className="block text-[11px] text-amber-700">From the file uploaded {qatarDateTime(m.sourceUploadedAt)}</span>}
+      {older && <span className="block text-[0.6875rem] text-amber-700">From the file uploaded {qatarDateTime(m.sourceUploadedAt)}</span>}
     </span>
   );
 };
@@ -47,12 +47,12 @@ export const ComparedBadge: React.FC<{ m: ProductMarketplaceValues | undefined }
   const meta = COMPARED_META[m.comparison];
   return (
     <span className="inline-block space-y-1">
-      <span data-testid="mp-compared" title={meta.title} className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${meta.tone}`}>
+      <span data-testid="mp-compared" title={meta.title} className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold border whitespace-nowrap ${meta.tone}`}>
         <meta.Icon className="w-3 h-3" aria-hidden />
         {meta.label}
       </span>
-      {m.stockIssue && <span className="block text-[11px] text-gray-700" data-testid="mp-stock-issue">{STOCK_ISSUE_META[m.stockIssue].label}</span>}
-      {m.priceIssue && <span className="block text-[11px] text-gray-700" data-testid="mp-price-issue">{priceIssueText(m.priceIssue, m.reference)}</span>}
+      {m.stockIssue && <span className="block text-[0.6875rem] text-gray-700" data-testid="mp-stock-issue">{STOCK_ISSUE_META[m.stockIssue].label}</span>}
+      {m.priceIssue && <span className="block text-[0.6875rem] text-gray-700" data-testid="mp-price-issue">{priceIssueText(m.priceIssue, m.reference)}</span>}
     </span>
   );
 };
@@ -60,7 +60,7 @@ export const ComparedBadge: React.FC<{ m: ProductMarketplaceValues | undefined }
 /** On a phone the marketplace columns are hidden; the same values stack under the product name. */
 export const StackedMarketplaceValues: React.FC<{ m: ProductMarketplaceValues | undefined; name: string; latest: string | null }> = ({ m, name, latest }) =>
   m ? (
-    <dl data-testid="mp-stacked" className="md:hidden mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[11px]">
+    <dl data-testid="mp-stacked" className="md:hidden mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[0.6875rem]">
       <dt className="text-gray-500">{`Availability on ${name}`}</dt><dd><MarketplaceAvailabilityCell m={m} /></dd>
       <dt className="text-gray-500">{`Price on ${name}`}</dt><dd><MarketplacePriceCell m={m} latest={latest} /></dd>
       <dt className="text-gray-500">Compared</dt><dd><ComparedBadge m={m} /></dd>
@@ -104,7 +104,7 @@ export const DifferenceBadge: React.FC<{ a: ProductMarketplaceValues | undefined
   const quiet = d === 'same' || d === 'neither';
   return (
     <span data-testid="mp-difference" data-difference={d}
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${quiet ? 'bg-gray-100 text-gray-700 border-gray-300' : 'bg-amber-50 text-amber-900 border-amber-300'}`}>
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold border whitespace-nowrap ${quiet ? 'bg-gray-100 text-gray-700 border-gray-300' : 'bg-amber-50 text-amber-900 border-amber-300'}`}>
       {differenceText(d, aName, bName)}
     </span>
   );
@@ -125,7 +125,7 @@ export const StackedTwoMarketplaces: React.FC<{
   a: ProductMarketplaceValues | undefined; b: ProductMarketplaceValues | undefined; aName: string; bName: string; latestA: string | null; latestB: string | null;
 }> = ({ a, b, aName, bName, latestA, latestB }) =>
   a || b ? (
-    <dl data-testid="mp-stacked" className="md:hidden mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[11px]">
+    <dl data-testid="mp-stacked" className="md:hidden mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[0.6875rem]">
       <dt className="text-gray-500">{aName}</dt><dd><MarketplaceSummaryCell m={a} latest={latestA} /></dd>
       <dt className="text-gray-500">{bName}</dt><dd><MarketplaceSummaryCell m={b} latest={latestB} /></dd>
       <dt className="text-gray-500">{`${aName} vs ${bName}`}</dt><dd><DifferenceBadge a={a} b={b} aName={aName} bName={bName} /></dd>

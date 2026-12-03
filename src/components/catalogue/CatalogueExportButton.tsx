@@ -38,8 +38,8 @@ export const CatalogueExportButton: React.FC<{ filter: ProductListQuery; categor
       {loaded === null ? <Download className="h-3.5 w-3.5" aria-hidden /> : <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
       {loaded === null ? 'Export Excel' : `Exporting ${loaded.toLocaleString()}…`}
     </button>
-    <p className="max-w-56 text-[10px] text-gray-500">Includes every product matching the current tab and filters.</p>
-    <p role="status" className="text-[11px] text-gray-600">{message}</p>
-    {error && <p role="alert" className="max-w-64 text-[11px] text-red-700">{error}</p>}
+    <p className="max-w-56 text-[0.625rem] text-gray-500">Includes every product matching the current tab and filters.</p>
+    <p role="status" className="text-[0.6875rem] text-gray-600">{message}</p>
+    {error && <p role="alert" className="max-w-64 text-[0.6875rem] text-red-700">{error}</p>}
   </div>;
 };

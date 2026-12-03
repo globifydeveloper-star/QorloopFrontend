@@ -473,7 +473,7 @@ describe('quick edit drawer', () => {
   it('slides in with CSS that is switched off for reduced motion, and keeps a named slot for the export value', async () => {
     await openFromStockReport();
     expect(screen.getByRole('dialog').className).toContain('q-drawer');
-    expect(screen.getByRole('dialog').className).toContain('sm:w-[480px]');
+    expect(screen.getByRole('dialog').className).toContain('sm:w-[30rem]');
     const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.q-drawer, \.q-drawer-backdrop \{ animation: none; \}/);
     expect(document.querySelector('[data-slot="marketplace-export-value"]')).toBeNull();

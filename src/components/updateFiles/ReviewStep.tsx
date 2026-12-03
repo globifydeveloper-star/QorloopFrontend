@@ -27,7 +27,7 @@ export const ReviewStep: React.FC<StepProps> = ({ summary: s, reference, state, 
       <FileAge summary={s} />
 
       <div>
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-2">What needs your attention</h3>
+        <h3 className="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-500 mb-2">What needs your attention</h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <CountTile label="Stock to fix" value={s.stock} testId="count-stock" onClick={() => set({ step: 'adjust', show: 'needs', type: 'stock' })} />
           <CountTile label="Prices to fix" value={s.price} testId="count-price" onClick={() => set({ step: 'adjust', show: 'needs', type: 'price' })} />
@@ -35,14 +35,14 @@ export const ReviewStep: React.FC<StepProps> = ({ summary: s, reference, state, 
           <CountTile label="Pinned" value={c.pinned} testId="count-pinned" onClick={() => go('pinned')} />
           <CountTile label="Blocked" value={c.blocked} testId="count-blocked" onClick={() => go('blocked')} warn />
         </div>
-        <p className="mt-2 text-[11px] text-gray-500">
+        <p className="mt-2 text-[0.6875rem] text-gray-500">
           {fileNote(s)} A product with both a stock and a price difference counts once in each.
           {(c.waitingForExport === undefined || c.pinned === undefined) && ' The server does not send the waiting, pinned and blocked counts yet; they show as —.'}
         </p>
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Prices are compared with</h3>
+        <h3 className="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-500">Prices are compared with</h3>
         <CompareAgainstToggle value={reference} onChange={r => set({ reference: r })} />
         <p data-testid="reference-used" className="text-xs text-gray-700">
           Using <b>{REFERENCE_IN_TEXT[reference]}</b>{isDefault ? ' (your store default)' : ''}.
@@ -101,7 +101,7 @@ export const FileAge: React.FC<{ summary: StepProps['summary'] }> = ({ summary: 
 const CountTile: React.FC<{ label: string; value: number | undefined; testId: string; onClick: () => void; warn?: boolean }> = ({ label, value, testId, onClick, warn }) => (
   <button type="button" onClick={onClick} aria-label={`${label}: ${value === undefined ? 'not known' : value}. Show them`}
     className={`text-left rounded-xl border p-3 hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] ${warn && value ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-[#F8FBFA]'}`}>
-    <span className="block text-[11px] font-medium text-gray-500">{label}</span>
+    <span className="block text-[0.6875rem] font-medium text-gray-500">{label}</span>
     <span data-testid={testId} className="mt-1 block text-2xl font-bold text-gray-900">{value === undefined ? '—' : count(value)}</span>
   </button>
 );

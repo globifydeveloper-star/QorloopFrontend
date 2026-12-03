@@ -113,7 +113,7 @@ const DemoUploadReviewView: React.FC = () => {
               </div>
               <div>
                 <div className="text-xs font-bold text-gray-900">{step.label}</div>
-                <div className="text-[10px] text-gray-500">{step.detail}</div>
+                <div className="text-[0.625rem] text-gray-500">{step.detail}</div>
               </div>
             </div>
           ))}
@@ -123,7 +123,7 @@ const DemoUploadReviewView: React.FC = () => {
             </div>
             <div>
               <div className="text-xs font-bold text-[#027864]">Review</div>
-              <div className="text-[10px] text-gray-500">Confirm changes</div>
+              <div className="text-[0.625rem] text-gray-500">Confirm changes</div>
             </div>
           </div>
           <div className="flex items-center gap-2 opacity-60">
@@ -132,7 +132,7 @@ const DemoUploadReviewView: React.FC = () => {
             </div>
             <div>
               <div className="text-xs font-medium text-gray-700">Apply</div>
-              <div className="text-[10px] text-gray-500">Update catalogue</div>
+              <div className="text-[0.625rem] text-gray-500">Update catalogue</div>
             </div>
           </div>
         </div>
@@ -219,7 +219,7 @@ const DemoUploadReviewView: React.FC = () => {
                       <td className="py-3 px-3 font-mono text-gray-600">{item.barcode}</td>
                       <td className="py-3 px-3">
                         <div className="font-medium text-gray-900">{item.nameEn}</div>
-                        {item.nameAr && <div className="text-[11px] text-gray-500">{item.nameAr}</div>}
+                        {item.nameAr && <div className="text-[0.6875rem] text-gray-500">{item.nameAr}</div>}
                       </td>
                       <td className="py-3 px-3 text-right text-gray-600">{money(item.oldValue)}</td>
                       <td className="py-3 px-3 text-right font-semibold text-gray-900">{money(item.newValue)}</td>
@@ -251,7 +251,7 @@ const DemoUploadReviewView: React.FC = () => {
                       <td className="py-3 px-3 font-mono text-gray-600">{item.barcode}</td>
                       <td className="py-3 px-3">
                         <div className="font-medium text-gray-900">{item.nameEn}</div>
-                        {item.nameAr && <div className="text-[11px] text-gray-500">{item.nameAr}</div>}
+                        {item.nameAr && <div className="text-[0.6875rem] text-gray-500">{item.nameAr}</div>}
                       </td>
                       <td className="py-3 px-3 text-right text-gray-600">{item.oldValue}</td>
                       <td className="py-3 px-3 text-right font-semibold text-gray-900">{item.newValue}</td>
@@ -456,7 +456,7 @@ const DemoUploadReviewView: React.FC = () => {
 
 const SummaryCard: React.FC<{ label: string; value: number; color?: string }> = ({ label, value, color }) => (
   <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-xs">
-    <div className="text-[11px] text-gray-500">{label}</div>
+    <div className="text-[0.6875rem] text-gray-500">{label}</div>
     <div className={`text-xl font-bold mt-1 ${color || 'text-gray-900'}`}>
       {value.toLocaleString()}
     </div>

@@ -44,6 +44,9 @@
 }
 
 @layer base {
+  /* App-wide size: text, spacing, icons and boxes are all in rem, so this one value scales the whole UI
+     (112.5% = 18px; the browser default is 16px). Use rem, not px, in components so they follow it. */
+  html { font-size: 112.5%; }
   html, body { background: var(--color-canvas); }
   body { font-feature-settings: "cv11", "ss01"; }
   ::selection { background: #8CFFE7; color: #031E1B; }
@@ -77,7 +80,7 @@
 
 /* Keep product names readable in dense tables */
 @layer base {
-  td > .flex.items-center.gap-3 > div:last-child { min-width: 160px; }
+  td > .flex.items-center.gap-3 > div:last-child { min-width: 10rem; }
 }
 
 /* Side drawer (src/components/common/SideDrawer.tsx): slides in from the right; no motion when the user asks for less. */

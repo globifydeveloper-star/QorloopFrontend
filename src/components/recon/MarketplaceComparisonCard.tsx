@@ -73,7 +73,7 @@ export const MarketplaceComparisonCard: React.FC<{ marketplaces: ReconMarketplac
           <h2 id="mp-compare-heading" className="inline-flex items-center gap-2 text-sm font-bold text-gray-900">
             <GitCompare className="w-4 h-4 text-[#027864]" aria-hidden /> {aName} vs {bName}
           </h2>
-          <p className="mt-1 text-[11px] text-gray-500">
+          <p className="mt-1 text-[0.6875rem] text-gray-500">
             The two marketplaces compared with each other, from their latest files. A product on only one of them counts as different.
           </p>
         </div>
@@ -93,7 +93,7 @@ export const MarketplaceComparisonCard: React.FC<{ marketplaces: ReconMarketplac
       </header>
 
       {stale.length > 0 && (
-        <p role="note" data-testid="compare-stale" className="text-[11px] font-semibold text-amber-800">
+        <p role="note" data-testid="compare-stale" className="text-[0.6875rem] font-semibold text-amber-800">
           {stale.map(m => freshnessText(m)).filter(Boolean).join('; ')}. Upload a fresh file for a reliable comparison.
         </p>
       )}
@@ -109,7 +109,7 @@ export const MarketplaceComparisonCard: React.FC<{ marketplaces: ReconMarketplac
               <Link key={k.differ} to={compareLink(a, b, k.differ)}
                 aria-label={`${k.label}: ${value === undefined ? 'loading' : count(value)}. Open them in the Catalogue`}
                 className="block rounded-xl border border-gray-200 bg-[#F8FBFA] p-3 hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864]">
-                <span className="text-[11px] font-medium text-gray-500 flex items-center justify-between">{k.label}<ChevronRight className="w-3.5 h-3.5" aria-hidden /></span>
+                <span className="text-[0.6875rem] font-medium text-gray-500 flex items-center justify-between">{k.label}<ChevronRight className="w-3.5 h-3.5" aria-hidden /></span>
                 <span data-testid={k.testId} className={`mt-1 block text-2xl font-bold ${value ? 'text-gray-900' : 'text-[#027864]'}`}>
                   {value === undefined ? '…' : count(value)}
                 </span>

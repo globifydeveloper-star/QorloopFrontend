@@ -8,7 +8,7 @@
    sidebar and hero bands only, so the app never feels dark or gloomy.
 ------------------------------------------------------------------- */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-brand-950: #031E1B;
   --color-brand-900: #06443D;
@@ -44,11 +44,13 @@
 }
 
 @layer base {
-  /* App-wide size: text, spacing, icons and boxes are all in rem, so this one value scales the whole UI
-     (112.5% = 18px; the browser default is 16px). Use rem, not px, in components so they follow it. */
-  html { font-size: 112.5%; }
+  /* App-wide size: text, spacing, icons and boxes are all in rem, so this one value scales the whole UI.
+     Phones keep the browser default (16px) so more fits on a small screen; from tablet width (768px) up it is
+     112.5% = 18px. Use rem, not px, in components so they follow it. */
+  html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+  @media (min-width: 48rem) { html { font-size: 112.5%; } }
   html, body { background: var(--color-canvas); }
-  body { font-feature-settings: "cv11", "ss01"; }
+  /* Poppins has no stylistic sets to turn on (the Inter "cv11"/"ss01" settings were removed with it). */
   ::selection { background: #8CFFE7; color: #031E1B; }
   input[type="checkbox"], input[type="radio"] { accent-color: #027864; }
   :focus-visible { outline: 2px solid #00D9A9; outline-offset: 2px; }

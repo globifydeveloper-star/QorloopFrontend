@@ -135,7 +135,7 @@ export const RealNewProductsView: React.FC = () => {
   const toggleAll = () => setSelected(allVisibleSelected ? new Set() : new Set(items.map(p => p.id)));
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
@@ -177,7 +177,7 @@ export const RealNewProductsView: React.FC = () => {
           </div>
           {outcome.skipped.length > 0 && (
             <>
-              <table className="w-full text-left text-xs">
+              <div className="overflow-x-auto"><table className="w-full text-left text-xs">
                 <caption className="text-left text-xs text-gray-500 pb-2">
                   Skipped products and why{outcome.skippedCount > outcome.skipped.length ? ` (showing the first ${outcome.skipped.length} of ${outcome.skippedCount})` : ''}
                 </caption>
@@ -195,7 +195,7 @@ export const RealNewProductsView: React.FC = () => {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </>
           )}
         </section>

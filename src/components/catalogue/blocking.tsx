@@ -61,7 +61,7 @@ function blockErrorText(e: unknown): string {
 
 const Modal: React.FC<{ label: string; title: string; busy: boolean; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }> = ({ label, title, busy, onClose, children, footer }) => (
   <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4" onMouseDown={e => e.target === e.currentTarget && !busy && onClose()} onKeyDown={e => e.key === 'Escape' && !busy && onClose()}>
-    <div role="dialog" aria-modal="true" aria-label={label} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+    <div role="dialog" aria-modal="true" aria-label={label} className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 shadow-xl">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-base font-bold text-gray-900">{title}</h3>
         <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="text-gray-400 hover:text-gray-600 disabled:opacity-40"><X className="w-4 h-4" /></button>

@@ -1,7 +1,6 @@
 import React from 'react';
-import { AlertTriangle, ArrowRight, Clock, Upload } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
-import { useAuth } from '../../auth/AuthContext';
+import { UploadFileButton } from '../common/UploadFileButton';
+import { AlertTriangle, ArrowRight, Clock } from 'lucide-react';
 import { readExportCounts } from '../../api/marketplaceValues';
 import { HOW_IT_WORKS } from '../../content/howItWorks';
 import { CompareAgainstToggle } from '../common/CompareAgainstToggle';
@@ -66,8 +65,6 @@ export const ReviewStep: React.FC<StepProps> = ({ summary: s, reference, state, 
 
 /** The file's age; out of date: "Upload a fresh file first", with the upload button for roles that may upload. */
 export const FileAge: React.FC<{ summary: StepProps['summary'] }> = ({ summary: s }) => {
-  const { can } = useAuth();
-  const { openUploadModal } = useApp();
   const name = marketplaceName(s.marketplaceId);
   const age = freshnessText(s) ?? `${name} upload time unknown`;
   if (!s.stale) {
@@ -88,12 +85,7 @@ export const FileAge: React.FC<{ summary: StepProps['summary'] }> = ({ summary: 
           different values, so a file exported now could undo changes made there.
         </div>
       </div>
-      {can('uploads.upload') && (
-        <button type="button" onClick={() => openUploadModal(s.marketplaceId)}
-          className="self-start sm:self-center inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F] rounded-lg">
-          <Upload className="w-3.5 h-3.5" aria-hidden /> Upload {name} file
-        </button>
-      )}
+      <UploadFileButton source={s.marketplaceId} label={`Upload a fresh ${name} file`} variant="primary" className="self-start sm:self-center" />
     </div>
   );
 };

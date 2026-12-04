@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { UploadFileButton } from '../common/UploadFileButton';
 import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, XCircle } from 'lucide-react';
 import { ApiError } from '../../api/client';
 import type { ReconMarketplaceSummary, ReconReference } from '../../api/recon';
 import { FILE_SCOPES, generatedFilesApi, type FileKind, type FilePreview, type FileScope, type FileSelection, type GenerationJob } from '../../api/generatedFiles';
 import { useAuth } from '../../auth/AuthContext';
-import { useApp } from '../../context/AppContext';
 import { HOW_IT_WORKS } from '../../content/howItWorks';
 import { count } from '../pricing/priceChange';
 import { marketplaceName, reconErrorText } from '../recon/shared';
@@ -294,21 +294,13 @@ const Choice: React.FC<{ name: string; label: string; checked: boolean; onChange
 );
 
 const NextStep: React.FC<{ marketplaces: ReconMarketplaceSummary[] }> = ({ marketplaces }) => {
-  const { can } = useAuth();
-  const { openUploadModal } = useApp();
   return (
     <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 space-y-2">
       <p data-testid="next-step" className="text-xs font-semibold text-blue-900">Next: {NEXT_STEP_TEXT}</p>
-      {can('uploads.upload') && (
-        <div className="flex flex-wrap gap-2">
-          {marketplaces.map(m => (
-            <button key={m.marketplaceId} type="button" onClick={() => openUploadModal(m.marketplaceId)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">
-              <Upload className="w-3.5 h-3.5" aria-hidden /> Upload the fresh {marketplaceName(m.marketplaceId)} export
-            </button>
-          ))}
-        </div>
+      {marketplaces.length === 1 && (
+        <UploadFileButton source={marketplaces[0]!.marketplaceId} label={`Upload the fresh ${marketplaceName(marketplaces[0]!.marketplaceId)} file`} />
       )}
+      {marketplaces.length > 1 && <UploadFileButton source="marketplace" label="Upload a fresh marketplace file" />}
     </div>
   );
 };

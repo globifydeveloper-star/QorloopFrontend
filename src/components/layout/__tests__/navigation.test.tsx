@@ -51,17 +51,17 @@ afterEach(() => {
 const DAILY: [string, string][] = [
   ['Dashboard', '/'],
   ['Uploads', '/uploads'],
-  ['Generated files', '/files'],
-  ['How it works', '/how-it-works'],
+  ['Catalogue', '/catalogue'],
 ];
 const ADMIN: [string, string][] = [
-  ['Catalogue', '/catalogue'],
   ['Pricing', '/pricing'],
   ['Reports', '/reports/stock'],
+  ['Generated files', '/files'],
   ['Templates', '/settings/file-mappings'],
   ['Team', '/settings/team'],
   ['Settings', '/settings'],
   ['Help & onboarding', '/onboarding'],
+  ['How it works', '/how-it-works'],
 ];
 const NAV = [...DAILY, ...ADMIN];
 const openAdmin = () => {

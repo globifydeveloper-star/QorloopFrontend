@@ -266,17 +266,12 @@ describe('marketplace listings', () => {
     expect(requests().at(-1)!.searchParams.get('marketplaceId')).toBe('talabat');
   });
 
-  it('shows an empty-state upload action and respects upload permissions', async () => {
+  it('has no upload button of its own (files are uploaded from the Dashboard only)', async () => {
     answer = () => ok({ ...page([], null, 0), latestUpload: null });
     open();
     await screen.findByText('No Talabat listings yet');
-    fireEvent.click(screen.getByRole('button', { name: 'Upload Talabat file' }));
-    expect(app.openUploadModal).toHaveBeenCalledWith('talabat');
-    cleanup();
-    canUpload = false;
-    open();
-    await screen.findByText('No Talabat listings yet');
-    expect(screen.queryByRole('button', { name: 'Upload Talabat file' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Upload/ })).toBeNull();
+    expect(app.openUploadModal).not.toHaveBeenCalled();
   });
 
   it('retries an error and keeps already loaded rows if loading the next page fails', async () => {

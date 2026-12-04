@@ -45,7 +45,7 @@ const GetStarted: React.FC<{ placement: 'dashboard' | 'page' }> = ({ placement }
     );
   }
   return (
-    <section aria-label="Get started" className={`${placement === 'dashboard' ? 'm-8 mb-0 max-w-7xl' : ''} bg-white border border-gray-200 rounded-2xl p-6`}>
+    <section aria-label="Get started" className={`${placement === 'dashboard' ? 'm-4 sm:m-6 lg:m-8 mb-0 sm:mb-0 lg:mb-0 max-w-7xl' : ''} bg-white border border-gray-200 rounded-2xl p-6`}>
       {q.isPending ? <LoadingState label="Loading get started…" rows={1} /> : q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : (
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
-import { Check, Lock, Upload } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { UploadFileButton } from '../common/UploadFileButton';
+import { Check, Lock } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import type { ReconMarketplaceSummary } from '../../api/recon';
 import { readExportCounts } from '../../api/marketplaceValues';
@@ -24,7 +24,6 @@ export const UpdateFilesView: React.FC = () => {
 
 const UpdateFiles: React.FC = () => {
   const { can } = useAuth();
-  const { openUploadModal } = useApp();
   const [state, set] = useUpdateFilesState();
   const summary = useReconSummary(state.reference);
   // Only enabled marketplaces with a file (the summary lists the enabled ones; hasData = an applied upload exists).
@@ -41,11 +40,7 @@ const UpdateFiles: React.FC = () => {
         <EmptyState
           title="No marketplace file yet"
           hint="Upload a file from each marketplace first. You then update its values here and export the corrected file."
-          action={can('uploads.upload') ? (
-            <button onClick={() => openUploadModal()} className="mt-2 inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F] rounded-lg">
-              <Upload className="w-3.5 h-3.5" aria-hidden /> Upload a marketplace file
-            </button>
-          ) : undefined}
+          action={<UploadFileButton source="marketplace" label="Upload a marketplace file" variant="primary" />}
         />
       </section>
     );

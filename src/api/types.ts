@@ -206,8 +206,12 @@ export interface UploadDetail extends UploadRecord {
   fields?: MappingField[];
 }
 
-export type ReviewTab = 'price' | 'stock' | 'availability' | 'new' | 'unmatched' | 'all';
+/** negative: ERP rows whose negative stock was stored as 0; cost: ERP rows whose cost changes. */
+export type ReviewTab = 'price' | 'stock' | 'availability' | 'new' | 'unmatched' | 'negative' | 'cost' | 'all';
+/** The review tabs of a marketplace file. */
 export const REVIEW_TABS: readonly ReviewTab[] = ['price', 'stock', 'availability', 'new', 'unmatched', 'all'];
+/** The review tabs of an ERP file (it has no availability or unmatched rows; it has negative stock and cost). */
+export const ERP_REVIEW_TABS: readonly ReviewTab[] = ['price', 'stock', 'negative', 'cost', 'new', 'all'];
 
 export type ChangeType = 'new' | 'price' | 'stock' | 'price_stock' | 'availability' | 'price_availability' | 'none' | 'unmatched';
 
@@ -225,7 +229,7 @@ export interface ReviewRow {
     /** The parsed file row, keyed by Qorloop field. */
     data: Record<string, unknown>;
     /** stockConflict (ERP, ADR 017): this stock change is predicted to meet an owner-edited catalogue stock. */
-    change: { price?: ValueChange; stock?: ValueChange; availability?: ValueChange; stockConflict?: boolean };
+    change: { price?: ValueChange; stock?: ValueChange; availability?: ValueChange; cost?: ValueChange; stockConflict?: boolean };
   };
 }
 

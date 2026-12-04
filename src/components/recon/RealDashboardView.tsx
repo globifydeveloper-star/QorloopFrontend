@@ -68,7 +68,7 @@ const Dashboard: React.FC = () => {
 
   const data = summary.data;
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Dashboard</h1>
@@ -112,13 +112,8 @@ const Dashboard: React.FC = () => {
         <div className="bg-white border border-gray-200 rounded-2xl">
           <EmptyState
             title="No comparison yet"
-            hint="Enable a marketplace and upload your ERP file; each marketplace then gets a card here."
-            action={<>
-              {can('uploads.upload') && (
-                <button onClick={() => openUploadModal('erp')} className="mt-2 h-9 px-3.5 text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F] rounded-lg">Upload ERP file</button>
-              )}
-              <HowItWorksLink />
-            </>}
+            hint="Enable a marketplace and upload your ERP file with Upload file above; each marketplace then gets a card here."
+            action={<HowItWorksLink />}
           />
         </div>
       ) : (
@@ -173,7 +168,6 @@ export const StockConflictsBadge: React.FC<{ count: number }> = ({ count: n }) =
 };
 
 const MarketplaceCard: React.FC<{ summary: ReconMarketplaceSummary; reference: ReconReference }> = ({ summary: s, reference }) => {
-  const { openUploadModal } = useApp();
   const { can } = useAuth();
   const name = marketplaceName(s.marketplaceId);
   const fresh = freshnessText(s);
@@ -203,11 +197,6 @@ const MarketplaceCard: React.FC<{ summary: ReconMarketplaceSummary; reference: R
             <div className="text-xs text-gray-500">Upload a {name} file to compare</div>
             <HowItWorksLink />
           </div>
-          {can('uploads.upload') && (
-            <button onClick={() => openUploadModal(s.marketplaceId)} className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100">
-              <Upload className="w-3 h-3" aria-hidden /> Upload {name} file
-            </button>
-          )}
         </div>
       ) : (
         <>

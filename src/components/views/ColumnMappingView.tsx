@@ -11,7 +11,7 @@ const DemoColumnMappingView: React.FC = () => {
 
   if (!pendingMapping) {
     return (
-      <div className="p-8 max-w-4xl mx-auto animate-in fade-in duration-150">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto animate-in fade-in duration-150">
         <p className="text-sm text-gray-500">No pending column mapping.</p>
       </div>
     );
@@ -38,7 +38,7 @@ const DemoColumnMappingView: React.FC = () => {
   };
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-6 animate-in fade-in duration-150">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6 animate-in fade-in duration-150">
       {/* Breadcrumb */}
       <div>
         <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">

@@ -282,7 +282,7 @@ export const RecomputeBanner: React.FC<{ state: RecomputeState | null }> = ({ st
   );
 
 export const NoReconAccess: React.FC = () => (
-  <div className="p-8 max-w-3xl mx-auto">
+  <div className="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto">
     <div role="alert" className="bg-white border border-gray-200 rounded-2xl p-6 text-center">
       <div className="text-sm font-semibold text-gray-900">You do not have access to the comparison</div>
       <div className="text-xs text-gray-500 mt-1">Ask an owner or admin for the reconciliation permission.</div>

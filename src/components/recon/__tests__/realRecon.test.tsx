@@ -180,12 +180,11 @@ describe('dashboard (DASH-001)', () => {
     const keeta = card('Keeta');
     expect(keeta.getByText('No data')).toBeTruthy();
     expect(keeta.getByText('Upload a Keeta file to compare')).toBeTruthy();
+    expect(keeta.queryByRole('button', { name: /Upload/ })).toBeNull();
     expect(keeta.getByRole('link', { name: 'How Qorloop works' }).getAttribute('href')).toBe('/how-it-works');
     expect(card('Talabat').queryByRole('link', { name: 'How Qorloop works' })).toBeNull();
     expect(keeta.queryByTestId('tile-total')).toBeNull();
     expect(keeta.queryByText('0')).toBeNull();
-    fireEvent.click(keeta.getByRole('button', { name: 'Upload Keeta file' }));
-    expect(app.openUploadModal).toHaveBeenCalledWith('keeta');
 
     // The ERP price option is behind a closed Advanced disclosure; opening it shows the switch on Catalogue pricing.
     expect(screen.queryByRole('button', { name: 'ERP price (advanced)' })).toBeNull();
@@ -226,7 +225,8 @@ describe('dashboard (DASH-001)', () => {
     renderAt('/', <DashboardView />);
     expect(await screen.findByText('No comparison yet')).toBeTruthy();
     expect(screen.getByText(/Last compared never/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Upload ERP file' })).toBeTruthy();
+    // The one upload button is the header's "Upload file"; the empty state has none of its own.
+    expect(screen.getAllByRole('button', { name: /Upload/ }).map(b => b.textContent?.trim())).toEqual(['Upload file']);
     expect(screen.getByRole('link', { name: 'How Qorloop works' }).getAttribute('href')).toBe('/how-it-works');
   });
 
@@ -419,8 +419,16 @@ describe('stock report (RPT-001)', () => {
     expect(await screen.findByText('Upload a Keeta file to compare')).toBeTruthy();
     expect(screen.getByText('No data')).toBeTruthy();
     expect(calls(isRows)).toHaveLength(0);
+    // Upload from here: the one upload dialog, opened on this marketplace.
     fireEvent.click(screen.getByRole('button', { name: 'Upload Keeta file' }));
     expect(app.openUploadModal).toHaveBeenCalledWith('keeta');
+  });
+
+  it('hides the upload button from a role that cannot upload', async () => {
+    perms.delete('uploads.upload');
+    renderAt('/reports/stock?marketplace=keeta', <StockMismatchesView />);
+    expect(await screen.findByText('Upload a Keeta file to compare')).toBeTruthy();
+    expect(screen.queryByTestId('upload-file-button')).toBeNull();
   });
 
   it('shows empty, rows error with retry, and summary error states', async () => {

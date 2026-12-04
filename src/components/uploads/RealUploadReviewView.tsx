@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2 } from 'lucide-react';
+import { Ban, CheckCircle2 } from 'lucide-react';
+import { BLOCK_PERMISSION, BlockDialog, productsText, type BlockTarget } from '../catalogue/blocking';
 import { useAuth } from '../../auth/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { ErrorState } from '../common/States';
 import { invalidateOnboarding } from '../onboarding/shared';
 import { qatarDateTime } from '../../lib/format';
 import { ERRORS_XLSX_LIMIT, uploadsApi } from '../../api/uploads';
-import { REVIEW_TABS, UPLOAD_ERRORS_PAGE_SIZE } from '../../api/types';
+import { productsApi } from '../../api/products';
+import { ERP_REVIEW_TABS, REVIEW_TABS, UPLOAD_ERRORS_PAGE_SIZE } from '../../api/types';
 import type { ChangeType, ChangeValue, ReviewRow, ReviewTab, UploadDetail, UploadSummary, UploadRowError, ValueChange } from '../../api/types';
 import {
   ConfirmDialog, DISCARDABLE, FailureNotice, SOURCE_LABELS, StatusBadge, StatusProgress, UPLOADS_LIST_KEY, cell, errorText,
@@ -23,6 +25,8 @@ const TAB_LABELS: Record<ReviewTab, string> = {
   availability: 'Availability changes',
   new: 'New products',
   unmatched: 'Unmatched rows',
+  negative: 'Negative inventory',
+  cost: 'Cost changes',
   all: 'All rows',
 };
 
@@ -37,41 +41,21 @@ const CHANGE_LABELS: Record<ChangeType, string> = {
   unmatched: 'Unmatched',
 };
 
-/** Counts shown at the top of the review, in this order. */
-const SUMMARY_COUNTS: { key: keyof UploadSummary; label: string; tone?: (n: number) => string | undefined }[] = [
-  { key: 'rowsRead', label: 'Rows read' },
-  { key: 'matched', label: 'Matched to catalogue', tone: () => 'text-[#027864]' },
-  { key: 'newProducts', label: 'New products', tone: () => 'text-blue-600' },
-  { key: 'rowsWithErrors', label: 'Rows with errors', tone: n => (n > 0 ? 'text-red-600' : undefined) },
-  { key: 'priceChanges', label: 'Price changes', tone: () => 'text-blue-600' },
-  { key: 'stockChanges', label: 'Stock changes', tone: () => 'text-blue-600' },
-  // ADR 017, ERP only; shown when the server sends them (older uploads have none; cost only with the cost column mapped).
-  { key: 'nameChanges', label: 'Name changes', tone: () => 'text-blue-600' },
-  { key: 'costChanges', label: 'Cost changes', tone: () => 'text-blue-600' },
-  { key: 'stockConflicts', label: 'Stock conflicts (predicted)', tone: n => (n > 0 ? 'text-amber-600' : undefined) },
-  { key: 'missingFromFile', label: 'Missing from file', tone: n => (n > 0 ? 'text-amber-600' : undefined) },
-  { key: 'unmatched', label: 'Unmatched rows', tone: n => (n > 0 ? 'text-amber-600' : undefined) },
-];
-
 /**
- * An ERP file shows only these counts; the rest confuse more than they help. Rows with errors is added back only when
- * there are some, since those rows are left out of the catalogue.
+ * The counts at the top of every upload's review (ERP and marketplace files alike), always all six, in this order.
+ * A count the server did not send (an older upload, no cost column mapped) reads 0.
  */
-const ERP_SUMMARY_COUNTS: typeof SUMMARY_COUNTS = [
-  { key: 'rowsRead', label: 'Rows read' },
-  { key: 'newProducts', label: 'New products', tone: () => 'text-blue-600' },
-  { key: 'negativeStockClamped', label: 'Negative inventory', tone: n => (n > 0 ? 'text-amber-600' : undefined) },
-  { key: 'stockChanges', label: 'Stock changes', tone: () => 'text-blue-600' },
-  { key: 'costChanges', label: 'Cost changes', tone: () => 'text-blue-600' },
+const SUMMARY_COUNTS: { key: keyof UploadSummary; label: string; opens: ReviewTab | 'errors'; tone?: (n: number) => string | undefined }[] = [
+  { key: 'rowsRead', label: 'Rows read', opens: 'all' },
+  { key: 'newProducts', label: 'New products', opens: 'new', tone: () => 'text-blue-600' },
+  { key: 'negativeStockClamped', label: 'Negative inventory', opens: 'negative', tone: n => (n > 0 ? 'text-amber-600' : undefined) },
+  { key: 'stockChanges', label: 'Stock changes', opens: 'stock', tone: () => 'text-blue-600' },
+  { key: 'costChanges', label: 'Cost changes', opens: 'cost', tone: () => 'text-blue-600' },
+  { key: 'rowsWithErrors', label: 'Rows with errors', opens: 'errors', tone: n => (n > 0 ? 'text-red-600' : undefined) },
 ];
 
-/** The tiles for an upload's summary, in order. */
-function summaryTiles(s: UploadSummary, upload: UploadDetail): typeof SUMMARY_COUNTS {
-  if (upload.source !== 'erp') return SUMMARY_COUNTS.filter(c => showsTile(s, c.key, upload.status));
-  // Negative inventory and cost changes read 0 when the server did not count them (older uploads, no cost column).
-  const tiles = ERP_SUMMARY_COUNTS.filter(c => c.key !== 'costChanges' || typeof s.costChanges === 'number');
-  return s.rowsWithErrors > 0 ? [...tiles, SUMMARY_COUNTS.find(c => c.key === 'rowsWithErrors')!] : tiles;
-}
+/** Scrolls a section into view (jsdom has no scrollIntoView). */
+const reveal = (el: HTMLElement | null) => el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 
 /** Counts the apply confirmation lists: what is about to change in the catalogue. */
 const APPLY_COUNTS: { key: keyof UploadSummary; label: string }[] = [
@@ -173,6 +157,19 @@ const Detail: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
   // An applied upload has no Row errors panel, so its errors file is offered on the "Rows with errors" tile. The
   // backend keeps the stored errors after apply (only discard deletes them).
   const tileDownload = upload.status === 'applied' && can('uploads.view');
+  // Clicking a summary tile opens its rows: a review tab (while the upload waits for review) or the Row errors list.
+  const tabs = upload.source === 'erp' ? ERP_REVIEW_TABS : REVIEW_TABS;
+  const [tab, setTab] = useState<ReviewTab>('price');
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const errorsRef = useRef<HTMLDivElement>(null);
+  const showsReview = upload.status === 'needs_review';
+  const showsErrors = showsReview || upload.status === 'rejected' || upload.status === 'failed';
+  const opensTile = (opens: ReviewTab | 'errors') => (opens === 'errors' ? showsErrors : showsReview && tabs.includes(opens));
+  const openTile = (opens: ReviewTab | 'errors') => {
+    if (opens === 'errors') { reveal(errorsRef.current); return; }
+    setTab(opens);
+    reveal(tabsRef.current);
+  };
 
   return (
     <Shell crumb={upload.fileName}>
@@ -240,12 +237,28 @@ const Detail: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
             <p className="text-xs text-blue-800 bg-blue-50 border border-blue-100 rounded-lg p-2">This is the first file from this source.</p>
           )}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {summaryTiles(summary, upload).map(c => {
+            {SUMMARY_COUNTS.map(c => {
               const n = (summary[c.key] as number | undefined) ?? 0;
-              return (
-                <div key={c.key} className="bg-white border border-gray-200 rounded-xl p-4">
+              const body = (
+                <>
                   <div className="text-sm text-gray-500">{c.label}</div>
                   <div className={`text-2xl font-bold mt-1 ${c.tone?.(n) ?? 'text-gray-900'}`}>{n.toLocaleString()}</div>
+                </>
+              );
+              if (opensTile(c.opens)) {
+                const active = showsReview && c.opens === tab;
+                return (
+                  <button key={c.key} type="button" data-testid={`tile-${c.key}`} aria-pressed={c.opens === 'errors' ? undefined : active}
+                    title={c.opens === 'errors' ? 'Show the row errors' : `Show ${TAB_LABELS[c.opens].toLowerCase()}`}
+                    onClick={() => openTile(c.opens)}
+                    className={`text-left bg-white border rounded-xl p-4 transition-colors hover:border-[#027864] hover:bg-[#F8FBFA] ${active ? 'border-[#027864] ring-1 ring-[#027864]' : 'border-gray-200'}`}>
+                    {body}
+                  </button>
+                );
+              }
+              return (
+                <div key={c.key} data-testid={`tile-${c.key}`} className="bg-white border border-gray-200 rounded-xl p-4">
+                  {body}
                   {c.key === 'rowsWithErrors' && tileDownload && n > 0 && (
                     <div className="mt-2">
                       <DownloadErrorsButton id={upload.id} capped={n > ERRORS_XLSX_LIMIT} align="start" />
@@ -266,9 +279,13 @@ const Detail: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
-          {upload.status === 'needs_review' && <ReviewTabs id={upload.id} />}
+          {showsReview && (
+            <div ref={tabsRef} className="scroll-mt-4">
+              <ReviewTabs id={upload.id} tabs={tabs} tab={tab} onTab={setTab} costChanges={summary?.costChanges ?? 0} />
+            </div>
+          )}
           {upload.status === 'applied' && upload.source === 'erp' && <UploadChanges uploadId={upload.id} applied={summary?.applied} />}
-          {(upload.status === 'needs_review' || upload.status === 'rejected' || upload.status === 'failed') && <RowErrors upload={upload} />}
+          {showsErrors && <div ref={errorsRef} className="scroll-mt-4"><RowErrors upload={upload} /></div>}
         </div>
 
         <div className="space-y-2">
@@ -325,9 +342,14 @@ const Detail: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
   );
 };
 
-const ReviewTabs: React.FC<{ id: string }> = ({ id }) => {
-  const [tab, setTab] = useState<ReviewTab>('price');
+const ReviewTabs: React.FC<{ id: string; tabs: readonly ReviewTab[]; tab: ReviewTab; onTab: (t: ReviewTab) => void; costChanges: number }> = (
+  { id, tabs, tab, onTab, costChanges },
+) => {
   const [page, setPage] = useState(1);
+  const [ticked, setTicked] = useState<Map<string, BlockTarget>>(() => new Map());
+  // A new tab (from a click here or on a summary tile) starts at page 1 with nothing ticked.
+  const [shownTab, setShownTab] = useState(tab);
+  if (shownTab !== tab) { setShownTab(tab); setPage(1); setTicked(new Map()); }
   const q = useQuery({
     queryKey: ['uploads', 'review', id, tab, page],
     queryFn: () => uploadsApi.review(id, tab, page, PAGE_SIZE),
@@ -337,15 +359,27 @@ const ReviewTabs: React.FC<{ id: string }> = ({ id }) => {
   const data = q.data && q.data.tab === tab ? q.data : undefined;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
+  // Block from the review: a row matched to a catalogue product can be ticked and blocked (the catalogue's block
+  // dialog: reason, preview, confirm). New products and unmatched rows are not in the catalogue, so they have no tick.
+  // Ticks are kept across pages of one tab and cleared when the tab changes.
+  const { can } = useAuth();
+  const canBlock = can(BLOCK_PERMISSION) && BLOCKABLE_TABS.has(tab);
+  const [blocking, setBlocking] = useState(false);
+  const toggle = (rows: ReviewRow[], on: boolean) => setTicked(prev => {
+    const next = new Map(prev);
+    for (const r of rows) if (r.matchProductId) { if (on) next.set(r.matchProductId, blockTarget(r)); else next.delete(r.matchProductId); }
+    return next;
+  });
+
   return (
     <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
       <div role="tablist" className="flex items-center border-b border-gray-200 px-4 overflow-x-auto">
-        {REVIEW_TABS.map(t => (
+        {tabs.map(t => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
-            onClick={() => { setTab(t); setPage(1); }}
+            onClick={() => onTab(t)}
             className={`py-3 px-3 text-xs font-semibold border-b-2 whitespace-nowrap ${tab === t ? 'border-[#027864] text-[#027864]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
           >
             {TAB_LABELS[t]}{tab === t && data ? ` (${data.total})` : ''}
@@ -358,33 +392,87 @@ const ReviewTabs: React.FC<{ id: string }> = ({ id }) => {
         <p className="p-4 text-xs text-gray-500">Loading…</p>
       ) : (
         <>
-          <ReviewTable tab={tab} rows={data.rows} />
+          {canBlock && data.rows.some(r => r.matchProductId) && (
+            <div role="toolbar" aria-label="Block products" className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-100 bg-[#F8FBFA] text-xs text-gray-600">
+              <span data-testid="review-ticked">{ticked.size > 0 ? `${productsText(ticked.size)} ticked` : 'Tick products you want to keep out of comparisons and files.'}</span>
+              <span className="flex items-center gap-2">
+                {ticked.size > 0 && <button type="button" onClick={() => setTicked(new Map())} className="font-semibold text-gray-600 hover:underline">Clear</button>}
+                <button type="button" disabled={ticked.size === 0} onClick={() => setBlocking(true)}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                  <Ban className="w-3.5 h-3.5" aria-hidden /> Block ticked products
+                </button>
+              </span>
+            </div>
+          )}
+          {tab === 'negative' && data.total > 0 && (
+            <p role="note" className="px-4 py-2 border-b border-gray-100 text-xs text-amber-900 bg-amber-50">
+              These rows had a negative stock in the file (sold more than was in stock). Qorloop keeps their stock at 0.
+            </p>
+          )}
+          {tab === 'cost' && data.total === 0 && costChanges > 0 ? (
+            <p data-testid="cost-older-upload" className="p-4 text-xs text-gray-500">
+              This file was checked before Qorloop kept each cost change, so the rows cannot be listed. Upload the file again to see them.
+            </p>
+          ) : (
+            <ReviewTable tab={tab} rows={data.rows} ticks={canBlock ? { ticked, toggle } : undefined} />
+          )}
           <Pager page={page} pages={pages} total={data.total} onPage={setPage} />
         </>
+      )}
+      {blocking && (
+        <BlockDialog
+          products={[...ticked.values()]}
+          onClose={() => setBlocking(false)}
+          onBlocked={r => { if (r.blocked > 0) setTicked(new Map()); }}
+        />
       )}
     </div>
   );
 };
 
-type ChangeKey = 'price' | 'stock' | 'availability';
+/** Review tabs whose rows can be matched to a catalogue product (and so can be blocked). */
+const BLOCKABLE_TABS: ReadonlySet<ReviewTab> = new Set<ReviewTab>(['price', 'stock', 'availability', 'negative', 'cost', 'all']);
+
+/** The block dialog's name for a row: the file's product name when it has one, else its barcode, else the row. */
+function blockTarget(r: ReviewRow): BlockTarget {
+  const entries = Object.entries(r.parsed.data);
+  const pick = (test: (k: string) => boolean) => entries.find(([k, v]) => test(k.toLowerCase()) && v !== null && v !== undefined && String(v).trim() !== '')?.[1];
+  const name = pick(k => k === 'name' || k === 'nameen' || k === 'name_en' || k === 'productname' || k === 'product_name') ?? pick(k => k.includes('name') && !k.includes('ar'))
+    ?? pick(k => k.includes('barcode'));
+  return { id: r.matchProductId!, nameEn: name !== undefined ? String(name) : `Row ${r.rowNumber}` };
+}
+
+type Ticks = { ticked: ReadonlyMap<string, BlockTarget>; toggle: (rows: ReviewRow[], on: boolean) => void };
+
+type ChangeKey = 'price' | 'stock' | 'availability' | 'cost';
 const CHANGE_COLUMNS: Record<ReviewTab, ChangeKey[]> = {
   price: ['price'],
   stock: ['stock'],
   availability: ['availability'],
   new: [],
   unmatched: [],
+  negative: [], // the note above the table says the stock is kept at 0
+  cost: ['cost'],
   all: ['price', 'stock', 'availability'],
 };
-const CHANGE_HEADINGS: Record<ChangeKey, string> = { price: 'Price', stock: 'Stock', availability: 'Availability' };
+const CHANGE_HEADINGS: Record<ChangeKey, string> = { price: 'Price', stock: 'Stock', availability: 'Availability', cost: 'Cost' };
 
-const ReviewTable: React.FC<{ tab: ReviewTab; rows: ReviewRow[] }> = ({ tab, rows }) => {
+const ReviewTable: React.FC<{ tab: ReviewTab; rows: ReviewRow[]; ticks?: Ticks }> = ({ tab, rows, ticks }) => {
   if (rows.length === 0) return <p className="p-4 text-xs text-gray-500">No {TAB_LABELS[tab].toLowerCase()}.</p>;
   const changeCols = CHANGE_COLUMNS[tab];
+  const tickable = rows.filter(r => r.matchProductId);
+  const allTicked = Boolean(ticks) && tickable.length > 0 && tickable.every(r => ticks!.ticked.has(r.matchProductId!));
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
           <tr>
+            {ticks && (
+              <th className="py-2.5 pl-3 w-8">
+                <input type="checkbox" aria-label="Tick every product on this page" checked={allTicked} disabled={tickable.length === 0}
+                  onChange={e => ticks.toggle(tickable, e.target.checked)} className="accent-[#027864]" />
+              </th>
+            )}
             <th className="py-2.5 px-3 whitespace-nowrap">Row</th>
             {tab === 'all' && <th className="py-2.5 px-3 whitespace-nowrap">Change</th>}
             <th className="py-2.5 px-3 whitespace-nowrap">File row</th>
@@ -397,6 +485,14 @@ const ReviewTable: React.FC<{ tab: ReviewTab; rows: ReviewRow[] }> = ({ tab, row
             const data = describeData(r.parsed.data);
             return (
               <tr key={r.rowNumber} className="hover:bg-gray-50/70">
+                {ticks && (
+                  <td className="py-2.5 pl-3 w-8">
+                    {r.matchProductId && (
+                      <input type="checkbox" aria-label={`Tick row ${r.rowNumber}`} checked={ticks.ticked.has(r.matchProductId)}
+                        onChange={e => ticks.toggle([r], e.target.checked)} className="accent-[#027864]" />
+                    )}
+                  </td>
+                )}
                 <td className="py-2.5 px-3 text-gray-600 font-mono">{r.rowNumber}</td>
                 {tab === 'all' && <td className="py-2.5 px-3 text-gray-700 whitespace-nowrap">{CHANGE_LABELS[r.changeType] ?? r.changeType}</td>}
                 <td className="py-2.5 px-3 text-gray-700 max-w-[17.5rem] truncate" title={data}>{data}</td>
@@ -422,7 +518,7 @@ const showValue = (field: ChangeKey, v: ChangeValue) => {
   if (v === null || v === '') return '—';
   if (field === 'availability' && typeof v === 'boolean') return v ? 'Available' : 'Unavailable';
   // Prices to 3 decimals (whole fils), as the review compares them: 6.325 → 6.33 would hide a real change.
-  if (typeof v === 'number') return v.toLocaleString(undefined, field === 'price' ? { minimumFractionDigits: 2, maximumFractionDigits: 3 } : undefined);
+  if (typeof v === 'number') return v.toLocaleString(undefined, field === 'price' || field === 'cost' ? { minimumFractionDigits: 2, maximumFractionDigits: 3 } : undefined);
   return String(v);
 };
 
@@ -478,11 +574,83 @@ const RowErrors: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
   );
 };
 
-const ErrorsTable: React.FC<{ errors: UploadRowError[] }> = ({ errors }) => (
+/**
+ * Row errors with blocking: an error whose value is a barcode (e.g. "Duplicate barcode") gets a tick box; "Block ticked
+ * products" finds those barcodes in the catalogue and opens the block dialog (reason, preview, confirm) for the ones
+ * found. Ticks are kept across pages; barcodes not in the catalogue, or already blocked, are named, not blocked.
+ */
+const ErrorsTable: React.FC<{ errors: UploadRowError[] }> = ({ errors }) => {
+  const { can } = useAuth();
+  const qc = useQueryClient();
+  const canBlock = can(BLOCK_PERMISSION) && can('products.view');
+  const [ticked, setTicked] = useState<Map<string, number>>(() => new Map());
+  const [finding, setFinding] = useState(false);
+  const [targets, setTargets] = useState<BlockTarget[] | null>(null);
+  const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+
+  const rows = errors.map(e => ({ e, barcode: barcodeOf(e.value) }));
+  const tickable = rows.filter(r => r.barcode);
+  const showTicks = canBlock && tickable.length > 0;
+  const allTicked = tickable.length > 0 && tickable.every(r => ticked.has(r.barcode!));
+  const toggle = (list: typeof rows, on: boolean) => {
+    setNote(null);
+    setTicked(prev => {
+      const next = new Map(prev);
+      for (const r of list) if (r.barcode) { if (on) next.set(r.barcode, r.e.row); else next.delete(r.barcode); }
+      return next;
+    });
+  };
+
+  const blockTicked = async () => {
+    setFinding(true);
+    setNote(null);
+    try {
+      const barcodes = [...ticked.keys()];
+      const found = await Promise.all(barcodes.map(b => qc.fetchQuery({
+        queryKey: ['products', 'by-barcode', b],
+        queryFn: ({ signal }) => productsApi.list({ q: b, tab: 'all', blocked: 'include', limit: 20 }, signal),
+        staleTime: 0,
+      }).then(page => page.items.find(i => barcodeOf(i.barcode) === b))));
+      const missing = barcodes.filter((_, i) => !found[i]);
+      const already = found.filter(p => p?.isBlocked).length;
+      const toBlock = found.filter((p): p is NonNullable<typeof p> => Boolean(p && !p.isBlocked)).map(p => ({ id: p.id, nameEn: p.nameEn }));
+      const parts = [
+        missing.length ? `${missing.length === 1 ? 'Barcode' : 'Barcodes'} not in your catalogue: ${missing.join(', ')}.` : '',
+        already ? `${productsText(already)} already blocked.` : '',
+      ].filter(Boolean);
+      if (parts.length) setNote({ text: parts.join(' ') });
+      if (toBlock.length) setTargets(toBlock);
+    } catch (e) {
+      setNote({ text: errorText(e), error: true });
+    } finally {
+      setFinding(false);
+    }
+  };
+
+  return (
+  <>
+    {showTicks && (
+      <div role="toolbar" aria-label="Block products" className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-100 bg-[#F8FBFA] text-xs text-gray-600">
+        <span data-testid="errors-ticked">{ticked.size > 0 ? `${productsText(ticked.size)} ticked` : 'Tick barcode errors to block those products.'}</span>
+        <span className="flex items-center gap-2">
+          {ticked.size > 0 && <button type="button" onClick={() => { setTicked(new Map()); setNote(null); }} className="font-semibold text-gray-600 hover:underline">Clear</button>}
+          <button type="button" disabled={ticked.size === 0 || finding} onClick={() => void blockTicked()}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed">
+            <Ban className="w-3.5 h-3.5" aria-hidden /> {finding ? 'Finding products…' : 'Block ticked products'}
+          </button>
+        </span>
+      </div>
+    )}
+    {note && <p role={note.error ? 'alert' : 'status'} data-testid="errors-block-note" className={`px-4 py-2 border-b border-gray-100 text-xs ${note.error ? 'text-red-700 bg-red-50' : 'text-amber-900 bg-amber-50'}`}>{note.text}</p>}
   <div className="overflow-x-auto">
     <table className="w-full text-left text-xs">
       <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
         <tr>
+          {showTicks && (
+            <th className="py-2.5 pl-3 w-8">
+              <input type="checkbox" aria-label="Tick every barcode error on this page" checked={allTicked} onChange={ev => toggle(tickable, ev.target.checked)} className="accent-[#027864]" />
+            </th>
+          )}
           <th className="py-2.5 px-3">Row</th>
           <th className="py-2.5 px-3">Column</th>
           <th className="py-2.5 px-3">Value</th>
@@ -490,8 +658,13 @@ const ErrorsTable: React.FC<{ errors: UploadRowError[] }> = ({ errors }) => (
         </tr>
       </thead>
       <tbody className="divide-y divide-gray-100">
-        {errors.map((e, i) => (
+        {rows.map(({ e, barcode }, i) => (
           <tr key={`${e.row}-${e.column}-${i}`} className="hover:bg-gray-50/70">
+            {showTicks && (
+              <td className="py-2.5 pl-3 w-8">
+                {barcode && <input type="checkbox" aria-label={`Tick row ${e.row}`} checked={ticked.has(barcode)} onChange={ev => toggle([{ e, barcode }], ev.target.checked)} className="accent-[#027864]" />}
+              </td>
+            )}
             <td className="py-2.5 px-3 text-gray-600 font-mono">{e.row}</td>
             <td className="py-2.5 px-3 font-medium text-gray-900">{e.column ?? '—'}</td>
             <td className="py-2.5 px-3 font-mono text-gray-600 max-w-[12.5rem] truncate">{e.value ?? ''}</td>
@@ -501,7 +674,23 @@ const ErrorsTable: React.FC<{ errors: UploadRowError[] }> = ({ errors }) => (
       </tbody>
     </table>
   </div>
-);
+    {targets && (
+      <BlockDialog products={targets} onClose={() => setTargets(null)} onBlocked={r => { if (r.blocked > 0) setTicked(new Map()); }} />
+    )}
+  </>
+  );
+};
+
+/**
+ * The normalised barcode an error's value holds (as the backend matches them: digits only, no leading zeros), or
+ * undefined when the value is not a barcode: a search reads as a barcode with only digits, spaces, dashes and dots,
+ * and a barcode has at least 8 digits (EAN-8), so a price or stock value is not taken for one.
+ */
+export function barcodeOf(value: string | null): string | undefined {
+  if (!value || !/^[\d\s.-]+$/.test(value.trim())) return undefined;
+  const digits = value.trim().replace(/\.0+$/, '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+  return digits.length >= 8 ? digits : undefined;
+}
 
 const Pager: React.FC<{ page: number; pages: number; total: number; onPage: (p: number) => void }> = ({ page, pages, total, onPage }) => (
   <div className="p-3 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-between">
@@ -515,7 +704,7 @@ const Pager: React.FC<{ page: number; pages: number; total: number; onPage: (p: 
 );
 
 const Shell: React.FC<{ crumb?: string; children: React.ReactNode }> = ({ crumb, children }) => (
-  <div className="p-8 max-w-7xl mx-auto space-y-6">
+  <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
     <div className="flex items-center gap-1.5 text-xs text-gray-500">
       <Link to="/uploads" className="text-blue-600 hover:underline">Uploads</Link>
       {crumb && <><span>/</span><span className="text-gray-700">{crumb}</span></>}

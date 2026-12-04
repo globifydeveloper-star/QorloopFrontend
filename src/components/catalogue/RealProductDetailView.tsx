@@ -25,11 +25,11 @@ export const RealProductDetailView: React.FC = () => {
   const id = matchView(useLocation().pathname)?.id ?? '';
   const q = useQuery({ queryKey: productKey(id), queryFn: ({ signal }) => productsApi.get(id, signal), enabled: Boolean(id), retry: false });
 
-  if (q.isPending) return <div className="p-8 max-w-7xl mx-auto"><LoadingState label="Loading product…" rows={6} /></div>;
+  if (q.isPending) return <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto"><LoadingState label="Loading product…" rows={6} /></div>;
   if (q.isError) {
     const missing = q.error instanceof ApiError && (q.error.status === 404 || q.error.status === 400);
     return (
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
         <ErrorState error={q.error} title={missing ? 'Product not found' : 'We could not load this product'} onRetry={missing ? undefined : () => void q.refetch()} />
         <p className="text-center"><Link to={pathFor('catalogue')} className="text-xs font-semibold text-[#027864] hover:underline">Back to catalogue</Link></p>
       </div>
@@ -39,7 +39,7 @@ export const RealProductDetailView: React.FC = () => {
   const pricing = realPricingEnabled();
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div>
         <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
           <Link to={pathFor('catalogue')} className="text-blue-600 hover:underline">Catalogue</Link>
@@ -285,7 +285,7 @@ const Listings: React.FC<{ product: ProductDetail }> = ({ product: p }) => (
     {p.listings.length === 0 ? (
       <p className="p-5 text-xs text-gray-500">This product is not matched to any marketplace listing yet.</p>
     ) : (
-      <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto"><table className="w-full text-left text-xs">
         <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
           <tr>
             <th className="px-5 py-2.5">Marketplace</th>
@@ -306,7 +306,7 @@ const Listings: React.FC<{ product: ProductDetail }> = ({ product: p }) => (
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     )}
   </section>
 );

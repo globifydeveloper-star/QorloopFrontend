@@ -1,5 +1,6 @@
 import React from 'react';
-import { Search, Bell, ChevronRight } from 'lucide-react';
+import { Search, Bell, ChevronRight, Menu } from 'lucide-react';
+import { mobileNav, useMobileNavOpen } from './mobileNav';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../auth/AuthContext';
 import { ViewType } from '../../types';
@@ -45,6 +46,7 @@ export const VIEW_TITLES: Record<ViewType, [Crumb, string]> = {
 export const Header: React.FC = () => {
   const { navigate, currentView } = useApp();
   const { can } = useAuth();
+  const menuOpen = useMobileNavOpen();
 
   const [parent, page] = VIEW_TITLES[currentView] ?? [WORKSPACE, ''];
   // A parent is a link unless it is this very screen or a screen this role cannot open (the server still enforces it).
@@ -52,7 +54,19 @@ export const Header: React.FC = () => {
   const linkable = parent.view !== currentView && (!guard || can(guard));
 
   return (
-    <header className="bg-white/90 backdrop-blur border-b border-gray-200 px-8 h-[4.25rem] flex items-center justify-between gap-6 sticky top-0 z-10">
+    <header className="bg-white/90 backdrop-blur border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-[4.25rem] flex items-center justify-between gap-3 sm:gap-6 sticky top-0 z-10">
+      <div className="flex items-center gap-2 min-w-0">
+      {/* Below lg the sidebar is a slide-in menu opened from here. */}
+      <button
+        type="button"
+        onClick={mobileNav.toggle}
+        aria-label="Open menu"
+        aria-controls="app-sidebar"
+        aria-expanded={menuOpen}
+        className="lg:hidden -ml-1 shrink-0 w-10 h-10 rounded-[0.625rem] flex items-center justify-center text-gray-700 hover:bg-gray-100"
+      >
+        <Menu className="w-5 h-5" aria-hidden />
+      </button>
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[0.8125rem] text-gray-500 min-w-0">
         {linkable ? (
@@ -69,6 +83,7 @@ export const Header: React.FC = () => {
         <ChevronRight className="w-3.5 h-3.5 text-gray-300 shrink-0" aria-hidden />
         <span aria-current="page" className="font-semibold text-gray-900 truncate">{page}</span>
       </nav>
+      </div>
 
       <div className="flex items-center gap-3">
         {/* Search */}

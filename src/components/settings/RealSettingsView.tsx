@@ -47,7 +47,7 @@ const Settings: React.FC = () => {
       throw e;
     }
   };
-  return <div className="p-8 max-w-5xl mx-auto space-y-6">
+  return <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
     <div><h1 className="text-2xl font-bold text-gray-900">Store &amp; System Settings</h1><p className="text-xs text-gray-500 mt-1">Store profile, comparison thresholds and policies. All times are Qatar time (Asia/Qatar).</p></div>
     {!can('settings.edit') && <p role="note">You can view these settings but not change them.</p>}
     {notice && <p role="status" className="p-3 rounded-lg border bg-teal-50 text-sm">{notice}</p>}

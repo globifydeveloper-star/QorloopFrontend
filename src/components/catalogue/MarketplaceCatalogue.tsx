@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { RefreshCw, Search, Upload } from 'lucide-react';
+import { RefreshCw, Search } from 'lucide-react';
 import { listingIsBlocked, marketplaceListingsApi, type MarketplaceListingsFilter } from '../../api/marketplaceListings';
 import type { ReconMarketplaceId } from '../../api/recon';
 import { useAuth } from '../../auth/AuthContext';
-import { useApp } from '../../context/AppContext';
 import { pathFor } from '../../routes/paths';
 import { money2 } from '../../lib/format';
 import { EmptyState, ErrorState, LoadingState } from '../common/States';
@@ -16,7 +15,6 @@ import { MarketplaceAvailabilityEditor } from './MarketplaceAvailabilityEditor';
 /** Reads actual listings, including unmatched ones, independently of ERP imports and comparison runs. */
 export const MarketplaceCatalogue: React.FC<{ marketplaceId: ReconMarketplaceId }> = ({ marketplaceId }) => {
   const { can } = useAuth();
-  const { openUploadModal } = useApp();
   const name = marketplaceName(marketplaceId);
   const [search, setSearch] = useState('');
   const q = useDebounced(search.trim());
@@ -36,7 +34,6 @@ export const MarketplaceCatalogue: React.FC<{ marketplaceId: ReconMarketplaceId 
   const hiddenBlocked = all.length - items.length;
   const first = list.data?.pages[0];
   const filtered = Boolean(q || availability !== 'all' || match !== 'all');
-  const upload = () => openUploadModal(marketplaceId);
 
   return <section aria-label={`${name} catalogue`} className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -52,10 +49,6 @@ export const MarketplaceCatalogue: React.FC<{ marketplaceId: ReconMarketplaceId 
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs font-semibold disabled:opacity-50">
           <RefreshCw className="w-3.5 h-3.5" aria-hidden /> Refresh
         </button>
-        {can('uploads.upload') && <button type="button" onClick={upload}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#027864] text-white text-xs font-semibold hover:bg-[#02604F]">
-          <Upload className="w-3.5 h-3.5" aria-hidden /> Upload {name} file
-        </button>}
       </div>
     </div>
     <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">

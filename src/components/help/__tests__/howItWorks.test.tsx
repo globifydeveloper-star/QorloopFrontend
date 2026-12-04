@@ -158,11 +158,12 @@ describe('How it works page', () => {
     expect(screen.queryByText(/do not have access|No access/i)).toBeNull();
   });
 
-  it('sits in Daily work for every role; Help & onboarding sits in Admin for a role that can change settings', () => {
+  it('sits in Admin for every role, next to Help & onboarding for a role that can change settings', () => {
     window.localStorage.clear();
     mount();
-    const daily = within(sidebar().getByRole('group', { name: 'Daily work' }));
-    expect(daily.getByRole('button', { name: 'How it works' })).toBeTruthy();
+    expect(within(sidebar().getByRole('group', { name: 'Daily work' })).queryByRole('button', { name: 'How it works' })).toBeNull();
+    // Open on this page: the group opens by itself for its active item.
+    expect(within(sidebar().getByRole('group', { name: 'Admin' })).getByRole('button', { name: 'How it works' })).toBeTruthy();
     // The analyst only reads: no Help & onboarding item (the page itself still opens by link).
     expect(sidebar().queryByRole('button', { name: 'Help & onboarding' })).toBeNull();
     cleanup();
@@ -170,7 +171,6 @@ describe('How it works page', () => {
     role = 'owner';
     perms = new Set(['settings.view', 'settings.edit']);
     mount();
-    fireEvent.click(sidebar().getByRole('button', { name: 'Admin' }));
     expect(within(sidebar().getByRole('group', { name: 'Admin' })).getByRole('button', { name: 'Help & onboarding' })).toBeTruthy();
   });
 });

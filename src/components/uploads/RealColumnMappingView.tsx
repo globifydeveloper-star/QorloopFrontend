@@ -99,7 +99,7 @@ export const RealColumnMappingView: React.FC = () => {
 };
 
 const Shell: React.FC<{ title?: string; crumb?: string; children: React.ReactNode }> = ({ title, crumb, children }) => (
-  <div className="p-8 max-w-5xl mx-auto space-y-6">
+  <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
     <div>
       <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
         <Link to="/uploads" className="text-blue-600 hover:underline">Uploads</Link>

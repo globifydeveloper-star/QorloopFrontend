@@ -1014,7 +1014,7 @@ export const OnboardingCompleteView: React.FC = () => {
 
           return (
             <div className="bg-white border border-gray-200 rounded-2xl shadow-xs animate-in fade-in duration-150">
-              <div className="p-8 space-y-6">
+              <div className="p-4 sm:p-6 lg:p-8 space-y-6">
                 {/* Header */}
                 <div className="flex items-start gap-4">
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${allDone ? 'bg-[#16A34A] text-white' : 'bg-amber-100 text-amber-600'}`}>

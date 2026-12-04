@@ -36,11 +36,11 @@ export const RealCategoryDetailView: React.FC = () => {
     </div>
   );
 
-  if (tree.isPending) return <div className="p-8 max-w-5xl mx-auto"><LoadingState label="Loading category…" rows={5} /></div>;
-  if (tree.isError) return <div className="p-8 max-w-5xl mx-auto"><ErrorState error={tree.error} title="We could not load this category" onRetry={() => void tree.refetch()} /></div>;
+  if (tree.isPending) return <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto"><LoadingState label="Loading category…" rows={5} /></div>;
+  if (tree.isError) return <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto"><ErrorState error={tree.error} title="We could not load this category" onRetry={() => void tree.refetch()} /></div>;
   if (!found) {
     return (
-      <div className="p-8 max-w-5xl mx-auto">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
         {crumbs}
         <EmptyState title="Category not found" hint="It may have been deleted." action={<Link to={pathFor('categories')} className="text-xs font-semibold text-[#027864] hover:underline">Back to categories</Link>} />
       </div>
@@ -81,7 +81,7 @@ const Detail: React.FC<{ category: Category; node?: CategoryNode; parent?: Categ
   const inUse = inUseSummary(remove.error);
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
       <div>
         {crumbs}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -262,7 +262,7 @@ const CategoryProducts: React.FC<{ category: Category; isSub: boolean }> = ({ ca
       ) : items.length === 0 ? (
         <EmptyState title="No products in this category" />
       ) : (
-        <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto"><table className="w-full text-left text-xs">
           <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
             <tr><th className="px-5 py-2.5">Barcode</th><th className="px-5 py-2.5">Name</th><th className="px-5 py-2.5 text-right">ERP price</th><th className="px-5 py-2.5 text-right">ERP stock</th><th className="px-5 py-2.5">Status</th></tr>
           </thead>
@@ -277,7 +277,7 @@ const CategoryProducts: React.FC<{ category: Category; isSub: boolean }> = ({ ca
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {list.hasNextPage && (
         <div className="p-3 border-t border-gray-100 text-center">

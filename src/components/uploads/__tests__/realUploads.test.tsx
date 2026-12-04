@@ -19,6 +19,7 @@ vi.mock('../../../demo', async orig => ({
 }));
 
 import { UploadReviewView } from '../../views/UploadReviewView';
+import { barcodeOf } from '../RealUploadReviewView';
 import { UploadsHistoryView } from '../../views/UploadsHistoryView';
 import { ColumnMappingView } from '../../views/ColumnMappingView';
 import { UploadModal } from '../../modals/UploadModal';
@@ -93,19 +94,122 @@ describe('review page (real mode)', () => {
     };
   });
 
-  it('shows labelled summary counts', async () => {
+  it('blocks ticked matched products from the review, through the catalogue block dialog', async () => {
+    perms.add('products.block');
+    const base = handler;
+    handler = (url, init) => url === '/api/products/block/preview' && init.method === 'POST'
+      ? json(200, { data: { previewToken: 'tok', toBlock: 1, alreadyBlocked: 0, activeOffersToEnd: 0, offersNote: null } })
+      : base(url, init);
+    renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+    const tick = await screen.findByRole('checkbox', { name: 'Tick row 4' });
+    const blockButton = screen.getByRole('button', { name: 'Block ticked products' }) as HTMLButtonElement;
+    expect(blockButton.disabled).toBe(true);
+    fireEvent.click(tick);
+    expect(screen.getByTestId('review-ticked').textContent).toBe('1 product ticked');
+    fireEvent.click(blockButton);
+    const dialog = within(await screen.findByRole('dialog', { name: 'Block "628104"' }));
+    fireEvent.click(dialog.getByRole('radio', { name: 'Old product' }));
+    await waitFor(() => expect(calls(u => u === '/api/products/block/preview')).toHaveLength(1));
+    expect(JSON.parse(String((calls(u => u === '/api/products/block/preview')[0][1] as RequestInit).body))).toEqual({ productIds: ['prd_4'], reason: 'old' });
+
+    // New products and unmatched rows are not in the catalogue: no ticks there.
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('tab', { name: /New products/ }));
+    await screen.findByText(/New crisps/);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Block ticked products' })).toBeNull();
+  });
+
+  describe('block from a row error', () => {
+    const dup = { row: 21, column: 'UPC', value: '9501030517113', reason: 'Duplicate barcode in this file; kept row 8' };
+    const product = { id: 'prd_8', barcode: '09501030517113', nameEn: 'Pedigree Dentastix', isBlocked: false };
+    let found: object[];
+    beforeEach(() => {
+      perms.add('products.block'); perms.add('products.view');
+      found = [product];
+      const base = handler;
+      handler = (url, init) => {
+        if (url.startsWith('/api/uploads/up_1/errors')) return json(200, { data: { page: 1, total: 2, errors: [dup, { row: 9, column: 'Price', value: 'abc', reason: 'Not a number' }] } });
+        if (url.startsWith('/api/products?')) return json(200, { data: { items: found, nextCursor: null, counts: { all: found.length, active: 0, inactive: 0, new: 0, missing: 0 } } });
+        if (url === '/api/products/block/preview') return json(200, { data: { previewToken: 'tok', toBlock: 1, alreadyBlocked: 0, activeOffersToEnd: 0, offersNote: null } });
+        return base(url, init);
+      };
+    });
+
+    it('ticks barcode errors and blocks them with one button; a non-barcode error has no tick', async () => {
+      renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+      const tick = await screen.findByRole('checkbox', { name: 'Tick row 21' });
+      expect(screen.queryByRole('checkbox', { name: 'Tick row 9' })).toBeNull();
+      const toolbar = within(screen.getAllByRole('toolbar', { name: 'Block products' }).at(-1)!);
+      expect((toolbar.getByRole('button', { name: 'Block ticked products' }) as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(tick);
+      expect(screen.getByTestId('errors-ticked').textContent).toBe('1 product ticked');
+      fireEvent.click(toolbar.getByRole('button', { name: 'Block ticked products' }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Block "Pedigree Dentastix"' }));
+      const search = new URL(calls(u => u.startsWith('/api/products?'))[0][0] as string, 'http://x').searchParams;
+      expect(search.get('q')).toBe('9501030517113');
+      expect(search.get('blocked')).toBe('include');
+      fireEvent.click(dialog.getByRole('radio', { name: 'Seasonal' }));
+      await waitFor(() => expect(calls(u => u === '/api/products/block/preview')).toHaveLength(1));
+      expect(JSON.parse(String((calls(u => u === '/api/products/block/preview')[0][1] as RequestInit).body))).toEqual({ productIds: ['prd_8'], reason: 'seasonal' });
+    });
+
+    it('names barcodes that are not in the catalogue, or already blocked, and opens no dialog for them', async () => {
+      found = [];
+      renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Tick row 21' }));
+      fireEvent.click(within(screen.getAllByRole('toolbar', { name: 'Block products' }).at(-1)!).getByRole('button', { name: 'Block ticked products' }));
+      expect((await screen.findByTestId('errors-block-note')).textContent).toBe('Barcode not in your catalogue: 9501030517113.');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      cleanup();
+      found = [{ ...product, isBlocked: true }];
+      renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Tick row 21' }));
+      fireEvent.click(within(screen.getAllByRole('toolbar', { name: 'Block products' }).at(-1)!).getByRole('button', { name: 'Block ticked products' }));
+      expect((await screen.findByTestId('errors-block-note')).textContent).toBe('1 product already blocked.');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('has no ticks without products.block', async () => {
+      perms.delete('products.block');
+      renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+      await screen.findByText('Duplicate barcode in this file; kept row 8');
+      expect(screen.queryByRole('checkbox', { name: 'Tick row 21' })).toBeNull();
+    });
+
+    it('reads a value as a barcode only when it is one', () => {
+      expect(barcodeOf('9501030517113')).toBe('9501030517113');
+      expect(barcodeOf('09501030517113')).toBe('9501030517113');
+      expect(barcodeOf('6281-0001.0')).toBe('62810001');
+      for (const v of ['abc', '12.5', '100', '', null, 'SKU-123456789']) expect(barcodeOf(v)).toBeUndefined();
+    });
+  });
+
+  it('offers no block ticks without products.block', async () => {
+    renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+    await screen.findByText(/62810/);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Block ticked products' })).toBeNull();
+  });
+
+  it('shows the same six summary counts for every upload, in order (a marketplace file here)', async () => {
     renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
     await screen.findByText('Rows read');
     const block = within(screen.getByRole('heading', { name: 'Summary' }).parentElement!);
     const value = (label: string) => block.getByText(label).nextElementSibling?.textContent;
+    const labels = ['Rows read', 'New products', 'Negative inventory', 'Stock changes', 'Cost changes', 'Rows with errors'];
+    expect(block.getAllByText(new RegExp(`^(${labels.join('|')})$`)).map(e => e.textContent)).toEqual(labels);
     expect(value('Rows read')).toBe('120');
-    expect(value('Matched to catalogue')).toBe('110');
+    expect(value('New products')).toBe('4');
+    // Not counted by the server for this upload: reads 0.
+    expect(value('Negative inventory')).toBe('0');
+    expect(value('Stock changes')).toBe('5');
+    expect(value('Cost changes')).toBe('0');
     expect(value('Rows with errors')).toBe('2');
-    expect(value('Missing from file')).toBe('6');
-    expect(value('Unmatched rows')).toBe('1');
+    for (const gone of ['Matched to catalogue', 'Price changes', 'Missing from file', 'Unmatched rows']) expect(block.queryByText(gone)).toBeNull();
   });
 
-  it('shows an ERP file with only Rows read, New products, Negative inventory, Stock changes and Cost changes (and errors when any)', async () => {
+  it('shows an ERP file with the same six counts', async () => {
     const erp = { ...summary, nameChanges: 7, costChanges: 8, stockConflicts: 0, negativeStockClamped: 9 };
     handler = url => {
       if (url === '/api/uploads/up_1') return json(200, { data: rec('applied', { source: 'erp', fileName: 'erp.xlsx', summary: erp }) });
@@ -143,6 +247,75 @@ describe('review page (real mode)', () => {
     expect(await screen.findByText('Price and stock')).toBeTruthy();
     expect(screen.getByTestId('change-price').textContent).toBe('1.00→2.00');
     expect(screen.getByTestId('change-stock').textContent).toBe('4→8');
+  });
+
+  it('clicking a summary tile opens its rows: the matching review tab, or the row errors', async () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this); });
+    renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+    await screen.findByTestId('change-price');
+    const selected = () => screen.getAllByRole('tab').find(t => t.getAttribute('aria-selected') === 'true')?.textContent?.replace(/ \(\d+\)$/, '');
+
+    fireEvent.click(screen.getByTestId('tile-newProducts'));
+    expect(await screen.findByText('barcode: 999 · name: New crisps')).toBeTruthy();
+    expect(selected()).toBe('New products');
+    expect(screen.getByTestId('tile-newProducts').getAttribute('aria-pressed')).toBe('true');
+    expect(calls(u => u.includes('tab=new'))).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId('tile-stockChanges'));
+    expect((await screen.findByTestId('change-stock')).textContent).toBe('3→0');
+    fireEvent.click(screen.getByTestId('tile-rowsRead'));
+    expect(await screen.findByText('Price and stock')).toBeTruthy();
+    expect(selected()).toBe('All rows');
+
+    // A marketplace file has no negative stock or cost rows: those tiles are plain counts.
+    expect(screen.getByTestId('tile-negativeStockClamped').tagName).toBe('DIV');
+    expect(screen.getByTestId('tile-costChanges').tagName).toBe('DIV');
+
+    fireEvent.click(screen.getByTestId('tile-rowsWithErrors'));
+    expect(scrolled.at(-1)?.textContent).toContain('Row errors');
+    // @ts-expect-error jsdom has none; put it back
+    delete Element.prototype.scrollIntoView;
+  });
+
+  it('an ERP file has Negative inventory and Cost changes tabs, opened from their tiles', async () => {
+    const erp = { ...summary, costChanges: 2, negativeStockClamped: 1 };
+    const erpRows: Record<string, ReviewRow[]> = {
+      ...ROWS,
+      negative: [row(11, 'stock', {}, { barcode: '6281011', stock: 0, negativeStockClamped: true })],
+      cost: [row(12, 'none', { cost: { old: 1.5, new: 2.125 } })],
+    };
+    let costRows = erpRows.cost;
+    handler = url => {
+      if (url === '/api/uploads/up_1') return json(200, { data: rec('needs_review', { source: 'erp', fileName: 'erp.xlsx', summary: erp }) });
+      if (url.startsWith('/api/uploads/up_1/review')) {
+        const tab = new URL(url, 'http://x').searchParams.get('tab')!;
+        const rows = tab === 'cost' ? costRows : erpRows[tab];
+        return json(200, { data: { upload: rec('needs_review'), tab, page: 1, pageSize: 50, total: rows.length, errorCount: 0, rows } });
+      }
+      if (url.startsWith('/api/uploads/up_1/errors')) return json(200, { data: { page: 1, total: 0, errors: [] } });
+      return undefined;
+    };
+    renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+    await screen.findByTestId('change-price');
+    expect(screen.getAllByRole('tab').map(t => t.textContent?.replace(/ \(\d+\)$/, ''))).toEqual(
+      ['Price changes', 'Stock changes', 'Negative inventory', 'Cost changes', 'New products', 'All rows']);
+
+    fireEvent.click(screen.getByTestId('tile-negativeStockClamped'));
+    expect(await screen.findByText(/had a negative stock in the file/)).toBeTruthy();
+    expect(calls(u => u.includes('tab=negative'))).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId('tile-costChanges'));
+    expect((await screen.findByTestId('change-cost')).textContent).toBe('1.50→2.125');
+
+    // An upload checked before each cost change was kept: the count is there but the rows are not.
+    costRows = [];
+    lastClient.clear();
+    cleanup();
+    renderAt('/uploads/review?upload=up_1', <UploadReviewView />);
+    await screen.findByTestId('change-price');
+    fireEvent.click(screen.getByTestId('tile-costChanges'));
+    expect(await screen.findByTestId('cost-older-upload')).toBeTruthy();
   });
 
   it('shows row errors and pages them at the fixed 200 per page', async () => {
@@ -676,7 +849,9 @@ describe('history (real mode)', () => {
     expect((await screen.findByRole('link', { name: 'Map columns' })).getAttribute('href')).toBe('/uploads/mapping?upload=up_1');
     expect(screen.getByRole('link', { name: 'Review' }).getAttribute('href')).toBe('/uploads/review?upload=up_2');
     expect(screen.getByText('Storage timed out.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Upload file/ })).toBeTruthy();
+    // Files are uploaded from the Dashboard only.
+    expect(screen.queryByRole('button', { name: /Upload file/ })).toBeNull();
+    expect(screen.getByTestId('upload-from-dashboard')).toBeTruthy();
   });
 
   it('shows an applied upload as Applied, with Details and no Discard', async () => {

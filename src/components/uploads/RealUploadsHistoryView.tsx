@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
+import { UploadFromDashboard } from '../common/UploadFromDashboard';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidateOnboarding } from '../onboarding/shared';
-import { FileSpreadsheet, Upload } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { FileSpreadsheet } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { ERRORS_XLSX_LIMIT, UPLOAD_POLL_MS, isSettled, uploadsApi } from '../../api/uploads';
 import { SOURCE_LABELS, StatusBadge, StatusProgress, UPLOADS_LIST_KEY, errorText, failureCopy, formatBytes, uploadPath } from './shared';
@@ -11,7 +11,6 @@ import { DownloadErrorsButton } from './DownloadErrors';
 
 /** Upload history from GET /api/uploads. Refreshes every 2 s while any upload is still being processed. */
 export const RealUploadsHistoryView: React.FC = () => {
-  const { openUploadModal } = useApp();
   const { can } = useAuth();
   const q = useQuery({
     queryKey: UPLOADS_LIST_KEY,
@@ -25,21 +24,13 @@ export const RealUploadsHistoryView: React.FC = () => {
   useEffect(() => { if (appliedEvidence) invalidateOnboarding(qc); }, [appliedEvidence, qc]);
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Uploads</h1>
           <p className="text-sm text-gray-500 mt-1">History of ERP and marketplace file imports</p>
         </div>
-        {can('uploads.upload') && (
-          <button
-            onClick={() => openUploadModal()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#027864] hover:bg-[#02604F] text-white text-sm font-semibold rounded-xl shadow-sm"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Upload file</span>
-          </button>
-        )}
+        <UploadFromDashboard />
       </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">

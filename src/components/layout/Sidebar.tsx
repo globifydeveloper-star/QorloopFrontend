@@ -15,7 +15,9 @@ import {
   ChevronDown,
   ChevronRight,
   FilePen,
+  X,
 } from 'lucide-react';
+import { mobileNav, useMobileNavOpen } from './mobileNav';
 import { useApp } from '../../context/AppContext';
 import { ViewType } from '../../types';
 import { useAuth } from '../../auth/AuthContext';
@@ -51,6 +53,16 @@ export const Sidebar: React.FC = () => {
   // Navigation follows the permissions the server returned for this session (navMenu.ts). The server still enforces them.
   const groups = visibleNav(can);
 
+  // The slide-in menu (below lg) closes when a screen is chosen and on Escape.
+  const mobileOpen = useMobileNavOpen();
+  useEffect(() => { mobileNav.close(); }, [currentView]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') mobileNav.close(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
+
   // Admin starts collapsed and remembers each user's choice. Opening a screen that lives in it opens the group.
   const [adminOpen, setAdminOpenState] = useState(() => readAdminOpen(userId));
   useEffect(() => setAdminOpenState(readAdminOpen(userId)), [userId]);
@@ -77,7 +89,7 @@ export const Sidebar: React.FC = () => {
     const active = item.active;
     return (
       <button
-        onClick={() => navigate(item.view)}
+        onClick={() => { navigate(item.view); mobileNav.close(); }}
         aria-current={active ? 'page' : undefined}
         className={`relative w-full flex items-center gap-3 px-3 py-2 text-[0.8438rem] rounded-[0.625rem] transition-colors text-left ${
           active
@@ -111,12 +123,26 @@ export const Sidebar: React.FC = () => {
     .toUpperCase();
 
   return (
-    <aside className="q-sidebar w-[15.5rem] shrink-0 h-screen sticky top-0 flex flex-col justify-between pt-5 pb-4 px-3.5 z-20 overflow-y-auto">
+    <>
+    {/* Below lg the sidebar slides in over the page; the backdrop closes it. */}
+    {mobileOpen && <div className="fixed inset-0 z-30 bg-black/45 lg:hidden" onClick={mobileNav.close} aria-hidden />}
+    <aside
+      id="app-sidebar"
+      className={`q-sidebar w-[15.5rem] max-w-[85vw] shrink-0 h-screen flex flex-col justify-between pt-5 pb-4 px-3.5 overflow-y-auto
+        fixed inset-y-0 left-0 z-40 transition-transform duration-200 motion-reduce:transition-none
+        lg:sticky lg:top-0 lg:z-20 lg:translate-x-0 lg:visible
+        ${mobileOpen ? 'translate-x-0' : '-translate-x-full invisible'}`}
+    >
       <div>
         {/* Brand */}
-        <button onClick={() => navigate('dashboard')} className="px-2.5 pb-5 block select-none" title="Qorloop">
-          <img src={logo} alt="Qorloop — Connect Predict Act" className="h-[3.25rem] w-auto" />
-        </button>
+        <div className="flex items-start justify-between gap-2">
+          <button onClick={() => navigate('dashboard')} className="px-2.5 pb-5 block select-none" title="Qorloop">
+            <img src={logo} alt="Qorloop — Connect Predict Act" className="h-[3.25rem] w-auto" />
+          </button>
+          <button type="button" onClick={mobileNav.close} aria-label="Close menu" className="lg:hidden p-2 rounded-lg text-[#BFD6D1] hover:text-white hover:bg-white/10">
+            <X className="w-5 h-5" aria-hidden />
+          </button>
+        </div>
 
         {/* Workspace */}
         <div className="mx-1 mb-3 flex items-center gap-2.5 rounded-xl border border-[#8CFFE7]/15 bg-white/[0.06] px-3 py-2.5">
@@ -185,5 +211,6 @@ export const Sidebar: React.FC = () => {
         </div>
       </div>
     </aside>
+    </>
   );
 };

@@ -57,7 +57,7 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
     <div className={`space-y-4 ${compact ? 'text-xs' : ''}`}>
       {/* Table */}
       <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
-        <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto"><table className="w-full text-left text-xs">
           <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
             <tr>
               <th className="py-2.5 px-4 font-semibold">Qorloop field</th>
@@ -107,7 +107,7 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
               );
             })}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {/* Template Name */}

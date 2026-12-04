@@ -218,8 +218,8 @@ describe('Update marketplace files', () => {
       srv.marketplaces = [mp('talabat', { hasData: false, lastUploadAt: null })];
       renderAt('/update-files');
       expect(await screen.findByText('No marketplace file yet')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: /Upload a marketplace file/ }));
-      expect(app.openUploadModal).toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: /Upload/ })).toBeNull();
+      expect(screen.getByTestId('upload-from-dashboard').querySelector('a')!.getAttribute('href')).toBe('/');
     });
   });
 
@@ -236,13 +236,13 @@ describe('Update marketplace files', () => {
       expect(where().get('step')).toBe('adjust');
     });
 
-    it('an out-of-date file says "Upload a fresh file first" with the upload button', async () => {
+    it('an out-of-date file says "Upload a fresh file first" and points to the Dashboard to upload it', async () => {
       renderAt('/update-files?marketplace=snoonu');
       const banner = await screen.findByRole('alert');
       expect(banner.textContent).toContain('Upload a fresh Snoonu file first');
       expect(banner.textContent).toContain('5 days old');
-      fireEvent.click(within(banner).getByRole('button', { name: 'Upload Snoonu file' }));
-      expect(app.openUploadModal).toHaveBeenCalledWith('snoonu');
+      expect(within(banner).queryByRole('button', { name: /Upload/ })).toBeNull();
+      expect(within(banner).getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe('/');
       // Counts the server does not send show as —.
       expect(screen.getByTestId('count-waiting').textContent).toBe('—');
     });

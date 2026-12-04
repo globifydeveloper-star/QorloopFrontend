@@ -28,7 +28,7 @@ export const RealPricingView: React.FC = () => {
   const settings = useQuery({ queryKey: PRICING_SETTINGS_KEY, queryFn: ({ signal }) => pricingApi.settings(signal), retry: false });
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Pricing</h1>
@@ -237,7 +237,7 @@ const CategoryRules: React.FC<{ editable: boolean }> = ({ editable }) => {
       ) : rules.data.length === 0 ? (
         <EmptyState title="No category rules yet" hint="Products use the default rule unless an offer, product rule or category rule says otherwise." />
       ) : (
-        <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto"><table className="w-full text-left text-xs">
           <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
             <tr>
               <th className="px-5 py-2.5">Category</th>
@@ -265,7 +265,7 @@ const CategoryRules: React.FC<{ editable: boolean }> = ({ editable }) => {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
 
       {removing && (

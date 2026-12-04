@@ -35,7 +35,7 @@ export const AuthLayout: React.FC<{ title: string; subtitle?: React.ReactNode; c
       </div>
       <div className="text-xs text-[#7FA8A0]">© 2026 Qorloop · Connect Predict Act</div>
     </div>
-    <div className="flex-1 flex items-center justify-center p-8">
+    <div className="flex-1 flex items-center justify-center p-5 sm:p-8">
       <div className="w-full max-w-[25rem]">
         <div className="lg:hidden mb-8 rounded-2xl bg-[#031E1B] p-5">
           <img src={logo} alt="Qorloop" className="h-12 w-auto" />

@@ -133,7 +133,7 @@ const MainContent: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
         {allowed && !CONNECTED_VIEWS.has(currentView) && !STATIC_CONTENT_VIEWS.has(currentView) && (
-          <div role="note" className="px-8 py-2 text-xs bg-amber-50 border-b border-amber-200 text-amber-900">
+          <div role="note" className="px-4 sm:px-6 lg:px-8 py-2 text-xs bg-amber-50 border-b border-amber-200 text-amber-900">
             <b>Sample data.</b> This screen is not connected to the server yet; what you see here is not your store&apos;s real data.
           </div>
         )}
@@ -152,7 +152,7 @@ const ToastContainer: React.FC<{
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm pointer-events-none">
+    <div className="fixed bottom-4 left-4 right-4 sm:left-auto z-50 space-y-2 sm:max-w-sm pointer-events-none">
       {toasts.map((toast) => (
         <div
           key={toast.id}

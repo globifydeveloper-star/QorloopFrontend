@@ -61,7 +61,7 @@ const Activity: React.FC = () => {
     getNextPageParam: page => page.nextCursor ?? undefined, retry: false,
   });
   const items = q.data?.pages.flatMap(p => p.items) ?? [];
-  return <div className="p-8 max-w-5xl mx-auto space-y-5">
+  return <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-5">
     <div><h1 className="text-2xl font-bold">Activity</h1><p className="text-xs text-gray-500 mt-1">Newest first. Dates and times are in Asia/Qatar.</p></div>
     <form aria-label="Activity filters" className="bg-white border rounded-2xl p-5 grid sm:grid-cols-2 gap-4" onSubmit={e => {
       e.preventDefault();

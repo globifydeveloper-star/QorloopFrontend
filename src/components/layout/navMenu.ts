@@ -36,33 +36,34 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'daily',
     title: 'Daily work',
-    // In the order of the day: see what is wrong, upload today's files, fix and export, the files made so far.
+    // Update files (the main screen: fix and export) sits right under the Dashboard, above Uploads. Generated files
+    // and How it works live under Admin, so Daily work holds only the day's work.
     // Reviewing a marketplace is the Review step of Update files (it replaced the planned /review/:marketplaceId item).
     items: [
       { label: 'Dashboard', view: 'dashboard' },
-      { label: 'Uploads', view: 'uploads', menuPermission: 'uploads.upload', alsoActiveFor: ['upload-review', 'column-mapping'] },
       // The main screen: review, adjust the marketplace values and export the files (real backend only).
       { label: 'Update files', view: 'update-files', enabled: realMarketplaceValuesEnabled },
-      { label: 'Generated files', view: 'outputs-generate', menuPermission: 'files.generate' },
-      // Help, last: not a step of the day.
-      { label: 'How it works', view: 'how-it-works' },
+      { label: 'Uploads', view: 'uploads', menuPermission: 'uploads.upload', alsoActiveFor: ['upload-review', 'column-mapping'] },
+      {
+        label: 'Catalogue', view: 'catalogue', menuPermission: 'products.edit',
+        alsoActiveFor: ['product-detail', 'new-product', 'new-products', 'stock-conflicts', 'categories', 'category-detail'],
+      },
     ],
   },
   {
     id: 'admin',
     title: 'Admin',
     items: [
-      {
-        label: 'Catalogue', view: 'catalogue', menuPermission: 'products.edit',
-        alsoActiveFor: ['product-detail', 'new-product', 'new-products', 'stock-conflicts', 'categories', 'category-detail'],
-      },
       { label: 'Pricing', view: 'markups', menuPermission: 'pricing.edit' },
       { label: 'Reports', view: 'reports', menuPermission: 'reports.view', alsoActiveFor: ['reports-stock', 'reports-price-discrepancies', 'reports-price-mismatches'] },
+      { label: 'Generated files', view: 'outputs-generate', menuPermission: 'files.generate' },
       { label: 'Activity', view: 'activity', menuPermission: 'activity.view', enabled: realSettingsEnabled },
       { label: 'Templates', view: 'templates', menuPermission: 'uploads.map' },
       { label: 'Team', view: 'team', menuPermission: 'team.invite' },
       { label: 'Settings', view: 'settings', menuPermission: 'settings.edit' },
       { label: 'Help & onboarding', view: 'onboarding', menuPermission: 'settings.edit' },
+      // The guide, last, with the other help item: open to every role.
+      { label: 'How it works', view: 'how-it-works' },
     ],
   },
 ];
@@ -78,15 +79,17 @@ export function visibleNav(can: (permission: string) => boolean): NavGroup[] {
   return NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(shows) })).filter(g => g.items.length > 0);
 }
 
-/** Where the Admin group's open/closed choice is kept, per user. */
-export const adminOpenKey = (userId: string) => `qorloop.nav.adminOpen.${userId}`;
+/** Where the Admin group's open/closed choice is kept, per user. "v2": Admin became open by default, so a choice
+ *  saved while it started collapsed is not carried over. */
+export const adminOpenKey = (userId: string) => `qorloop.nav.adminOpen.v2.${userId}`;
 
+/** Admin starts open; it stays closed only when this user closed it. */
 export function readAdminOpen(userId: string | undefined): boolean {
-  if (!userId) return false;
+  if (!userId) return true;
   try {
-    return window.localStorage.getItem(adminOpenKey(userId)) === '1';
+    return window.localStorage.getItem(adminOpenKey(userId)) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 

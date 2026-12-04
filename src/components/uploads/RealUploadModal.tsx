@@ -159,7 +159,7 @@ export const RealUploadModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-black/45 backdrop-blur-[1px]" onClick={close} />
-      <div role="dialog" aria-modal="true" aria-labelledby="upload-title" className="relative bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 text-gray-900 z-10 border border-gray-100">
+      <div role="dialog" aria-modal="true" aria-labelledby="upload-title" className="relative bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-6 text-gray-900 z-10 border border-gray-100">
         <div className="flex items-start justify-between pb-3">
           <div>
             <h2 id="upload-title" className="text-xl font-bold text-gray-900 tracking-tight">{erpOnly ? 'Upload your ERP file' : 'Upload file'}</h2>
@@ -176,7 +176,7 @@ export const RealUploadModal: React.FC = () => {
           {!erpOnly && <>
           <div>
             <div className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">1. Source</div>
-            <div className={`grid ${marketplaceChoice ? 'grid-cols-4' : 'grid-cols-5'} gap-1.5 p-1 bg-gray-50 border border-gray-200 rounded-lg`}>
+            <div className={`grid ${marketplaceChoice ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-5'} gap-1.5 p-1 bg-gray-50 border border-gray-200 rounded-lg`}>
               {UPLOAD_SOURCES.filter(id => !marketplaceChoice || id !== 'erp').map(id => (
                 <button
                   key={id}

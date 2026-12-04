@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, FolderTree, Search, Sparkles, Upload } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { AlertTriangle, FolderTree, Search, Sparkles } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { MARKETPLACES_DIFFER, PRODUCT_TABS, type MarketplaceStatusFilter, type MarketplacesDiffer, type ProductTab } from '../../api/products';
 import { settingsApi } from '../../api/settings';
@@ -104,7 +103,6 @@ export const RealCatalogueView: React.FC = () => {
  * shows one or two marketplaces' values next to the catalogue's, read-only; the list is always your catalogue.
  */
 const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean; onShowBlocked: (on: boolean) => void }> = ({ viewTabs, showBlocked, onShowBlocked }) => {
-  const { openUploadModal } = useApp();
   const { can } = useAuth();
   const blockedCount = useBlockedCount();
   const [tab, setTab] = useState<ProductTab>('all');
@@ -271,11 +269,6 @@ const CatalogueList: React.FC<{ viewTabs: React.ReactNode; showBlocked: boolean;
           <Link to={pathFor('stock-conflicts')} className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
             <AlertTriangle className="w-3.5 h-3.5 text-gray-500" /> Stock conflicts
           </Link>
-          {can('uploads.upload') && (
-            <button onClick={() => openUploadModal('erp')} className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F] rounded-lg">
-              <Upload className="w-3.5 h-3.5" /> Import from ERP
-            </button>
-          )}
         </div>
       </div>
 

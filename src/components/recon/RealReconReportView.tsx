@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
+import { UploadFromDashboard } from '../common/UploadFromDashboard';
 import { Link, useSearchParams } from 'react-router-dom';
 import { QuickEditButton, QuickEditDrawer, rowClickOpens } from './QuickEditDrawer';
-import { Slash, Upload } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { Slash } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import {
   RECON_REFERENCES, RECON_STATUSES,
@@ -47,8 +47,6 @@ export const RealReconReportView: React.FC<{ kind: ReportKind }> = ({ kind }) =>
 };
 
 const Report: React.FC<{ kind: ReportKind }> = ({ kind }) => {
-  const { can } = useAuth();
-  const { openUploadModal } = useApp();
   const [params, setParams] = useSearchParams();
   const refParam = params.get('reference');
   const statusParam = params.get('status');
@@ -72,7 +70,7 @@ const Report: React.FC<{ kind: ReportKind }> = ({ kind }) => {
 
   const copy = COPY[kind];
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">{copy.title}</h1>
@@ -113,11 +111,7 @@ const Report: React.FC<{ kind: ReportKind }> = ({ kind }) => {
                 <Slash className="w-6 h-6 text-gray-300" aria-hidden />
                 <div className="text-sm font-semibold text-gray-800">No data</div>
                 <div className="text-xs text-gray-500">Upload a {marketplaceName(selected.marketplaceId)} file to compare</div>
-                {can('uploads.upload') && (
-                  <button onClick={() => openUploadModal(selected.marketplaceId)} className="mt-1 inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F] rounded-lg">
-                    <Upload className="w-3.5 h-3.5" aria-hidden /> Upload {marketplaceName(selected.marketplaceId)} file
-                  </button>
-                )}
+                <UploadFromDashboard />
               </div>
             ) : (
               <ReportBody

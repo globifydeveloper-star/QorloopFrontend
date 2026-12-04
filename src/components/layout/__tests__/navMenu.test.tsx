@@ -69,42 +69,47 @@ describe('menu groups follow permissions', () => {
 
   it('an Owner (and an Admin, with the same menu permissions) sees every item', () => {
     expect(menu('owner')).toEqual({
-      'Daily work': ['Dashboard', 'Uploads', 'Generated files', 'How it works'],
-      Admin: ['Catalogue', 'Pricing', 'Reports', 'Activity', 'Templates', 'Team', 'Settings', 'Help & onboarding'],
+      'Daily work': ['Dashboard', 'Uploads', 'Catalogue'],
+      Admin: ['Pricing', 'Reports', 'Generated files', 'Activity', 'Templates', 'Team', 'Settings', 'Help & onboarding', 'How it works'],
     });
   });
 
   it('a Catalogue Manager does not see Team, Settings or Help & onboarding (no team.invite, no settings.edit)', () => {
     expect(menu('catalogue_manager')).toEqual({
-      'Daily work': ['Dashboard', 'Uploads', 'Generated files', 'How it works'],
-      Admin: ['Catalogue', 'Pricing', 'Reports', 'Activity', 'Templates'],
+      'Daily work': ['Dashboard', 'Uploads', 'Catalogue'],
+      Admin: ['Pricing', 'Reports', 'Generated files', 'Activity', 'Templates', 'How it works'],
     });
   });
 
   it('a role that only reads (Analyst) sees Dashboard, Reports and Activity, plus the How it works guide', () => {
     expect(menu('analyst')).toEqual({
-      'Daily work': ['Dashboard', 'How it works'],
-      Admin: ['Reports', 'Activity'],
+      'Daily work': ['Dashboard'],
+      Admin: ['Reports', 'Activity', 'How it works'],
     });
   });
 
   it('the decision is made from permissions, not the role name', () => {
     const only = new Set(['uploads.view', 'uploads.upload']);
     expect(Object.fromEntries(visibleNav(p => only.has(p)).map(g => [g.title, g.items.map(i => i.label)]))).toEqual({
-      'Daily work': ['Dashboard', 'Uploads', 'How it works'],
+      'Daily work': ['Dashboard', 'Uploads'],
+      Admin: ['How it works'],
     });
   });
 
-  it('with Update files on, Daily work follows the day: Dashboard, Uploads, Update files, Generated files, then How it works', () => {
+  it('with Update files on, Daily work is: Dashboard, Update files, Uploads, then Catalogue', () => {
     vi.stubEnv('VITE_REAL_MARKETPLACE_VALUES', 'true');
-    expect(menu('catalogue_manager')['Daily work']).toEqual(['Dashboard', 'Uploads', 'Update files', 'Generated files', 'How it works']);
+    expect(menu('catalogue_manager')['Daily work']).toEqual(['Dashboard', 'Update files', 'Uploads', 'Catalogue']);
     // A role that only reads still gets Update files (recon.view) to see the values.
-    expect(menu('analyst')['Daily work']).toEqual(['Dashboard', 'Update files', 'How it works']);
+    expect(menu('analyst')['Daily work']).toEqual(['Dashboard', 'Update files']);
   });
 
-  it('a group with nothing to show is left out', () => {
-    expect(visibleNav(() => false).map(g => g.title)).toEqual(['Daily work']);
+  it('with no permission at all, a user still sees the Dashboard and the How it works guide', () => {
+    expect(Object.fromEntries(visibleNav(() => false).map(g => [g.title, g.items.map(i => i.label)]))).toEqual({
+      'Daily work': ['Dashboard'],
+      Admin: ['How it works'],
+    });
   });
+
 
   it('an item hidden from the menu still opens by direct link (the screen guards are unchanged)', async () => {
     role = 'analyst';
@@ -115,15 +120,21 @@ describe('menu groups follow permissions', () => {
   });
 });
 
-describe('Admin group: collapsed by default, remembered per user', () => {
-  it('starts collapsed and opens on click', () => {
+describe('Admin group: open by default, remembered per user', () => {
+  it('starts open and closes on click', () => {
     mount('/');
-    expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
-    expect(sidebar().queryByRole('button', { name: 'Catalogue' })).toBeNull();
-    fireEvent.click(adminToggle());
     expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
-    expect(sidebar().getByRole('button', { name: 'Catalogue' })).toBeTruthy();
-    expect(window.localStorage.getItem(adminOpenKey('u1'))).toBe('1');
+    expect(sidebar().getByRole('button', { name: 'Pricing' })).toBeTruthy();
+    fireEvent.click(adminToggle());
+    expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar().queryByRole('button', { name: 'Pricing' })).toBeNull();
+    expect(window.localStorage.getItem(adminOpenKey('u1'))).toBe('0');
+  });
+
+  it('a choice saved before Admin opened by default is not carried over', () => {
+    window.localStorage.setItem('qorloop.nav.adminOpen.u1', '0');
+    mount('/');
+    expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
   });
 
   it('keeps the choice for the same user after a reload, and not for another user', () => {
@@ -131,27 +142,27 @@ describe('Admin group: collapsed by default, remembered per user', () => {
     fireEvent.click(adminToggle());
     cleanup();
     mount('/');
-    expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
+    expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
     cleanup();
     userId = 'u2';
     mount('/');
-    expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
+    expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('closing it is remembered too', () => {
-    window.localStorage.setItem(adminOpenKey('u1'), '1');
+  it('opening it again is remembered too', () => {
+    window.localStorage.setItem(adminOpenKey('u1'), '0');
     mount('/');
     fireEvent.click(adminToggle());
-    expect(window.localStorage.getItem(adminOpenKey('u1'))).toBe('0');
+    expect(window.localStorage.getItem(adminOpenKey('u1'))).toBe('1');
   });
 
   it('works when the browser blocks storage', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
     mount('/');
-    expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(adminToggle());
     expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(adminToggle());
+    expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
   });
 });
 
@@ -164,16 +175,17 @@ describe('the active item', () => {
   });
 
   it('stays marked on the group header when the user collapses the group', () => {
-    mount('/catalogue/new');
-    expect(sidebar().getByRole('button', { name: 'Catalogue' }).getAttribute('aria-current')).toBe('page');
+    mount('/reports/price');
+    expect(sidebar().getByRole('button', { name: 'Reports' }).getAttribute('aria-current')).toBe('page');
     fireEvent.click(adminToggle());
     expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
     expect(adminToggle().getAttribute('data-has-active')).toBe('true');
   });
 
   it('a Daily work item is highlighted and Admin stays as the user left it', () => {
-    mount('/files');
-    expect(sidebar().getByRole('button', { name: 'Generated files' }).getAttribute('aria-current')).toBe('page');
+    window.localStorage.setItem(adminOpenKey('u1'), '0');
+    mount('/catalogue/new');
+    expect(sidebar().getByRole('button', { name: 'Catalogue' }).getAttribute('aria-current')).toBe('page');
     expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
     expect(adminToggle().getAttribute('data-has-active')).toBeNull();
   });

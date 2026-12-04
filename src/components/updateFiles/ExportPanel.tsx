@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { UploadFromDashboard } from '../common/UploadFromDashboard';
+import { UploadFileButton } from '../common/UploadFileButton';
 import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, XCircle } from 'lucide-react';
 import { ApiError } from '../../api/client';
@@ -297,7 +297,10 @@ const NextStep: React.FC<{ marketplaces: ReconMarketplaceSummary[] }> = ({ marke
   return (
     <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 space-y-2">
       <p data-testid="next-step" className="text-xs font-semibold text-blue-900">Next: {NEXT_STEP_TEXT}</p>
-      {marketplaces.length > 0 && <UploadFromDashboard />}
+      {marketplaces.length === 1 && (
+        <UploadFileButton source={marketplaces[0]!.marketplaceId} label={`Upload the fresh ${marketplaceName(marketplaces[0]!.marketplaceId)} file`} />
+      )}
+      {marketplaces.length > 1 && <UploadFileButton source="marketplace" label="Upload a fresh marketplace file" />}
     </div>
   );
 };

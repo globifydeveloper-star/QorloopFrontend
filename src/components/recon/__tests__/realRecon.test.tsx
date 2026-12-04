@@ -419,9 +419,16 @@ describe('stock report (RPT-001)', () => {
     expect(await screen.findByText('Upload a Keeta file to compare')).toBeTruthy();
     expect(screen.getByText('No data')).toBeTruthy();
     expect(calls(isRows)).toHaveLength(0);
-    // No upload button here: it points to the Dashboard's.
-    expect(screen.queryByRole('button', { name: /Upload/ })).toBeNull();
-    expect(screen.getByTestId('upload-from-dashboard').querySelector('a')!.getAttribute('href')).toBe('/');
+    // Upload from here: the one upload dialog, opened on this marketplace.
+    fireEvent.click(screen.getByRole('button', { name: 'Upload Keeta file' }));
+    expect(app.openUploadModal).toHaveBeenCalledWith('keeta');
+  });
+
+  it('hides the upload button from a role that cannot upload', async () => {
+    perms.delete('uploads.upload');
+    renderAt('/reports/stock?marketplace=keeta', <StockMismatchesView />);
+    expect(await screen.findByText('Upload a Keeta file to compare')).toBeTruthy();
+    expect(screen.queryByTestId('upload-file-button')).toBeNull();
   });
 
   it('shows empty, rows error with retry, and summary error states', async () => {

@@ -849,9 +849,9 @@ describe('history (real mode)', () => {
     expect((await screen.findByRole('link', { name: 'Map columns' })).getAttribute('href')).toBe('/uploads/mapping?upload=up_1');
     expect(screen.getByRole('link', { name: 'Review' }).getAttribute('href')).toBe('/uploads/review?upload=up_2');
     expect(screen.getByText('Storage timed out.')).toBeTruthy();
-    // Files are uploaded from the Dashboard only.
-    expect(screen.queryByRole('button', { name: /Upload file/ })).toBeNull();
-    expect(screen.getByTestId('upload-from-dashboard')).toBeTruthy();
+    // Upload from here: the same dialog as the Dashboard's "Upload file".
+    fireEvent.click(screen.getByRole('button', { name: 'Upload file' }));
+    expect(app.openUploadModal).toHaveBeenCalledTimes(1);
   });
 
   it('shows an applied upload as Applied, with Details and no Discard', async () => {

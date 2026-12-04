@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { UploadFromDashboard } from '../common/UploadFromDashboard';
+import { UploadFileButton } from '../common/UploadFileButton';
 import { Link, useSearchParams } from 'react-router-dom';
 import { QuickEditButton, QuickEditDrawer, rowClickOpens } from './QuickEditDrawer';
 import { Slash } from 'lucide-react';
@@ -111,7 +111,7 @@ const Report: React.FC<{ kind: ReportKind }> = ({ kind }) => {
                 <Slash className="w-6 h-6 text-gray-300" aria-hidden />
                 <div className="text-sm font-semibold text-gray-800">No data</div>
                 <div className="text-xs text-gray-500">Upload a {marketplaceName(selected.marketplaceId)} file to compare</div>
-                <UploadFromDashboard />
+                <UploadFileButton source={selected.marketplaceId} label={`Upload ${marketplaceName(selected.marketplaceId)} file`} variant="primary" className="mt-1" />
               </div>
             ) : (
               <ReportBody

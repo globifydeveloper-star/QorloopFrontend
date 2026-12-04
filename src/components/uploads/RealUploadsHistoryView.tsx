@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { UploadFromDashboard } from '../common/UploadFromDashboard';
+import { UploadFileButton } from '../common/UploadFileButton';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidateOnboarding } from '../onboarding/shared';
@@ -30,7 +30,7 @@ export const RealUploadsHistoryView: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Uploads</h1>
           <p className="text-sm text-gray-500 mt-1">History of ERP and marketplace file imports</p>
         </div>
-        <UploadFromDashboard />
+        <UploadFileButton variant="primary" />
       </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">

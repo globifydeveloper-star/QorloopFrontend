@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { UploadFromDashboard } from '../common/UploadFromDashboard';
+import { UploadFileButton } from '../common/UploadFileButton';
 import { Check, Lock } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import type { ReconMarketplaceSummary } from '../../api/recon';
@@ -40,7 +40,7 @@ const UpdateFiles: React.FC = () => {
         <EmptyState
           title="No marketplace file yet"
           hint="Upload a file from each marketplace first. You then update its values here and export the corrected file."
-          action={<UploadFromDashboard />}
+          action={<UploadFileButton source="marketplace" label="Upload a marketplace file" variant="primary" />}
         />
       </section>
     );

@@ -218,8 +218,9 @@ describe('Update marketplace files', () => {
       srv.marketplaces = [mp('talabat', { hasData: false, lastUploadAt: null })];
       renderAt('/update-files');
       expect(await screen.findByText('No marketplace file yet')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: /Upload/ })).toBeNull();
-      expect(screen.getByTestId('upload-from-dashboard').querySelector('a')!.getAttribute('href')).toBe('/');
+      // Upload from here: the dialog opens on the marketplace choice (no ERP).
+      fireEvent.click(screen.getByRole('button', { name: 'Upload a marketplace file' }));
+      expect(app.openUploadModal).toHaveBeenCalledWith('marketplace');
     });
   });
 
@@ -236,13 +237,13 @@ describe('Update marketplace files', () => {
       expect(where().get('step')).toBe('adjust');
     });
 
-    it('an out-of-date file says "Upload a fresh file first" and points to the Dashboard to upload it', async () => {
+    it('an out-of-date file says "Upload a fresh file first", with a button that uploads it from here', async () => {
       renderAt('/update-files?marketplace=snoonu');
       const banner = await screen.findByRole('alert');
       expect(banner.textContent).toContain('Upload a fresh Snoonu file first');
       expect(banner.textContent).toContain('5 days old');
-      expect(within(banner).queryByRole('button', { name: /Upload/ })).toBeNull();
-      expect(within(banner).getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe('/');
+      fireEvent.click(within(banner).getByRole('button', { name: 'Upload a fresh Snoonu file' }));
+      expect(app.openUploadModal).toHaveBeenCalledWith('snoonu');
       // Counts the server does not send show as —.
       expect(screen.getByTestId('count-waiting').textContent).toBe('—');
     });
@@ -590,6 +591,8 @@ describe('Update marketplace files', () => {
       await waitFor(() => expect(screen.getByTestId('export-summary-talabat').textContent).toBe('3 products will change: 2 availability, 1 price'));
       expect(screen.getByTestId('export-blocked-talabat').textContent).toBe('1');
       expect(screen.getByTestId('next-step').textContent).toBe("Next: Upload each file in the marketplace's portal, then upload the fresh export here to confirm.");
+      fireEvent.click(screen.getByRole('button', { name: 'Upload the fresh Talabat file' }));
+      expect(app.openUploadModal).toHaveBeenCalledWith('talabat');
       const preview = bodyOf(calls((u, m) => m === 'POST' && u.endsWith('/generated-files/preview'))[0]);
       expect(preview).toEqual({ marketplaceId: 'talabat', kind: 'stock_price', scope: 'mismatches', reference: 'marketplace' });
 

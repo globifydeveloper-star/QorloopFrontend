@@ -1,5 +1,5 @@
 import React from 'react';
-import { UploadFromDashboard } from '../common/UploadFromDashboard';
+import { UploadFileButton } from '../common/UploadFileButton';
 import { AlertTriangle, ArrowRight, Clock } from 'lucide-react';
 import { readExportCounts } from '../../api/marketplaceValues';
 import { HOW_IT_WORKS } from '../../content/howItWorks';
@@ -85,7 +85,7 @@ export const FileAge: React.FC<{ summary: StepProps['summary'] }> = ({ summary: 
           different values, so a file exported now could undo changes made there.
         </div>
       </div>
-      <UploadFromDashboard className="self-start sm:self-center" />
+      <UploadFileButton source={s.marketplaceId} label={`Upload a fresh ${name} file`} variant="primary" className="self-start sm:self-center" />
     </div>
   );
 };

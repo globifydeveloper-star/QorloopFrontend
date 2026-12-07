@@ -16,6 +16,16 @@ vi.mock('../../../context/AppContext', () => ({ useApp: () => app }));
 import { CatalogueView } from '../../views/CatalogueView';
 import { ProductDetailView } from '../../views/ProductDetailView';
 
+/** The catalogue's bulk actions sit in the "Bulk actions" dropdown: open it, then find one. */
+const bulkAction = (name: string) => {
+  if (!screen.queryByTestId('bulk-actions-menu')) fireEvent.click(screen.getByRole('button', { name: 'Bulk actions' }));
+  return screen.getByRole('button', { name }) as HTMLButtonElement;
+};
+const findBulkAction = async (name: string) => {
+  await screen.findByRole('button', { name: 'Bulk actions' });
+  return bulkAction(name);
+};
+
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const ok = (data: unknown) => json(200, { data });
 const fail = (status: number, message: string, details?: unknown[]) =>
@@ -292,7 +302,8 @@ describe('inline price edit in the catalogue', () => {
     const { h } = inlineServer();
     handler = (u, i) => (isList(u, method(i)) ? list([item('p1'), item('2')]) : h(u, i));
     renderAt('/catalogue', <CatalogueView />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Change the price of Product p1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Options for Product p1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change the price of Product p1' }));
     const row = within(screen.getByRole('row', { name: 'Price editor for Product p1' }));
     const form = within(await row.findByRole('form', { name: 'Change the price' }));
     expect(row.getAllByTestId('chain-step')).toHaveLength(6);
@@ -324,10 +335,14 @@ describe('permissions', () => {
     handler = (u, i) => (isList(u, method(i)) ? list([item('p1')]) : h(u, i));
     renderAt('/catalogue', <CatalogueView />);
     await screen.findByText('Product p1');
-    expect(screen.getByRole('columnheader', { name: 'Expected price (QAR) The price your pricing rules give this product' })).toBeTruthy();
+    // pricing.view alone can still choose to see the expected price.
+    expect(screen.getByRole('checkbox', { name: 'Show expected price' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Change the price of/ })).toBeNull();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    // products.edit still ticks rows for Bulk category; the dropdown offers no price action.
     expect(screen.queryByRole('toolbar', { name: 'Bulk price change' })).toBeNull();
+    bulkAction('Bulk category…');
+    expect(screen.queryByRole('button', { name: 'Bulk price change…' })).toBeNull();
+    expect(bulkAction('Bulk offer…').disabled).toBe(true);
     cleanup();
 
     renderAt('/catalogue/p1', <ProductDetailView />);
@@ -335,15 +350,20 @@ describe('permissions', () => {
     expect(screen.queryByRole('form', { name: 'Change the price' })).toBeNull();
   });
 
-  it('pricing.edit alone: inline edit and Bulk offer but no bulk price change; pricing.bulk alone: bulk but no inline edit', async () => {
+  it('pricing.edit alone: inline edit, Bulk offer and the barcode price change but no percentage change; pricing.bulk alone: the percentage change but no inline edit', async () => {
     perms.delete('pricing.bulk');
     handler = (u, i) => (isList(u, method(i)) ? list([item('p1')]) : undefined);
     renderAt('/catalogue', <CatalogueView />);
-    expect(await screen.findByRole('button', { name: 'Change the price of Product p1' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Options for Product p1' }));
+    expect(screen.getByRole('button', { name: 'Change the price of Product p1' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Product p1' }));
     expect(screen.queryByRole('toolbar', { name: 'Bulk price change' })).toBeNull();
-    // Rows can be ticked for the Bulk offer table (pricing.edit), not for a bulk price change.
+    // pricing.edit sets prices one product at a time, so the barcode Bulk price change and Bulk offer use it; the
+    // percentage change (one rule over a selection) needs pricing.bulk.
     expect(screen.getByRole('toolbar', { name: 'Bulk offer' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Bulk price change…' })).toBeNull();
+    expect(bulkAction('Bulk offer…').disabled).toBe(false);
+    expect(bulkAction('Bulk price change…')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change prices by percentage…' })).toBeNull();
     cleanup();
 
     perms.add('pricing.bulk');
@@ -351,6 +371,7 @@ describe('permissions', () => {
     renderAt('/catalogue', <CatalogueView />);
     expect(await screen.findByRole('toolbar', { name: 'Bulk price change' })).toBeTruthy();
     expect(await screen.findByLabelText('Tick Product p1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Product p1' }));
     expect(screen.queryByRole('button', { name: 'Change the price of Product p1' })).toBeNull();
   });
 });
@@ -383,9 +404,9 @@ const bulkBackend = (extra: Handler): Handler => async (u, i) => {
   return undefined;
 };
 const openBulk = async () => {
-  const button = await screen.findByRole('button', { name: 'Bulk price change…' }) as HTMLButtonElement;
-  await waitFor(() => expect(button.disabled).toBe(false)); // enabled once the list has loaded
-  fireEvent.click(button);
+  await screen.findByRole('button', { name: 'Bulk actions' });
+  await waitFor(() => expect(bulkAction('Change prices by percentage…').disabled).toBe(false)); // enabled once the list has loaded
+  fireEvent.click(bulkAction('Change prices by percentage…'));
   return within(screen.getByRole('dialog', { name: 'Bulk price change' }));
 };
 
@@ -727,8 +748,11 @@ describe('VITE_REAL_PRICING off', () => {
     await screen.findByText('Product p1');
     expect(screen.queryByRole('columnheader', { name: 'Expected price (QAR) The price your pricing rules give this product' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Change the price of/ })).toBeNull();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    // products.edit still ticks rows for Bulk category; the dropdown offers no price action.
     expect(screen.queryByRole('toolbar', { name: 'Bulk price change' })).toBeNull();
+    bulkAction('Bulk category…');
+    expect(screen.queryByRole('button', { name: 'Bulk price change…' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bulk offer…' })).toBeNull();
     cleanup();
 
     renderAt('/catalogue/p1', <ProductDetailView />);

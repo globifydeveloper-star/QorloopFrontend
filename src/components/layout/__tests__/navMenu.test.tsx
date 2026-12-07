@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import App from '../../../App';
-import { adminOpenKey, visibleNav } from '../navMenu';
+import { visibleNav } from '../navMenu';
 
 /** The backend's role permissions (D:\Qorloop-backend packages/core/src/roles.ts), copied so the menu is checked against them. */
 const PERMS = {
@@ -120,25 +120,22 @@ describe('menu groups follow permissions', () => {
   });
 });
 
-describe('Admin group: open by default, remembered per user', () => {
-  it('starts open and closes on click', () => {
+describe('Admin group: closed by default, the chevron toggles it', () => {
+  it('starts closed and opens and closes on click', () => {
     mount('/');
+    expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar().queryByRole('button', { name: 'Pricing' })).toBeNull();
+    fireEvent.click(adminToggle());
     expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
     expect(sidebar().getByRole('button', { name: 'Pricing' })).toBeTruthy();
     fireEvent.click(adminToggle());
     expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
-    expect(sidebar().queryByRole('button', { name: 'Pricing' })).toBeNull();
-    expect(window.localStorage.getItem(adminOpenKey('u1'))).toBe('0');
   });
 
-  it('a choice saved before Admin opened by default is not carried over', () => {
-    window.localStorage.setItem('qorloop.nav.adminOpen.u1', '0');
+  it('is closed again after a reload, whatever was chosen before, and for another user', () => {
+    window.localStorage.setItem('qorloop.nav.adminOpen.v2.u1', '1'); // a choice saved by an earlier version is ignored
     mount('/');
-    expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('keeps the choice for the same user after a reload, and not for another user', () => {
-    mount('/');
+    expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(adminToggle());
     cleanup();
     mount('/');
@@ -146,29 +143,12 @@ describe('Admin group: open by default, remembered per user', () => {
     cleanup();
     userId = 'u2';
     mount('/');
-    expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('opening it again is remembered too', () => {
-    window.localStorage.setItem(adminOpenKey('u1'), '0');
-    mount('/');
-    fireEvent.click(adminToggle());
-    expect(window.localStorage.getItem(adminOpenKey('u1'))).toBe('1');
-  });
-
-  it('works when the browser blocks storage', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
-    mount('/');
-    expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(adminToggle());
     expect(adminToggle().getAttribute('aria-expanded')).toBe('false');
   });
 });
 
 describe('the active item', () => {
   it('is highlighted, and its collapsed group opens by itself', () => {
-    window.localStorage.setItem(adminOpenKey('u1'), '0');
     mount('/pricing');
     expect(adminToggle().getAttribute('aria-expanded')).toBe('true');
     expect(sidebar().getByRole('button', { name: 'Pricing' }).getAttribute('aria-current')).toBe('page');
@@ -182,8 +162,7 @@ describe('the active item', () => {
     expect(adminToggle().getAttribute('data-has-active')).toBe('true');
   });
 
-  it('a Daily work item is highlighted and Admin stays as the user left it', () => {
-    window.localStorage.setItem(adminOpenKey('u1'), '0');
+  it('a Daily work item is highlighted and Admin stays closed', () => {
     mount('/catalogue/new');
     expect(sidebar().getByRole('button', { name: 'Catalogue' }).getAttribute('aria-current')).toBe('page');
     expect(adminToggle().getAttribute('aria-expanded')).toBe('false');

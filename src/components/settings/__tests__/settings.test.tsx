@@ -15,7 +15,7 @@ vi.mock('../../../context/AppContext', () => ({ useApp: () => ({ showToast: vi.f
 vi.mock('../../../demo', () => ({ useDemo: () => { throw new Error('Real Settings must not use demo state'); } }));
 const BASE: StoreSettings = {
   profile: { name: 'Doha Store' }, timeZone: 'Asia/Qatar', currency: 'QAR', revision: 'a'.repeat(64),
-  thresholds: { priceTolerance: 0.1, stockThreshold: 2, staleHours: 12 }, security: { analystCanExport: true, mfaRequiredForAll: false },
+  thresholds: { priceTolerance: 0.1, stockThreshold: 2, staleHours: 12 }, security: { analystCanExport: true },
   pricing: { defaultRule: { mode: 'same' }, rounding: 'exact', perMarketplaceEnabled: false, compareReferenceDefault: 'marketplace', marketplaceRules: [], order: ['offer', 'product', 'subcategory', 'category', 'marketplace', 'default'], updatedAt: null },
 };
 const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
@@ -58,19 +58,19 @@ describe('settings state and validation', () => {
     ['stockThreshold', '1.5', 'stockThreshold'], ['stockThreshold', '2147483648', 'stockThreshold'], ['stockThreshold', '-1', 'stockThreshold'],
     ['staleDays', '0', 'staleDays'], ['staleDays', '366', 'staleDays'], ['staleDays', '0.01', 'staleDays'], ['staleDays', '', 'staleDays'],
   ])('rejects invalid %s = %s', (key, value, error) => {
-    expect(settingsChanges(BASE, { ...settingsDraft(BASE), [key]: value }, true, true).errors[error]).toBeTruthy();
+    expect(settingsChanges(BASE, { ...settingsDraft(BASE), [key]: value }, true).errors[error]).toBeTruthy();
   });
   it('supports whole-hour boundaries and avoids rounding the stored default', () => {
     for (const hours of [1, 12, 25, 8760]) {
       const s = { ...BASE, thresholds: { ...BASE.thresholds, staleHours: hours } };
-      const p = settingsChanges(s, settingsDraft(s), true, true);
+      const p = settingsChanges(s, settingsDraft(s), true);
       expect(p.errors).toEqual({}); expect(p.dirty).toBe(false);
     }
   });
   it('omits forbidden and unchanged fields, and has no writable currency/time-zone payload', () => {
-    const draft = { ...settingsDraft(BASE), name: ' Updated ', staleDays: '1.5', mfaRequiredForAll: true };
-    expect(settingsChanges(BASE, draft, false, false).dirty).toBe(false);
-    expect(settingsChanges(BASE, draft, true, false).body).toEqual({ expectedRevision: BASE.revision, profile: { name: 'Updated' }, thresholds: { staleHours: 36 } });
+    const draft = { ...settingsDraft(BASE), name: ' Updated ', staleDays: '1.5' };
+    expect(settingsChanges(BASE, draft, false).dirty).toBe(false);
+    expect(settingsChanges(BASE, draft, true).body).toEqual({ expectedRevision: BASE.revision, profile: { name: 'Updated' }, thresholds: { staleHours: 36 } });
   });
 });
 
@@ -133,18 +133,18 @@ describe('real Settings screen', () => {
     expect(form.queryByRole('button', { name: 'Save settings' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Save pricing' })).toBeNull();
     fireEvent.submit(screen.getByRole('form', { name: 'Store settings' })); expect(savedBodies()).toEqual([]);
   });
-  it('allows Admin export edits but omits the Owner-only MFA field', async () => {
+  it('allows Admin export edits and has no two-step verification policy', async () => {
     perms.delete('settings.security'); mount(); await screen.findByLabelText('Store name');
-    expect((screen.getByLabelText('Require two-step verification for everyone') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByLabelText('Require two-step verification for everyone')).toBeNull();
     fireEvent.click(screen.getByLabelText('Allow Analysts to export reports')); fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     await waitFor(() => expect(savedBodies()).toHaveLength(1)); expect(savedBodies()[0].security).toEqual({ analystCanExport: false });
   });
-  it('allows the Owner to save MFA policy and reuses pricing controls with the general revision', async () => {
+  it('allows the Owner to save the export policy and reuses pricing controls with the general revision', async () => {
     mount(); await screen.findByLabelText('Store name');
-    fireEvent.click(screen.getByLabelText('Require two-step verification for everyone')); fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
-    await waitFor(() => expect(savedBodies()).toHaveLength(1)); expect(savedBodies()[0].security).toEqual({ mfaRequiredForAll: true });
+    fireEvent.click(screen.getByLabelText('Allow Analysts to export reports')); fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(savedBodies()).toHaveLength(1)); expect(savedBodies()[0].security).toEqual({ analystCanExport: false });
     await screen.findByText('Settings saved.');
-    await waitFor(() => expect((screen.getByLabelText('Require two-step verification for everyone') as HTMLInputElement).checked).toBe(true));
+    await waitFor(() => expect((screen.getByLabelText('Allow Analysts to export reports') as HTMLInputElement).checked).toBe(false));
     fireEvent.change(screen.getByLabelText('Default rule'), { target: { value: 'percent' } });
     fireEvent.change(screen.getByLabelText('Percent (%)'), { target: { value: '1001' } }); fireEvent.click(screen.getByRole('button', { name: 'Save pricing' }));
     expect(await screen.findByText('Enter a percent from -90 to 1000')).toBeTruthy(); expect(savedBodies()).toHaveLength(1);

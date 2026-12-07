@@ -338,30 +338,15 @@ describe('product stock section', () => {
   });
 });
 
-// ───────── Dashboard badge ─────────
+// ───────── Dashboard ─────────
 
-describe('dashboard stock conflicts badge', () => {
+describe('dashboard', () => {
   beforeEach(() => { vi.stubEnv('VITE_REAL_RECON', 'true'); perms.add('recon.view'); });
-  const summary = (stockConflicts: number) => ({ reference: 'marketplace', computedAt: '2026-11-06T05:00:00.000Z', stockConflicts, marketplaces: [] });
 
-  it('shows "N stock conflicts" from the recon summary, linking to the page', async () => {
-    handler = u => (u.startsWith('/api/recon/summary') ? ok(summary(3)) : undefined);
+  it('shows no stock conflicts banner', async () => {
+    handler = u => (u.startsWith('/api/recon/summary') ? ok({ reference: 'marketplace', computedAt: '2026-11-06T05:00:00.000Z', stockConflicts: 3, marketplaces: [] }) : undefined);
     renderUi(<DashboardView />);
-    expect((await screen.findByTestId('stock-conflicts-badge')).textContent).toBe('3 stock conflicts');
-    expect(screen.getByRole('link', { name: '3 stock conflicts, review them' }).getAttribute('href')).toBe('/catalogue/stock-conflicts');
-  });
-
-  it('hidden at 0; without the real catalogue it is shown without a link', async () => {
-    handler = u => (u.startsWith('/api/recon/summary') ? ok(summary(0)) : undefined);
-    const { unmount } = renderUi(<DashboardView />);
     await screen.findByText('No comparison yet');
-    expect(screen.queryByTestId('stock-conflicts-badge')).toBeNull();
-    unmount();
-
-    vi.stubEnv('VITE_REAL_CATALOGUE', '');
-    handler = u => (u.startsWith('/api/recon/summary') ? ok(summary(1)) : undefined);
-    renderUi(<DashboardView />);
-    expect((await screen.findByTestId('stock-conflicts-badge')).textContent).toBe('1 stock conflict');
-    expect(screen.queryByRole('link', { name: /stock conflict/ })).toBeNull();
+    expect(screen.queryByText(/stock conflict/)).toBeNull();
   });
 });

@@ -20,6 +20,16 @@ vi.mock('../../../demo', async orig => {
 });
 
 import { CatalogueView } from '../../views/CatalogueView';
+
+/** The catalogue's bulk actions sit in the "Bulk actions" dropdown: open it, then find one. */
+const bulkAction = (name: string) => {
+  if (!screen.queryByTestId('bulk-actions-menu')) fireEvent.click(screen.getByRole('button', { name: 'Bulk actions' }));
+  return screen.getByRole('button', { name }) as HTMLButtonElement;
+};
+const findBulkAction = async (name: string) => {
+  await screen.findByRole('button', { name: 'Bulk actions' });
+  return bulkAction(name);
+};
 import { ProductDetailView } from '../../views/ProductDetailView';
 import { NewProductsView } from '../../views/NewProductsView';
 import { CategoriesView } from '../../views/CategoriesView';
@@ -308,6 +318,95 @@ describe('catalogue: category and subcategory in the table (PATCH /api/products/
   });
 });
 
+describe('catalogue: Bulk category (one PATCH /api/products/:id per ticked row)', () => {
+  const listWith = (...items: ProductItem[]): Handler => (u, i) =>
+    (isList(u, i.method ?? 'GET') ? ok({ items, nextCursor: null, counts: counts() }) : undefined);
+
+  it('is in the Bulk actions dropdown, disabled until rows are ticked', async () => {
+    handler = listWith(prod('1'));
+    renderAt('/catalogue', <CatalogueView />);
+    await screen.findByText('Product 1');
+    expect(screen.getByRole('toolbar', { name: 'Bulk category' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Bulk actions' }).getAttribute('aria-expanded')).toBe('false');
+    expect(bulkAction('Bulk category…').disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Bulk actions' }).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Tick Product 1' }));
+    expect(bulkAction('Bulk category…').disabled).toBe(false);
+  });
+
+  it('moves the ticked rows into the chosen category, skips one already there, and lists one that changed meanwhile', async () => {
+    const list = listWith(prod('1'), prod('2'), prod('3', { categoryId: 'cat_dairy', subcategoryId: 'sub_milk' }));
+    handler = (u, i) => {
+      if ((i.method ?? 'GET') === 'PATCH' && u === '/api/products/1') {
+        return ok(detail({ id: '1', nameEn: 'Product 1', categoryId: 'cat_dairy', subcategoryId: 'sub_milk', updatedAt: LATER }));
+      }
+      if ((i.method ?? 'GET') === 'PATCH' && u === '/api/products/2') return fail(409, 'Conflict');
+      return list(u, i);
+    };
+    renderAt('/catalogue', <CatalogueView />);
+    await screen.findByRole('option', { name: 'Dairy' });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Tick every row shown' }));
+    fireEvent.click(bulkAction('Bulk category…'));
+    expect(screen.queryByTestId('bulk-actions-menu')).toBeNull();
+    const d = within(screen.getByRole('dialog', { name: 'Bulk category' }));
+    expect((d.getByRole('button', { name: 'Move products' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(d.getByRole('combobox', { name: 'Category' }), { target: { value: 'cat_dairy' } });
+    fireEvent.change(d.getByRole('combobox', { name: /Subcategory/ }), { target: { value: 'sub_milk' } });
+    expect(d.getByTestId('bulk-category-summary').textContent).toBe('2 products will move to Dairy › Milk. 1 product already there.');
+    fireEvent.click(d.getByRole('button', { name: 'Move 2 products' }));
+
+    expect(await d.findByText('1 product moved to Dairy › Milk')).toBeTruthy();
+    expect(d.getByText('1 product already there.')).toBeTruthy();
+    expect(d.getByText('1 product not moved:')).toBeTruthy();
+    expect(d.getByText(/Changed since the list loaded/)).toBeTruthy();
+    const patches = calls((_, m) => m === 'PATCH');
+    expect(patches.map(([u]) => u).sort()).toEqual(['/api/products/1', '/api/products/2']);
+    expect(bodyOf(patches.find(([u]) => u === '/api/products/1')!)).toEqual({ categoryId: 'cat_dairy', subcategoryId: 'sub_milk', expectedUpdatedAt: UPDATED });
+    expect(app.showToast).toHaveBeenCalledWith('1 product moved to Dairy › Milk', 'success');
+    fireEvent.click(d.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog', { name: 'Bulk category' })).toBeNull();
+    // Saved: the ticks are cleared.
+    expect(screen.getByTestId('ticked-count').textContent).not.toContain('ticked');
+  });
+
+  it('every row has a ⋮ options menu: view details, copy barcode, and move that one product to a category', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    handler = listWith(prod('1'), prod('2'));
+    renderAt('/catalogue', <CatalogueView />);
+    await screen.findByRole('option', { name: 'Dairy' });
+    const row = within(screen.getByText('Product 1').closest('tr')!);
+    fireEvent.click(row.getByRole('button', { name: 'Options for Product 1' }));
+    const menu = within(screen.getByTestId('row-options-menu'));
+    expect(menu.getByRole('link', { name: 'View details' }).getAttribute('href')).toBe('/catalogue/1');
+    // Only what this user may do: no price, stock or block permission here.
+    expect(menu.getAllByRole('button').map(b => b.textContent)).toEqual(['Move to a category', 'Copy barcode']);
+
+    fireEvent.click(menu.getByRole('button', { name: 'Copy the barcode of Product 1' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('62810001'));
+    expect(app.showToast).toHaveBeenCalledWith('Barcode 62810001 copied', 'success');
+    expect(screen.queryByTestId('row-options-menu')).toBeNull();
+
+    // The category dialog for this product alone, though another row is ticked.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Tick Product 2' }));
+    fireEvent.click(row.getByRole('button', { name: 'Options for Product 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move Product 1 to a category' }));
+    const d = within(screen.getByRole('dialog', { name: 'Bulk category' }));
+    expect(d.getByText('Put "Product 1" into a category.')).toBeTruthy();
+    fireEvent.click(d.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByTestId('ticked-count').textContent).toBe('1 product ticked');
+  });
+
+  it('is not offered without products.edit', async () => {
+    perms.delete('products.edit');
+    handler = listWith(prod('1'));
+    renderAt('/catalogue', <CatalogueView />);
+    await screen.findByText('Product 1');
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bulk actions' })).toBeNull();
+  });
+});
+
 describe('catalogue: Active / Inactive switch (PATCH /api/products/:id { status })', () => {
   const isPatch = (id: string) => (u: string, m: string) => m === 'PATCH' && u === `/api/products/${id}`;
   const listWith = (...items: ProductItem[]): Handler => (u, i) =>
@@ -377,7 +476,7 @@ describe('catalogue: Active / Inactive switch (PATCH /api/products/:id { status 
   });
 });
 
-describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?marketplaceId=&compareMarketplaceId=)', () => {
+describe('catalogue: marketplace values from a Dashboard link (GET /api/products?marketplaceId=&compareMarketplaceId=)', () => {
   const FILE = '2026-11-08T10:00:00.000Z';
   const OLDER = '2026-11-01T10:00:00.000Z';
   const COMPUTED = '2026-11-08T10:05:00.000Z';
@@ -392,15 +491,15 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
   const SETTINGS = [
     { marketplaceId: 'talabat', hasData: true }, { marketplaceId: 'snoonu', hasData: true }, { marketplaceId: 'keeta', hasData: false },
   ];
-  const BASE_HEADERS = ['Barcode', 'Name', 'ERP price', 'ERP stock', 'Catalogue stock', 'Status', 'Category'];
+  const BASE_HEADERS = ['Barcode', 'Name', 'ERP price', 'ERP stock', 'Catalogue stock', 'Status', 'Category', 'Options'];
   const lastList = () => params(calls(isList).at(-1)![0] as string);
+  // The page has no marketplace selector any more: only a link (the Dashboard's) names marketplaces.
   const compareGroup = () => screen.queryByRole('group', { name: 'Compare with' });
-  const toggleOf = (name: string) => within(compareGroup()!).getByRole('button', { name }) as HTMLButtonElement;
-  const toggleNames = () => within(compareGroup()!).getAllByRole('button').map(t => t.textContent);
-  const pressed = () => within(compareGroup()!).getAllByRole('button').filter(t => t.getAttribute('aria-pressed') === 'true').map(t => t.textContent);
+  const hide = () => fireEvent.click(screen.getByRole('button', { name: 'Hide marketplace values' }));
   const mismatches = () => screen.getByRole('checkbox', { name: 'Only mismatches' }) as HTMLInputElement;
   const differBox = () => screen.getByRole('checkbox', { name: 'Only where Talabat and Snoonu differ' }) as HTMLInputElement;
-  const headers = () => screen.getAllByRole('columnheader').map(h => h.textContent);
+  // The tick column (products.edit can tick rows for Bulk category) has no name: left out.
+  const headers = () => screen.getAllByRole('columnheader').filter(h => !h.querySelector('input[type="checkbox"]')).map(h => h.textContent);
   const search = () => screen.getByTestId('search').textContent;
 
   /** Settings list the enabled marketplaces (settings.view); `list` answers GET /api/products. */
@@ -444,22 +543,15 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     expect(calls(u => u.startsWith('/api/settings') || u.startsWith('/api/recon'))).toHaveLength(0);
   });
 
-  it('shows no "Compare with" when no enabled marketplace has a file', async () => {
-    serve(() => ok({ items: [prod('1')], nextCursor: null, counts: counts() }), [{ marketplaceId: 'keeta', hasData: false }]);
+  it('is the ERP catalogue only: no "Compare with" and no Catalogue | Talabat | Snoonu tabs, even when marketplaces have files', async () => {
+    serve(threeProducts);
     renderAt('/catalogue', <CatalogueView />);
     await screen.findByText('Product 1');
     await waitFor(() => expect(calls(u => u === '/api/settings/marketplaces')).toHaveLength(1));
     expect(compareGroup()).toBeNull();
-  });
-
-  it('offers one toggle per enabled marketplace with a file; none is pressed and the catalogue is unchanged', async () => {
-    serve(threeProducts);
-    renderAt('/catalogue', <CatalogueView />);
-    await screen.findByText('Product 1');
-    await waitFor(() => expect(compareGroup()).not.toBeNull());
-    expect(toggleNames()).toEqual(['Talabat', 'Snoonu']);
-    expect(pressed()).toEqual([]);
-    expect(screen.getByTestId('compare-hint').textContent).toBe('Choose a marketplace to see its values next to your catalogue.');
+    expect(screen.queryByText('Compare with')).toBeNull();
+    expect(screen.queryByRole('tablist', { name: 'Catalogue view' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hide marketplace values' })).toBeNull();
     expect(headers()).toEqual(BASE_HEADERS);
     expect(calls(isList).every(([u]) => params(String(u)).marketplaceId === undefined)).toBe(true);
     expect(screen.queryByRole('checkbox', { name: 'Only mismatches' })).toBeNull();
@@ -468,22 +560,17 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     expect(screen.getByRole('tab', { name: 'All (3)' })).toBeTruthy();
   });
 
-  it('one marketplace adds its availability, price and Compared badges next to the catalogue values, read-only', async () => {
+  it('a link naming one marketplace adds its availability, price and Compared badges next to the catalogue values, read-only', async () => {
     serve(threeProducts);
-    renderAt('/catalogue', <CatalogueView />);
-    await screen.findByText('Product 1');
-    await waitFor(() => expect(compareGroup()).not.toBeNull());
-    fireEvent.click(toggleOf('Talabat'));
+    renderAt('/catalogue?marketplace=talabat', <CatalogueView />);
     await screen.findByRole('columnheader', { name: 'Availability on Talabat' });
-    expect(pressed()).toEqual(['Talabat']);
-    expect(toggleOf('Talabat').getAttribute('aria-pressed')).toBe('true');
+    expect(compareGroup()).toBeNull();
     expect(lastList()).toMatchObject({ marketplaceId: 'talabat' });
     expect(lastList().marketplaceStatus).toBeUndefined();
     expect(lastList().compareMarketplaceId).toBeUndefined();
     expect(search()).toBe('?marketplace=talabat');
-    expect(screen.getByTestId('compare-hint').textContent).toBe('Read-only. Choose a second marketplace to see both side by side.');
     // The existing columns stay, with their names; the status tab counts too.
-    expect(headers()).toEqual(['Barcode', 'Name', 'ERP price', 'ERP stock', 'Catalogue stock', 'Availability on Talabat', 'Price on Talabat', 'Compared', 'Status', 'Category']);
+    expect(headers()).toEqual(['Barcode', 'Name', 'ERP price', 'ERP stock', 'Catalogue stock', 'Availability on Talabat', 'Price on Talabat', 'Compared', 'Status', 'Category', 'Options']);
     expect(screen.getByRole('tab', { name: 'All (3)' })).toBeTruthy();
 
     const r1 = within(screen.getByText('Product 1').closest('tr')!);
@@ -515,8 +602,8 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     expect(screen.getByTestId('marketplace-note').textContent).toBe(
       `Marketplace values are from the latest Talabat file, uploaded ${qatarDateTime(FILE)} (Qatar time). The comparison is from the last run; right after an upload it can be one run behind.`);
 
-    // Pressing it again: the plain catalogue.
-    fireEvent.click(toggleOf('Talabat'));
+    // "Hide marketplace values": the plain catalogue.
+    hide();
     await waitFor(() => expect(lastList().marketplaceId).toBeUndefined());
     expect(search()).toBe('');
     await waitFor(() => expect(headers()).toEqual(BASE_HEADERS));
@@ -531,13 +618,11 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     expect(screen.queryByTestId('mp-stock-issue')).toBeNull();
   });
 
-  it('"Only mismatches" sends marketplaceStatus=mismatch and is kept in the URL; another choice starts without it', async () => {
+  it('"Only mismatches" sends marketplaceStatus=mismatch and is kept in the URL; hiding the values drops it', async () => {
     serve(p => ok({ items: [withMp('1', mp({ marketplaceId: p.marketplaceId ?? 'talabat', comparison: p.marketplaceStatus ? 'mismatch' : 'in_sync' }))], nextCursor: null, counts: counts() }));
-    renderAt('/catalogue', <CatalogueView />);
+    renderAt('/catalogue?marketplace=snoonu', <CatalogueView />);
     await screen.findByText('Product 1');
-    await waitFor(() => expect(compareGroup()).not.toBeNull());
-    fireEvent.click(toggleOf('Snoonu'));
-    fireEvent.click(mismatches());
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Only mismatches' }));
     await waitFor(() => expect(lastList()).toMatchObject({ marketplaceId: 'snoonu', marketplaceStatus: 'mismatch' }));
     expect(mismatches().checked).toBe(true);
     expect(search()).toBe('?marketplace=snoonu&mismatches=1');
@@ -548,16 +633,7 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
 
     fireEvent.click(mismatches());
     await waitFor(() => expect(search()).toBe('?marketplace=snoonu&mismatches=1'));
-    // Unpress Snoonu, press Talabat: a new choice, without the filter.
-    fireEvent.click(toggleOf('Snoonu'));
-    fireEvent.click(toggleOf('Talabat'));
-    await waitFor(() => expect(lastList()).toMatchObject({ marketplaceId: 'talabat' }));
-    expect(lastList().marketplaceStatus).toBeUndefined();
-    expect(search()).toBe('?marketplace=talabat');
-    expect(mismatches().checked).toBe(false);
-
-    fireEvent.click(mismatches());
-    fireEvent.click(toggleOf('Talabat'));
+    hide();
     await waitFor(() => expect(lastList().marketplaceId).toBeUndefined());
     expect(lastList().marketplaceStatus).toBeUndefined();
     expect(search()).toBe('');
@@ -599,7 +675,6 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     serve(p => ok({ items: [p.marketplaceId ? withMp('1', mp({ marketplaceId: p.marketplaceId, comparison: 'mismatch' })) : prod('1')], nextCursor: null, counts: counts() }));
     renderAt('/catalogue?marketplace=snoonu&mismatches=1', <CatalogueView />);
     await screen.findByRole('columnheader', { name: 'Availability on Snoonu' });
-    expect(pressed()).toEqual(['Snoonu']);
     expect(mismatches().checked).toBe(true);
     expect(lastList()).toMatchObject({ marketplaceId: 'snoonu', marketplaceStatus: 'mismatch' });
     cleanup();
@@ -608,23 +683,17 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     // keeta is enabled but has no file; compare=keeta is not offered either.
     renderAt('/catalogue?marketplace=keeta&compare=keeta', <CatalogueView />);
     await screen.findByText('Product 1');
-    await waitFor(() => expect(compareGroup()).not.toBeNull());
-    expect(pressed()).toEqual([]);
+    await waitFor(() => expect(calls(u => u === '/api/settings/marketplaces')).toHaveLength(1));
     expect(calls(isList).every(([u]) => params(String(u)).marketplaceId === undefined && params(String(u)).compareMarketplaceId === undefined)).toBe(true);
   });
 
   it('two marketplaces side by side: one column each and what differs between them', async () => {
     serve(twoMarketplaces);
-    renderAt('/catalogue?marketplace=talabat', <CatalogueView />);
-    await screen.findByRole('columnheader', { name: 'Availability on Talabat' });
-    fireEvent.click(toggleOf('Snoonu'));
+    renderAt('/catalogue?marketplace=talabat&compare=snoonu', <CatalogueView />);
     await screen.findByRole('columnheader', { name: 'Talabat vs Snoonu' });
-    expect(pressed()).toEqual(['Talabat', 'Snoonu']);
-    expect(search()).toBe('?marketplace=talabat&compare=snoonu');
     expect(lastList()).toMatchObject({ marketplaceId: 'talabat', compareMarketplaceId: 'snoonu' });
     expect(lastList().marketplacesDiffer).toBeUndefined();
-    expect(screen.getByTestId('compare-hint').textContent).toBe('Read-only. Your catalogue does not change.');
-    expect(headers()).toEqual(['Barcode', 'Name', 'ERP price', 'ERP stock', 'Catalogue stock', 'Talabat', 'Snoonu', 'Talabat vs Snoonu', 'Status', 'Category']);
+    expect(headers()).toEqual(['Barcode', 'Name', 'ERP price', 'ERP stock', 'Catalogue stock', 'Talabat', 'Snoonu', 'Talabat vs Snoonu', 'Status', 'Category', 'Options']);
 
     const row = (id: string) => within(screen.getByText(`Product ${id}`).closest('tr')!);
     expect(within(row('1').getByTestId('mp-difference-cell')).getByTestId('mp-difference').textContent).toBe('Price differs');
@@ -659,18 +728,11 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     expect(search()).toBe('?marketplace=talabat&compare=snoonu');
   });
 
-  it('says so when the two marketplaces match, and a third choice waits until one is unpressed', async () => {
+  it('says so when the two marketplaces match', async () => {
     serve(p => ok({ items: p.marketplacesDiffer ? [] : [withMp('1', mp(), mp({ marketplaceId: p.compareMarketplaceId ?? 'snoonu' }))], nextCursor: null, counts: counts() }),
       [{ marketplaceId: 'talabat', hasData: true }, { marketplaceId: 'snoonu', hasData: true }, { marketplaceId: 'rafeeq', hasData: true }]);
     renderAt('/catalogue?marketplace=talabat&compare=snoonu&differ=any', <CatalogueView />);
     expect(await screen.findByText('Talabat and Snoonu match')).toBeTruthy();
-    expect(toggleOf('Rafeeq').disabled).toBe(true);
-    expect(toggleOf('Rafeeq').title).toBe('Compare at most 2 marketplaces at once');
-    fireEvent.click(toggleOf('Snoonu'));
-    await waitFor(() => expect(toggleOf('Rafeeq').disabled).toBe(false));
-    expect(search()).toBe('?marketplace=talabat');
-    fireEvent.click(toggleOf('Rafeeq'));
-    await waitFor(() => expect(search()).toBe('?marketplace=talabat&compare=rafeeq'));
   });
 
   it('a backend that cannot compare two shows the first marketplace alone and says why', async () => {
@@ -694,12 +756,9 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
       if (u.startsWith('/api/recon/summary')) return ok({ reference: 'marketplace', computedAt: COMPUTED, marketplaces: [s('talabat', true), s('rafeeq', false)] });
       return isList(u, i.method ?? 'GET') ? ok({ items: [withMp('1', mp())], nextCursor: null, counts: counts() }) : undefined;
     };
-    renderAt('/catalogue', <CatalogueView />);
+    renderAt('/catalogue?marketplace=talabat', <CatalogueView />);
     await screen.findByText('Product 1');
-    await waitFor(() => expect(compareGroup()).not.toBeNull());
-    expect(toggleNames()).toEqual(['Talabat']);
     expect(calls(u => u.startsWith('/api/settings'))).toHaveLength(0);
-    fireEvent.click(toggleOf('Talabat'));
     expect((await screen.findByTestId('marketplace-note')).textContent).toBe(
       `Marketplace values are from the latest Talabat file, uploaded ${qatarDateTime(FILE)} (Qatar time). Compared ${qatarDateTime(COMPUTED)} (Qatar time); right after an upload the comparison can be one run behind.`);
   });
@@ -746,8 +805,8 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     renderAt('/catalogue?marketplace=talabat&mismatches=1', <CatalogueView />);
     await screen.findByText('All (1)');
     expect(screen.getByRole('checkbox', { name: 'Tick Product 1' })).toBeTruthy();
-    expect(screen.getByTestId('ticked-count').textContent).toContain('A bulk change uses the search and category only, not "Only mismatches".');
-    fireEvent.click(screen.getByRole('button', { name: 'Bulk stock edit…' }));
+    expect(screen.getByTestId('ticked-count').textContent).toBe('');
+    fireEvent.click(bulkAction('Stock by filter…'));
     await screen.findByText(/Every product \(40\)/);
     const countCall = calls(isList).find(([u]) => params(String(u)).limit === '1')!;
     expect(params(countCall[0] as string)).toEqual({ tab: 'all', limit: '1' });
@@ -758,7 +817,7 @@ describe('catalogue: "Compare with" one or two marketplaces (GET /api/products?m
     serve(twoMarketplaces);
     renderAt('/catalogue?marketplace=talabat&compare=snoonu&differ=any', <CatalogueView />);
     await screen.findByRole('columnheader', { name: 'Talabat vs Snoonu' });
-    expect(screen.getByTestId('ticked-count').textContent).toContain('A bulk change uses the search and category only, not "Only where Talabat and Snoonu differ".');
+    expect(screen.getByTestId('ticked-count').textContent).toBe('');
   });
 });
 

@@ -93,21 +93,6 @@ describe("Confirm it's you", () => {
     expect(await screen.findByLabelText('6-digit code')).toBeTruthy();
   });
 
-  it('offers a recovery code to authenticator users', async () => {
-    const recovery = 'b'.repeat(43);
-    needsStepUp(); replies['/api/auth/step-up/start'] = [ok({ method: 'totp', expiresAt: later(600), resendAvailableAt: null, maskedEmail: null })];
-    replies['/api/auth/step-up/verify'] = [ok({ securityValidUntil: later(600), workValidUntil: later(1800) })];
-    mount(); fireEvent.click(screen.getByRole('button', { name: 'Apply prices' }));
-    const dialog = await screen.findByRole('dialog');
-    await waitFor(() => expect(dialog.textContent).toContain('Enter the code from your authenticator app.'));
-    expect(screen.queryByRole('button', { name: /Send a new code/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Use a recovery code' }));
-    fireEvent.change(screen.getByLabelText('Recovery code'), { target: { value: recovery } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-    expect(await screen.findByText('Saved')).toBeTruthy();
-    expect(JSON.parse(calls('/api/auth/step-up/verify')[0][1].body)).toEqual({ recoveryCode: recovery });
-  });
-
   it('shows the wait when no code may be sent (429 OTP_SEND_LIMIT)', async () => {
     needsStepUp(); replies['/api/auth/step-up/start'] = [fail(429, 'OTP_SEND_LIMIT', { retryAfterSeconds: 90 })];
     mount(); fireEvent.click(screen.getByRole('button', { name: 'Apply prices' }));

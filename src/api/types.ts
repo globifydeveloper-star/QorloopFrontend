@@ -20,11 +20,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 /** Permission names are defined by the backend (packages/core/src/roles.ts). The UI only checks membership. */
 export type Permission = string;
 
-/**
- * Session states (ADR 021). `authenticator_setup_required` happens only when the store requires an authenticator app
- * for everyone and this user has none yet.
- */
-export type AuthState = 'authenticated' | 'authenticator_setup_required';
+/** Session states (ADR 021): a session is either fully signed in or absent. */
+export type AuthState = 'authenticated';
 
 /** The step-up windows a fresh code opens inside the session (null when closed). The server decides; these are hints. */
 export interface StepUpWindows {
@@ -39,7 +36,7 @@ export interface SessionStatus extends StepUpWindows {
   state: AuthState;
   expiresAt: string;
   idleExpiresAt: string;
-  nextAction: 'none' | 'setup_authenticator';
+  nextAction: 'none';
 }
 
 export interface SessionResponse {
@@ -50,24 +47,24 @@ export interface SessionResponse {
 
 /**
  * POST /api/auth/login on a browser that is not a trusted device: the challenge lives in an httpOnly cookie the app
- * never reads. `otp_required`: a code was emailed to maskedEmail. `totp_required`: the authenticator app (or a recovery code).
+ * never reads. `otp_required`: a one-time code was emailed to maskedEmail.
  */
 export interface ChallengeResponse {
-  state: 'otp_required' | 'totp_required';
+  state: 'otp_required';
   challengeExpiresAt: string;
   /** null: no more codes can be sent for this sign-in. */
   resendAvailableAt: string | null;
-  maskedEmail: string | null;
+  maskedEmail: string;
 }
 export type LoginResponse = SessionResponse | ChallengeResponse;
-export const isChallenge = (r: LoginResponse): r is ChallengeResponse => r.state === 'otp_required' || r.state === 'totp_required';
+export const isChallenge = (r: LoginResponse): r is ChallengeResponse => r.state === 'otp_required';
 
 /** POST /api/auth/step-up/start. */
 export interface StepUpStart {
-  method: 'email' | 'totp';
+  method: 'email';
   expiresAt?: string;
   resendAvailableAt: string | null;
-  maskedEmail: string | null;
+  maskedEmail: string;
 }
 
 export interface Me extends Partial<StepUpWindows> {
@@ -75,7 +72,6 @@ export interface Me extends Partial<StepUpWindows> {
   role: Role;
   permissions: Permission[];
   tenant: { id: string; name: string; slug: string };
-  mfaEnabled: boolean;
   expiresAt: string;
 }
 
@@ -84,7 +80,7 @@ export interface TeamMember {
   role: Role;
   active: boolean;
   createdAt: string;
-  user: { id: string; email: string; name: string; mfaEnabled: boolean };
+  user: { id: string; email: string; name: string };
 }
 
 export interface PendingInvitation {

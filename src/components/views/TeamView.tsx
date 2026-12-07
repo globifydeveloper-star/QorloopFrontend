@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { realOnboardingEnabled } from '../../lib/features';
 import { invalidateOnboarding } from '../onboarding/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Mail, Send, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react';
+import { Loader2, Mail, Send, Trash2, UserPlus, X } from 'lucide-react';
 import { teamApi } from '../../api/team';
 import { ApiError } from '../../api/client';
 import { ROLES, ROLE_LABELS, type PendingInvitation, type Role, type TeamMember } from '../../api/types';
@@ -90,7 +90,7 @@ export const TeamView: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-[0.6875rem] uppercase tracking-wide text-gray-500">
-                <tr><th className="text-left px-5 py-2.5 font-semibold">Name</th><th className="text-left px-3 py-2.5 font-semibold">Role</th><th className="text-left px-3 py-2.5 font-semibold">Two-step</th><th className="text-left px-3 py-2.5 font-semibold">Joined</th><th className="px-5 py-2.5" /></tr>
+                <tr><th className="text-left px-5 py-2.5 font-semibold">Name</th><th className="text-left px-3 py-2.5 font-semibold">Role</th><th className="text-left px-3 py-2.5 font-semibold">Joined</th><th className="px-5 py-2.5" /></tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {members.data.map(m => (
@@ -109,11 +109,6 @@ export const TeamView: React.FC = () => {
                           {(m.role === 'owner' && !grantable.includes('owner') ? [...grantable, 'owner' as Role] : grantable).map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                         </select>
                       ) : <span className="text-[0.8125rem] text-gray-800">{ROLE_LABELS[m.role]}</span>}
-                    </td>
-                    <td className="px-3 py-3">
-                      {m.user.mfaEnabled
-                        ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><ShieldCheck className="w-3.5 h-3.5" /> On</span>
-                        : <span className="text-xs text-gray-400">Off</span>}
                     </td>
                     <td className="px-3 py-3 text-xs text-gray-500">{when(m.createdAt)}</td>
                     <td className="px-5 py-3 text-right">

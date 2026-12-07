@@ -30,7 +30,7 @@ export const ForgotPasswordPage: React.FC = () => {
   );
 };
 
-/** AUTH-007. Resetting revokes every session; MFA stays enrolled, so the next sign-in still asks for it. */
+/** AUTH-007. Resetting revokes every session and trusted device, so the next sign-in asks for an emailed code. */
 export const ResetPasswordPage: React.FC = () => {
   const navigate = useNavigate();
   const [token] = useState(takeHashToken);

@@ -13,19 +13,17 @@ interface AuthValue {
   logout: () => Promise<void>; retry: () => void;
 }
 const AuthContext = createContext<AuthValue | undefined>(undefined);
-export type SessionResult = { status: 'authenticated'; me: Me } | { status: 'unauthenticated' | 'expired' | 'authenticator_setup_required' };
+export type SessionResult = { status: 'authenticated'; me: Me } | { status: 'unauthenticated' | 'expired' };
 
 export function sessionErrorState(e: unknown): Exclude<SessionResult['status'], 'authenticated'> | undefined {
   if (!(e instanceof ApiError)) return undefined;
   if (e.status === 401 && e.code === 'SESSION_EXPIRED') return 'expired';
   if (e.status === 401 && e.code === 'UNAUTHENTICATED') return 'unauthenticated';
-  // Only when the store requires an authenticator app for everyone and this user has none yet.
-  if (e.status === 403 && e.code === 'AUTHENTICATOR_SETUP_REQUIRED') return 'authenticator_setup_required';
   return undefined;
 }
 
-/** The session states this app knows. Anything else (e.g. an older server's mfa_required) is not a sign-in. */
-const KNOWN_STATES: readonly string[] = ['authenticated', 'authenticator_setup_required'] satisfies AuthState[];
+/** The session states this app knows. Anything else (e.g. an older server's authenticator_setup_required) is not a sign-in. */
+const KNOWN_STATES: readonly string[] = ['authenticated'] satisfies AuthState[];
 export const UNSUPPORTED_SIGN_IN = 'UNSUPPORTED_SIGN_IN';
 /** Fail closed: a sign-in step this app cannot complete never opens the app (it would run with no profile or permissions). */
 export function assertKnownState(state: string): void {
@@ -38,7 +36,6 @@ export async function loadSession(): Promise<SessionResult> {
   try {
     const session = await authApi.session();
     assertKnownState(session.state);
-    if (session.state !== 'authenticated') return { status: session.state };
     return { status: 'authenticated', me: await authApi.me() };
   } catch (e) {
     const status = sessionErrorState(e);

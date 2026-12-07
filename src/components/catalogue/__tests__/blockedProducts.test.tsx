@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { BlockPreview, ProductDetail, ProductItem, TabCounts } from '../../../api/products';
-import type { MarketplaceListing } from '../../../api/marketplaceListings';
 import { qatarDateTime } from '../../../lib/format';
 
 const perms = new Set<string>();
@@ -15,8 +14,18 @@ vi.mock('../../../context/AppContext', () => ({ useApp: () => app }));
 
 import { CatalogueView } from '../../views/CatalogueView';
 import { ProductDetailView } from '../../views/ProductDetailView';
-import { BulkOfferPanel } from '../../pricing/BulkOfferPanel';
+import { BarcodeBulkDialog } from '../../bulk/BarcodeBulkDialog';
 import { invalidateAfterBlock } from '../blocking';
+
+/** The catalogue's bulk actions sit in the "Bulk actions" dropdown: open it, then find one. */
+const bulkAction = (name: string) => {
+  if (!screen.queryByTestId('bulk-actions-menu')) fireEvent.click(screen.getByRole('button', { name: 'Bulk actions' }));
+  return screen.getByRole('button', { name }) as HTMLButtonElement;
+};
+const findBulkAction = async (name: string) => {
+  await screen.findByRole('button', { name: 'Bulk actions' });
+  return bulkAction(name);
+};
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const ok = (data: unknown) => json(200, { data });
@@ -95,19 +104,18 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
-const viewTabs = () => within(screen.getByRole('tablist', { name: 'Catalogue view' }));
 const statusTabs = () => within(screen.getByRole('tablist', { name: 'Product status' }));
 const dialogNamed = (name: string | RegExp) => within(screen.getByRole('dialog', { name }));
 
 describe('catalogue tabs', () => {
-  it('shows Catalogue | Talabat | Snoonu | Blocked (count), and the catalogue list asks without blocked (left out)', async () => {
+  it('is the ERP catalogue only (no Talabat / Snoonu tabs) with Blocked (count) last, and the list asks without blocked', async () => {
     renderAt('/catalogue', <CatalogueView />);
     await screen.findByText('Product 1');
-    expect(viewTabs().getAllByRole('tab').map(t => t.textContent)).toEqual(['Catalogue', 'Talabat', 'Snoonu']);
+    expect(screen.queryByRole('tablist', { name: 'Catalogue view' })).toBeNull();
     // Blocked is the last status tab, after Missing from ERP, with the number of blocked products.
     await waitFor(() => expect(statusTabs().getAllByRole('tab').map(t => t.textContent)).toEqual(
       ['All (2)', 'Active (2)', 'Inactive (0)', 'New (0)', 'Missing from ERP (0)', 'Blocked (2)']));
-    expect(viewTabs().getByRole('tab', { name: 'Catalogue' }).getAttribute('aria-selected')).toBe('true');
+    expect(statusTabs().getByRole('tab', { name: 'All (2)' }).getAttribute('aria-selected')).toBe('true');
     expect(calls(isCatalogueList).length).toBeGreaterThan(0);
     expect(calls(isList).filter(([u]) => !isBlockedCount(String(u), 'GET')).every(([u]) => params(String(u)).blocked === undefined)).toBe(true);
     expect(screen.queryByText('Product 8')).toBeNull();
@@ -146,20 +154,10 @@ describe('catalogue tabs', () => {
     expect(screen.getByText('Product 9')).toBeTruthy();
   });
 
-  it('opens the Talabat tab from the URL and hides listings matched to blocked products', async () => {
-    const listing = (id: string, over: Partial<MarketplaceListing> = {}): MarketplaceListing => ({
-      id, marketplaceProductId: `T-${id}`, name: `Listing ${id}`, barcodes: [`6281000${id}`], price: 10, available: true, updatedAt: UPDATED,
-      product: { id, nameEn: `Product ${id}`, barcode: `6281000${id}` }, sourceFile: null, availabilityAdjustment: null, ...over,
-    });
-    handler = (u, i) => (method(i) === 'GET' && u.startsWith('/api/products/marketplace-listings')
-      ? ok({ items: [listing('1'), listing('8', { isBlocked: true, product: { id: '8', nameEn: 'Product 8', barcode: '62810008', isBlocked: true } })], total: 2, nextCursor: null, latestUpload: null })
-      : undefined);
+  it('an old ?view=talabat link opens the ERP catalogue, not a marketplace listing', async () => {
     renderAt('/catalogue?view=talabat', <CatalogueView />);
-    expect(await screen.findByText('Listing 1')).toBeTruthy();
-    expect(viewTabs().getByRole('tab', { name: 'Talabat' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.queryByText('Listing 8')).toBeNull();
-    expect(screen.getByText(/1 of them belongs to a blocked product and is hidden/)).toBeTruthy();
-    expect(params(String(calls((u, m) => m === 'GET' && u.startsWith('/api/products/marketplace-listings'))[0][0])).marketplaceId).toBe('talabat');
+    expect(await screen.findByText('Product 1')).toBeTruthy();
+    expect(calls((u, m) => m === 'GET' && u.startsWith('/api/products/marketplace-listings'))).toHaveLength(0);
   });
 });
 
@@ -176,6 +174,8 @@ describe('block', () => {
     };
     const { invalidated } = renderAt('/catalogue', <CatalogueView />);
     const row = within((await screen.findByText('Product 1')).closest('tr')!);
+    // Block is in the row's ⋮ options menu.
+    fireEvent.click(row.getByRole('button', { name: 'Options for Product 1' }));
     fireEvent.click(row.getByRole('button', { name: 'Block Product 1' }));
     const d = () => dialogNamed('Block "Product 1"');
     expect(d().getByText('Choose a reason to see what will change.')).toBeTruthy();
@@ -201,7 +201,7 @@ describe('block', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('blocks the ticked rows: the preview counts them, and a 409 previews again before a new confirm', async () => {
+  it('blocks the ticked rows through Block or unblock: the server check counts them, and a 409 checks again before a new confirm', async () => {
     const blockAnswers = [fail(409, 'The products or their offers changed since the preview; preview again before blocking')];
     let previews = 0;
     handler = (u, i) => {
@@ -217,24 +217,28 @@ describe('block', () => {
     };
     renderAt('/catalogue', <CatalogueView />);
     await screen.findByText('Product 1');
-    const bar = within(screen.getByRole('toolbar', { name: 'Block products' }));
-    expect((bar.getByRole('button', { name: 'Block…' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('toolbar', { name: 'Block products' })).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Tick every row shown' }));
     expect(screen.getByTestId('ticked-count').textContent).toBe('2 products ticked');
-    fireEvent.click(bar.getByRole('button', { name: 'Block…' }));
-    const d = () => dialogNamed('Block 2 products');
+    fireEvent.click(bulkAction('Block or unblock…'));
+    const d = () => dialogNamed('Block or unblock products');
+    fireEvent.click(d().getByRole('button', { name: 'use the 2 rows you ticked in the catalogue' }));
+    // A reason is needed before the review.
+    expect((d().getByRole('button', { name: /^Review changes/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(d().getByRole('radio', { name: 'Old product' }));
-    expect(await d().findByText('2 products will be blocked.')).toBeTruthy();
+    fireEvent.click(d().getByRole('button', { name: 'Review changes (2)' }));
+    expect(await d().findByRole('button', { name: 'Apply Changes (2 products)' })).toBeTruthy();
     expect(bodyOf(calls(post('/api/products/block/preview'))[0])).toEqual({ productIds: ['1', '2'], reason: 'old' });
     expect(d().queryByTestId('offers-to-end')).toBeNull();
 
-    fireEvent.click(d().getByRole('button', { name: 'Block 2 products' }));
-    expect(await d().findByText(/changed since the preview\. Check the new preview/)).toBeTruthy();
-    // Previewed again: the new numbers and token, and nothing blocked until confirmed again.
-    expect(await d().findByText('1 product will be blocked.')).toBeTruthy();
-    expect(d().getByText('1 product already blocked.')).toBeTruthy();
-    fireEvent.click(d().getByRole('button', { name: 'Block 1 product' }));
-    await waitFor(() => expect(d().getByRole('heading', { name: 'Blocked 1 product' })).toBeTruthy());
+    fireEvent.click(d().getByRole('button', { name: 'Apply Changes (2 products)' }));
+    expect(await d().findByText(/changed since the check. They were checked again/)).toBeTruthy();
+    // Checked again: the new numbers and token, and nothing blocked until confirmed again.
+    expect(await d().findByRole('button', { name: 'Apply Changes (1 product)' })).toBeTruthy();
+    expect(d().getByText('1 already blocked, 0 not found.')).toBeTruthy();
+    fireEvent.click(d().getByRole('button', { name: 'Apply Changes (1 product)' }));
+    expect((await d().findByTestId('done-title')).textContent).toBe('1 product blocked');
+    expect(d().getByTestId('done-counts').textContent).toBe('1 blocked · 1 already blocked');
     expect(bodyOf(calls(post('/api/products/block'))[1]).previewToken).toBe('2'.repeat(64));
   });
 
@@ -242,8 +246,13 @@ describe('block', () => {
     perms.delete('products.block');
     renderAt('/catalogue', <CatalogueView />);
     await screen.findByText('Product 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Product 1' }));
+    expect(screen.getByRole('button', { name: 'Copy the barcode of Product 1' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Block Product 1' })).toBeNull();
-    expect(screen.queryByRole('toolbar')).toBeNull();
+    // products.edit still ticks rows for Bulk category, but the dropdown offers no Block.
+    expect(screen.getByRole('toolbar', { name: 'Bulk category' })).toBeTruthy();
+    expect(bulkAction('Bulk category…')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Block or unblock…' })).toBeNull();
     fireEvent.click(statusTabs().getByRole('tab', { name: /Blocked/ }));
     await screen.findByText('Product 8');
     expect(screen.queryByRole('button', { name: 'Unblock Product 8' })).toBeNull();
@@ -323,15 +332,18 @@ describe('the product page', () => {
 });
 
 describe('blocked products stay out of the other tables', () => {
-  it('the Bulk offer table never takes a blocked product', () => {
+  it('the Bulk offer table never sends a blocked product: it is shown, says so and cannot be selected', () => {
     const qc = new QueryClient();
     render(
       <QueryClientProvider client={qc}>
-        <BulkOfferPanel products={[prod('1', { normalPrice: 10 }), blockedProd('8')]} onClose={() => undefined} onApplied={() => undefined} />
+        <BarcodeBulkDialog op="offer" ticked={[prod('1', { normalPrice: 10 }), blockedProd('8')]} onClose={() => undefined} />
       </QueryClientProvider>,
     );
-    expect(screen.getByRole('heading', { name: 'Bulk offer: 1 product' })).toBeTruthy();
-    expect(screen.queryByText('Product 8')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'use the 2 rows you ticked in the catalogue' }));
+    const row = within(screen.getByText('Product 8').closest('tr')!);
+    expect(row.getByTestId('row-status').textContent).toBe('Product is blocked. Unblock it first.');
+    expect((row.getByRole('checkbox') as HTMLInputElement).disabled).toBe(true);
+    expect((row.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
   });
 
   it('a block or unblock refreshes the catalogue, pricing (offers), stock and the comparison behind the Dashboard and Review', () => {

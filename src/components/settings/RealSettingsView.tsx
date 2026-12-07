@@ -52,7 +52,7 @@ const Settings: React.FC = () => {
     {!can('settings.edit') && <p role="note">You can view these settings but not change them.</p>}
     {notice && <p role="status" className="p-3 rounded-lg border bg-teal-50 text-sm">{notice}</p>}
     {q.isPending ? <LoadingState label="Loading settings…" rows={5} /> : q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : <>
-      <StoreForm key={q.data.revision} settings={q.data} editable={can('settings.edit')} security={can('settings.security')} update={update} />
+      <StoreForm key={q.data.revision} settings={q.data} editable={can('settings.edit')} update={update} />
       <section aria-label="Marketplace pricing" className="space-y-4"><h2 className="text-lg font-bold">Marketplace pricing</h2>
         <PricingSettingsForm key={q.data.revision} settings={q.data.pricing} editable={can('settings.edit')}
           saveSettings={async pricing => (await update({ expectedRevision: q.data.revision, pricing })).pricing} />
@@ -63,11 +63,11 @@ const Settings: React.FC = () => {
   </div>;
 };
 
-const StoreForm: React.FC<{ settings: StoreSettings; editable: boolean; security: boolean; update: (b: UpdateStoreSettings) => Promise<StoreSettings> }> = ({ settings: s, editable, security, update }) => {
+const StoreForm: React.FC<{ settings: StoreSettings; editable: boolean; update: (b: UpdateStoreSettings) => Promise<StoreSettings> }> = ({ settings: s, editable, update }) => {
   const [draft, setDraft] = useState(() => settingsDraft(s));
   const [submitted, setSubmitted] = useState(false);
   const save = useMutation({ mutationFn: update });
-  const parsed = settingsChanges(s, draft, editable, security);
+  const parsed = settingsChanges(s, draft, editable);
   const server = save.error instanceof ApiError ? save.error.fieldErrors : {};
   const errors = submitted ? parsed.errors : {};
   const fields = [
@@ -94,8 +94,6 @@ const StoreForm: React.FC<{ settings: StoreSettings; editable: boolean; security
     <p className="text-xs text-gray-500">Fractions of a day are allowed in whole hours (0.5 days = 12 hours). Range: 1 hour to 365 days.</p>
     <h2 id="security" className="font-bold scroll-mt-24">Security and export policy</h2>
     <label className="flex gap-2 text-sm"><input type="checkbox" checked={draft.analystCanExport} disabled={!editable || save.isPending} onChange={e => setDraft({ ...draft, analystCanExport: e.target.checked })} />Allow Analysts to export reports</label>
-    <label className="flex gap-2 text-sm"><input type="checkbox" checked={draft.mfaRequiredForAll} disabled={!editable || !security || save.isPending} onChange={e => setDraft({ ...draft, mfaRequiredForAll: e.target.checked })} />Require two-step verification for everyone</label>
-    {!security && <p className="text-xs text-gray-500">Only the Owner can change the two-step verification policy.</p>}
     {editable && <div className="flex justify-end gap-3">
       <button type="button" disabled={!parsed.dirty || save.isPending} onClick={() => { setDraft(settingsDraft(s)); setSubmitted(false); save.reset(); }} className="border rounded-lg px-4 py-2 text-sm">Discard changes</button>
       <button disabled={!parsed.dirty || save.isPending} className="rounded-lg px-4 py-2 bg-[#027864] text-white text-sm disabled:opacity-50">{save.isPending ? 'Saving…' : 'Save settings'}</button>

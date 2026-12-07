@@ -2,15 +2,15 @@ import type { StoreSettings, UpdateStoreSettings } from '../../api/settings';
 
 export interface SettingsDraft {
   name: string; priceTolerance: string; stockThreshold: string; staleDays: string;
-  analystCanExport: boolean; mfaRequiredForAll: boolean;
+  analystCanExport: boolean;
 }
 export const settingsDraft = (s: StoreSettings): SettingsDraft => ({
   name: s.profile.name, priceTolerance: String(s.thresholds.priceTolerance), stockThreshold: String(s.thresholds.stockThreshold),
   staleDays: String(s.thresholds.staleHours / 24), ...s.security,
 });
 
-/** Build only documented changed fields. Never include the Owner-only policy for another role. */
-export function settingsChanges(s: StoreSettings, d: SettingsDraft, editable: boolean, security: boolean) {
+/** Build only documented changed fields. */
+export function settingsChanges(s: StoreSettings, d: SettingsDraft, editable: boolean) {
   const errors: Record<string, string> = {};
   const body: UpdateStoreSettings = { expectedRevision: s.revision };
   if (!editable) return { errors, body, dirty: false };
@@ -33,7 +33,6 @@ export function settingsChanges(s: StoreSettings, d: SettingsDraft, editable: bo
   if (Object.keys(thresholds).length) body.thresholds = thresholds;
   const policies: NonNullable<UpdateStoreSettings['security']> = {};
   if (d.analystCanExport !== s.security.analystCanExport) policies.analystCanExport = d.analystCanExport;
-  if (security && d.mfaRequiredForAll !== s.security.mfaRequiredForAll) policies.mfaRequiredForAll = d.mfaRequiredForAll;
   if (Object.keys(policies).length) body.security = policies;
   return { body, errors, dirty: Object.keys(body).length > 1 };
 }

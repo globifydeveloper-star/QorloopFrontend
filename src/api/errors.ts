@@ -15,7 +15,7 @@ export function friendlyError(error: unknown): ErrorPresentation {
     return { kind: 'network', title: 'We could not reach Qorloop', message: NETWORK_MESSAGE };
   if (!(error instanceof ApiError)) return { kind: 'other', title: 'Something went wrong', message: 'Please try again.' };
   const requestId = error.requestId;
-  if (error.status === 401 || error.status === 403 && error.code === 'AUTHENTICATOR_SETUP_REQUIRED')
+  if (error.status === 401)
     return { kind: 'session', title: 'Please sign in again', message: 'Your sign-in needs attention. Please complete the sign-in steps.', requestId };
   // The user closed "Confirm it's you" (or the code could not be checked): nothing was changed.
   if (error.status === 403 && error.code === 'STEP_UP_REQUIRED')

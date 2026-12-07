@@ -127,6 +127,8 @@ test('2. a new browser asks for the emailed code: wrong codes show the tries lef
 
   await enterEmailedCode(page, ownerEmail);
   await expect(page).toHaveURL(baseURL + '/');
+  // The Admin group starts closed: open it to see Team.
+  await page.getByRole('button', { name: 'Admin' }).click();
   await expect(page.getByRole('link', { name: /team/i }).or(page.getByRole('button', { name: 'Team' }))).toBeVisible();
 });
 

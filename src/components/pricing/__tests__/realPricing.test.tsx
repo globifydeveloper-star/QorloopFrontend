@@ -464,10 +464,37 @@ const detail = (over: Partial<ProductDetail> = {}): ProductDetail => ({
 describe('catalogue marketplace price', () => {
   const list = (items: ProductItem[]) => ok({ items, nextCursor: null, counts: { all: items.length, active: items.length, inactive: 0, new: 0, missing: 0 } });
 
+  it('hides the expected price until "Show expected price" is ticked, and remembers the choice', async () => {
+    window.localStorage.clear();
+    handler = (u, i) => (u.startsWith('/api/products?') ? list([item('1', { marketplacePrice: { price: 13, source: 'offer' } })]) : backend(u, i));
+    renderAt('/catalogue', <CatalogueView />);
+    await screen.findByText('Product 1');
+    const toggle = screen.getByRole('checkbox', { name: 'Show expected price' }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(screen.queryByRole('columnheader', { name: /Expected price/ })).toBeNull();
+    expect(screen.queryByTestId('marketplace-price')).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'ERP price (QAR)' })).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(screen.getByRole('columnheader', { name: /Expected price/ })).toBeTruthy();
+    expect(screen.getByTestId('marketplace-price').textContent).toBe('13.00Offer');
+    cleanup();
+
+    // Remembered in this browser: the next visit shows it straight away; unticking hides it again.
+    renderAt('/catalogue', <CatalogueView />);
+    await screen.findByText('Product 1');
+    expect((screen.getByRole('checkbox', { name: 'Show expected price' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('columnheader', { name: /Expected price/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show expected price' }));
+    expect(screen.queryByRole('columnheader', { name: /Expected price/ })).toBeNull();
+    window.localStorage.clear();
+  });
+
   it('shows the resolved price with its source in words and an icon, QAR in the header', async () => {
+    window.localStorage.setItem('qorloop.catalogue.showExpectedPrice', '1');
     handler = (u, i) => (u.startsWith('/api/products?') ? list([item('1', { marketplacePrice: { price: 13, source: 'offer' } }), item('2', { marketplacePrice: { price: 11, source: 'subcategory' } })]) : backend(u, i));
     renderAt('/catalogue', <CatalogueView />);
     const row = within((await screen.findByText('Product 1')).closest('tr')!);
+    window.localStorage.clear();
     expect(screen.getByRole('columnheader', { name: 'Expected price (QAR) The price your pricing rules give this product' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'ERP price (QAR)' })).toBeTruthy();
     expect(row.getByTestId('marketplace-price').textContent).toBe('13.00Offer');

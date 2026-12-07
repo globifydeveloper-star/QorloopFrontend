@@ -16,15 +16,15 @@ import { marketplaceName, qatarDateTime } from '../recon/shared';
 import { readExportPrice, rowsText, sourceText, valueErrors } from './logic';
 import { ADJUST_KEY, afterValueChange } from './queries';
 
-/** 'copy' = "Fill from another marketplace"; it is started from the Fill panel, not from the toolbar. */
+/** 'copy' = "Fill from another marketplace"; it is started from the list part of the Bulk Actions menu. */
 export type BulkKind = 'use_catalogue' | 'unavailable' | 'available' | 'price' | 'remove' | 'copy';
 export type ToolbarKind = Exclude<BulkKind, 'copy'>;
 export const BULK_LABELS: Record<ToolbarKind, string> = {
   use_catalogue: 'Use catalogue values',
-  unavailable: 'Set Unavailable',
-  available: 'Set Available',
+  unavailable: 'Set unavailable',
+  available: 'Set available',
   price: 'Set price',
-  remove: 'Remove my adjustment',
+  remove: 'Remove adjustments',
 };
 const SETS: readonly BulkKind[] = ['unavailable', 'available', 'price'];
 
@@ -69,9 +69,9 @@ export function buildBulkRequest(f: {
   copyFrom?: ReconMarketplaceId; copyWhat?: CopyWhat;
 }): { request: BulkRequest; error?: undefined } | { request?: undefined; error: { selection?: string; price?: string; source?: string } } {
   if (f.scope === 'ticked') {
-    if (f.tickedIds.length === 0) return { error: { selection: 'Tick at least one product in the list.' } };
+    if (f.tickedIds.length === 0) return { error: { selection: 'Select at least one product in the table.' } };
     if (f.tickedIds.length > VALUES_PRODUCT_IDS_MAX) {
-      return { error: { selection: `You ticked ${count(f.tickedIds.length)} products. A change of ticked rows can include at most ${count(VALUES_PRODUCT_IDS_MAX)}; use "every product in this list" instead (up to ${count(VALUES_BULK_LIMIT)}).` } };
+      return { error: { selection: `You selected ${count(f.tickedIds.length)} products. A change of selected products can include at most ${count(VALUES_PRODUCT_IDS_MAX)}; use "every product in this list" instead (up to ${count(VALUES_BULK_LIMIT)}).` } };
     }
   }
   let action: BulkAction;
@@ -116,15 +116,17 @@ export const BulkValuesDialog: React.FC<{
   /** "Fill from": the other marketplace and what to copy (offers the 'copy' change). */
   copyFrom?: ReconMarketplaceId;
   initialCopyWhat?: CopyWhat;
+  /** Which products to start on; by default the ticked rows when there are any (and no auto preview), else the list. */
+  initialScope?: 'ticked' | 'filter';
   onClose: () => void;
   onApplied: () => void;
   onGoToExport: () => void;
-}> = ({ marketplaceId, initialKind, tickedIds, filter, filterSummary, rows, autoPreview, copyFrom, initialCopyWhat, onClose, onApplied, onGoToExport }) => {
+}> = ({ marketplaceId, initialKind, tickedIds, filter, filterSummary, rows, autoPreview, copyFrom, initialCopyWhat, initialScope, onClose, onApplied, onGoToExport }) => {
   const uid = useId();
   const qc = useQueryClient();
   const [state, dispatch] = useReducer(valuesBulkReducer, { phase: 'choose' } as State);
   const inFlight = useRef(false);
-  const [scope, setScope] = useState<'ticked' | 'filter'>(tickedIds.length > 0 && !autoPreview ? 'ticked' : 'filter');
+  const [scope, setScope] = useState<'ticked' | 'filter'>(initialScope ?? (tickedIds.length > 0 && !autoPreview ? 'ticked' : 'filter'));
   const [kind, setKind] = useState<BulkKind>(initialKind);
   const [price, setPrice] = useState('');
   const [keep, setKeep] = useState(false);
@@ -188,7 +190,7 @@ export const BulkValuesDialog: React.FC<{
           <div>
             <h2 id={`${uid}-title`} className="text-base font-bold text-gray-900">Change the values to export to {name}</h2>
             <p data-testid="values-limit" className="text-xs text-gray-500">
-              Many products at once. At most {count(VALUES_BULK_LIMIT)} products in one change ({count(VALUES_PRODUCT_IDS_MAX)} when you tick rows). You see a preview before anything is changed.
+              Many products at once. At most {count(VALUES_BULK_LIMIT)} products in one change ({count(VALUES_PRODUCT_IDS_MAX)} when you select products). You see a preview before anything is changed.
             </p>
           </div>
           <button onClick={close} disabled={applying} aria-label="Close" className="text-gray-400 hover:text-gray-600 disabled:opacity-40"><X className="w-4 h-4" /></button>
@@ -200,7 +202,7 @@ export const BulkValuesDialog: React.FC<{
                 <legend className="text-xs font-semibold text-gray-700">Products</legend>
                 <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Choice name={`${uid}-scope`} checked={scope === 'ticked'} disabled={tickedIds.length === 0} onChange={() => setScope('ticked')}
-                    title={`Ticked rows (${count(tickedIds.length)})`} hint={tickedIds.length === 0 ? 'Tick rows in the list to use this.' : `At most ${count(VALUES_PRODUCT_IDS_MAX)}.`} />
+                    title={`Selected products (${count(tickedIds.length)})`} hint={tickedIds.length === 0 ? 'Select products in the table to use this.' : `At most ${count(VALUES_PRODUCT_IDS_MAX)}.`} />
                   <Choice name={`${uid}-scope`} checked={scope === 'filter'} onChange={() => setScope('filter')}
                     title="Every product in this list" hint={`${filterSummary}. Including rows not loaded yet. At most ${count(VALUES_BULK_LIMIT)}.`} />
                 </div>

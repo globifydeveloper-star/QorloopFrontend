@@ -103,6 +103,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 const card = (name: string) => within(screen.getByRole('region', { name }));
+/** Opens a marketplace's tab on the Dashboard: one marketplace is shown at a time. */
+const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
 
 describe('formatting', () => {
   it('shows times in Asia/Qatar, money differences in fils and freshness in hours', () => {
@@ -130,36 +132,39 @@ describe('dashboard (DASH-001)', () => {
 
     const talabat = await screen.findByRole('region', { name: 'Talabat' });
     expect(await within(screen.getByRole('region', { name: 'Offers running now' })).findByText('No offers are running now.')).toBeTruthy();
-    expect(screen.getAllByRole('region').filter(r => ['Talabat', 'Snoonu', 'Rafeeq', 'Keeta'].includes(r.getAttribute('aria-label')!)).map(r => r.getAttribute('aria-label')))
-      .toEqual(['Talabat', 'Snoonu', 'Keeta']);
+    // One tab per summarised marketplace; the first with a file is open.
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Talabat', 'Snoonu', 'Keeta']);
+    expect(screen.getByRole('tab', { name: 'Talabat' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('region', { name: 'Snoonu' })).toBeNull();
+    expect(screen.getByTestId('connected').textContent).toBe('2 marketplaces connected');
     expect(params(calls(isSummary)[0][0] as string)).toEqual({ reference: 'marketplace' }); // Catalogue pricing: Advanced is closed
 
     const t = within(talabat);
-    // The card leads with one plain number (stock 3 + price 2); the tiles follow, always shown (no Details toggle).
-    expect(t.getByTestId('things-to-fix').textContent).toBe('5 things to fix');
-    expect(within(screen.getByRole('region', { name: 'Snoonu' })).getByTestId('things-to-fix').textContent).toBe('1 thing to fix');
-    expect(t.queryByText('Details')).toBeNull();
-    expect(talabat.querySelector('details')).toBeNull();
-    expect(talabat.textContent).toContain('Missing from ERP');
-    expect(t.getByTestId('things-to-fix').compareDocumentPosition(t.getByTestId('tile-total')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // "Not listed" is a box too; it opens the Catalogue showing only those products (when the real catalogue is on).
-    expect(t.getByTestId('tile-not-listed')).toBeTruthy();
-    // No Review route exists yet, so the card has no Review button.
-    expect(t.queryByRole('button', { name: /Review/ })).toBeNull();
-    expect(t.queryByRole('link', { name: /^Review/ })).toBeNull();
-    expect(t.getByTestId('tile-total').textContent).toBe('9');
-    expect(t.getByTestId('tile-stock').textContent).toBe('3');
-    expect(t.getByTestId('tile-price').textContent).toBe('2');
+    // KPI cards: listed 120 + not listed 4; the server's total (never stock + price added up); listed less that total.
+    expect(t.getByTestId('kpi-total-products').textContent).toBe('124');
+    expect(t.getByTestId('kpi-attention').textContent).toBe('9');
+    expect(t.getByTestId('kpi-missing').textContent).toBe('4');
+    expect(t.getByTestId('kpi-up-to-date').textContent).toBe('111');
+    expect(talabat.textContent).not.toContain('Missing from ERP');
+    expect(t.queryByText('Update marketplace file')).toBeNull();
+    // What needs your attention: stock, price and missing, each with its count and a link to review it.
+    expect(t.getByTestId('count-stock').textContent).toBe('3 products');
+    expect(t.getByTestId('count-price').textContent).toBe('2 products');
+    expect(t.getByTestId('count-missing').textContent).toBe('4 products');
+    expect(t.getByRole('link', { name: 'Review stock issues: 3 products' }).getAttribute('href')).toBe('/reports/stock?marketplace=talabat&reference=marketplace');
+    expect(t.getByRole('link', { name: 'Review price issues: 2 products' }).getAttribute('href')).toBe('/reports/price?marketplace=talabat&reference=marketplace');
+    // Missing products open the Catalogue only with the real catalogue on.
+    expect(t.queryByRole('link', { name: /Review missing products/ })).toBeNull();
+    // No "Recommended next action" card: the attention list above already links each issue.
+    expect(t.queryByTestId('next-action')).toBeNull();
     const fresh = t.getByTestId('freshness');
     expect(fresh.textContent).toContain('Talabat data is 15 hours old');
     expect(fresh.textContent).toContain('Out of date');
     expect(fresh.getAttribute('data-stale')).toBe('true');
     expect(fresh.className).toContain('amber');
     expect(t.getByText('Uploaded 01 Nov 2026, 21:00')).toBeTruthy();
-    expect(card('Snoonu').getByTestId('freshness').textContent).toBe('Snoonu data is 2 hours old');
-    expect(card('Snoonu').getByTestId('freshness').className).not.toContain('amber');
 
-    // Needs attention: the server's order, urgent (red) before lost sales (amber), in words with an icon.
+    // Most urgent stock rows: the server's order, urgent (red) before lost sales (amber), in words with an icon.
     const attention = within(t.getByRole('region', { name: 'Needs attention on Talabat' }));
     const items = await attention.findAllByTestId('attention-row');
     expect(items.map(li => li.getAttribute('data-issue'))).toEqual(['available_but_out_of_stock', 'unavailable_but_in_stock']);
@@ -170,21 +175,28 @@ describe('dashboard (DASH-001)', () => {
     expect(items[1].querySelector('span')!.className).toContain('amber');
     expect(within(items[0]).getByRole('link', { name: 'Product 1' }).getAttribute('href')).toBe('/catalogue/1');
     expect(attention.getByRole('link', { name: /See all 3 stock issues/ }).getAttribute('href')).toBe('/reports/stock?marketplace=talabat&reference=marketplace');
-    expect(t.getByRole('link', { name: 'Price: 2, open the report' }).getAttribute('href')).toBe('/reports/price?marketplace=talabat&reference=marketplace');
 
-    // Only Talabat has stock issues: one rows request, for its 5 most urgent rows.
+    // Only Talabat is open: one rows request, for its 5 most urgent rows.
     expect(calls(isRows).map(c => params(c[0] as string))).toEqual([{ marketplaceId: 'talabat', type: 'stock', reference: 'marketplace', limit: '5' }]);
+
+    openTab('Snoonu');
+    expect(screen.queryByRole('region', { name: 'Talabat' })).toBeNull();
     expect(card('Snoonu').getByText('No stock issues on Snoonu.')).toBeTruthy();
+    expect(card('Snoonu').getByTestId('freshness').textContent).toBe('Snoonu data is 2 hours old');
+    expect(card('Snoonu').getByTestId('freshness').className).not.toContain('amber');
+    expect(card('Snoonu').getByTestId('count-stock').textContent).toBe('All good');
 
     // A marketplace without a file: "No data", never zeros.
+    openTab('Keeta');
     const keeta = card('Keeta');
     expect(keeta.getByText('No data')).toBeTruthy();
     expect(keeta.getByText('Upload a Keeta file to compare')).toBeTruthy();
     expect(keeta.queryByRole('button', { name: /Upload/ })).toBeNull();
     expect(keeta.getByRole('link', { name: 'How Qorloop works' }).getAttribute('href')).toBe('/how-it-works');
-    expect(card('Talabat').queryByRole('link', { name: 'How Qorloop works' })).toBeNull();
-    expect(keeta.queryByTestId('tile-total')).toBeNull();
+    expect(keeta.queryByTestId('kpi-attention')).toBeNull();
     expect(keeta.queryByText('0')).toBeNull();
+    openTab('Talabat');
+    expect(card('Talabat').queryByRole('link', { name: 'How Qorloop works' })).toBeNull();
 
     // The ERP price option is behind a closed Advanced disclosure; opening it shows the switch on Catalogue pricing.
     expect(screen.queryByRole('button', { name: 'ERP price (advanced)' })).toBeNull();
@@ -213,8 +225,8 @@ describe('dashboard (DASH-001)', () => {
     expect(params(calls(isRows)[0][0] as string).reference).toBe('erp');
 
     fireEvent.click(screen.getByRole('button', { name: 'Catalogue pricing' }));
-    await waitFor(() => expect(card('Talabat').getByTestId('tile-price').textContent).toBe('7'));
-    expect(card('Talabat').getByTestId('tile-total').textContent).toBe('10');
+    await waitFor(() => expect(card('Talabat').getByTestId('count-price').textContent).toBe('7 products'));
+    expect(card('Talabat').getByTestId('kpi-attention').textContent).toBe('10');
     expect(params(calls(isSummary).at(-1)![0] as string)).toEqual({ reference: 'marketplace' });
     expect(screen.getByRole('button', { name: 'Catalogue pricing' }).getAttribute('aria-pressed')).toBe('true');
     await waitFor(() => expect(params(calls(isRows).at(-1)![0] as string).reference).toBe('marketplace'));
@@ -247,7 +259,7 @@ describe('dashboard (DASH-001)', () => {
     renderAt('/', <DashboardView />);
     const attention = within(await screen.findByRole('region', { name: 'Needs attention on Talabat' }));
     expect((await attention.findByRole('alert')).textContent).toContain('We could not load the stock issues');
-    expect(card('Talabat').getByTestId('tile-stock').textContent).toBe('3');
+    expect(card('Talabat').getByTestId('count-stock').textContent).toBe('3 products');
   });
 
   it('runs a recompute, shows it in progress and clears when a newer summary arrives', async () => {
@@ -276,7 +288,7 @@ describe('dashboard (DASH-001)', () => {
 
     computedAt = '2026-11-02T08:59:00.000Z';
     await waitFor(() => expect(screen.queryByText(/Recomputing the comparison/)).toBeNull());
-    await waitFor(() => expect(card('Talabat').getByTestId('tile-stock').textContent).toBe('1'));
+    await waitFor(() => expect(card('Talabat').getByTestId('count-stock').textContent).toBe('1 product'));
     expect(app.showToast).toHaveBeenCalledWith('The comparison is up to date', 'success');
     expect((screen.getByRole('button', { name: 'Run comparison' }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -310,10 +322,11 @@ describe('dashboard (DASH-001)', () => {
     await attention.findAllByTestId('attention-row');
     expect(screen.queryByRole('button', { name: 'Run comparison' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
-    expect(card('Keeta').queryByRole('button', { name: 'Upload Keeta file' })).toBeNull();
-    expect(card('Keeta').getByText('Upload a Keeta file to compare')).toBeTruthy();
     expect(attention.queryByRole('link', { name: 'Product 1' })).toBeNull();
     expect(attention.getByText('Product 1')).toBeTruthy();
+    openTab('Keeta');
+    expect(card('Keeta').queryByRole('button', { name: 'Upload Keeta file' })).toBeNull();
+    expect(card('Keeta').getByText('Upload a Keeta file to compare')).toBeTruthy();
     cleanup();
 
     perms.delete('recon.view');
@@ -323,24 +336,11 @@ describe('dashboard (DASH-001)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('compares the two marketplaces with a file with each other, with the real catalogue and products.view only', async () => {
+  it('has no marketplace-vs-marketplace card', async () => {
     vi.stubEnv('VITE_REAL_CATALOGUE', 'true');
-    handler = (u, i) => (method(i) === 'GET' && u.startsWith('/api/products?')
-      ? ok({ items: [], nextCursor: null, counts: { all: params(u).marketplacesDiffer === 'price' ? 2 : 3, active: 0, inactive: 0, new: 0, missing: 0 } })
-      : backend(u, i));
-    renderAt('/', <DashboardView />);
-    // Keeta has no file, so the card compares Talabat and Snoonu.
-    const c = within(await screen.findByRole('region', { name: 'Talabat vs Snoonu' }));
-    await waitFor(() => expect(c.getByTestId('compare-price').textContent).toBe('2'));
-    expect(c.getByTestId('compare-any').textContent).toBe('3');
-    cleanup();
-
-    perms.delete('products.view');
-    fetchMock.mockClear();
     renderAt('/', <DashboardView />);
     await screen.findByRole('region', { name: 'Talabat' });
     expect(screen.queryByRole('region', { name: 'Talabat vs Snoonu' })).toBeNull();
-    expect(calls(u => u.startsWith('/api/products?'))).toHaveLength(0);
   });
 
   it('keeps the demo dashboard when the flag is off', async () => {

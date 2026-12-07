@@ -151,6 +151,8 @@ describe('How it works page', () => {
     role = r;
     if (r !== 'analyst') perms = new Set(['settings.view']);
     mount('/');
+    // Admin starts closed: open it first.
+    fireEvent.click(sidebar().getByRole('button', { name: 'Admin' }));
     const item = sidebar().getByRole('button', { name: 'How it works' });
     fireEvent.click(item);
     await waitFor(() => expect(where()).toBe('/how-it-works'));

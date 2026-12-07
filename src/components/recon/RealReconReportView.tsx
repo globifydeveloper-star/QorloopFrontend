@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { UploadFileButton } from '../common/UploadFileButton';
 import { Link, useSearchParams } from 'react-router-dom';
 import { QuickEditButton, QuickEditDrawer, rowClickOpens } from './QuickEditDrawer';
-import { Slash } from 'lucide-react';
+import { Download, Loader2, Slash } from 'lucide-react';
+import { reconApi } from '../../api/recon';
+import { ApiError } from '../../api/client';
+import { friendlyError } from '../../api/errors';
+import { saveBlob } from '../uploads/shared';
+import { collectReportRows, reportWorkbook } from './reportExport';
 import { useAuth } from '../../auth/AuthContext';
 import {
   RECON_REFERENCES, RECON_STATUSES,
@@ -21,15 +26,13 @@ import {
 
 export type ReportKind = 'stock' | 'price';
 
-const COPY: Record<ReportKind, { title: string; intro: string; issues: (n: number) => string }> = {
+const COPY: Record<ReportKind, { title: string; issues: (n: number) => string }> = {
   stock: {
     title: 'Stock report',
-    intro: 'Products whose availability on the marketplace does not match the stock you compare against (the catalogue stock, or the ERP stock when comparing with the ERP price), most urgent first.',
     issues: n => `${n} stock ${n === 1 ? 'issue' : 'issues'}`,
   },
   price: {
     title: 'Price report',
-    intro: 'Products whose marketplace price differs from the price you compare against.',
     issues: n => `${n} price ${n === 1 ? 'mismatch' : 'mismatches'}`,
   },
 };
@@ -72,10 +75,7 @@ const Report: React.FC<{ kind: ReportKind }> = ({ kind }) => {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">{copy.title}</h1>
-          <p className="text-xs text-gray-500 mt-0.5">{copy.intro} Times are Qatar time.</p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-gray-900">{copy.title}</h1>
         <AdvancedDisclosure id="report-advanced">
           <CompareAgainstToggle value={reference} onChange={r => setParams(p => { const q = new URLSearchParams(p); q.set('reference', r); q.set('advanced', '1'); return q; }, { replace: true })} disabled={!reference} />
         </AdvancedDisclosure>
@@ -151,13 +151,16 @@ const ReportBody: React.FC<{
           <span className={s.stale ? 'text-amber-800 font-semibold' : ''}>{freshnessText(s) ?? 'Upload time unknown'}{s.stale ? ' (out of date)' : ''}</span>
           <p data-testid="file-note" className="mt-0.5 text-[0.6875rem] text-gray-500">{fileNote(s)}</p>
         </div>
-        <label className="flex items-center gap-2 text-xs text-gray-600">
-          Status
-          <select value={status ?? ''} onChange={e => onStatus(e.target.value || undefined)} className="h-9 px-2 text-xs border border-gray-300 rounded-lg bg-white">
-            <option value="">All statuses</option>
-            {RECON_STATUSES.map(st => <option key={st} value={st}>{RECON_STATUS_META[st].label}</option>)}
-          </select>
-        </label>
+        <div className="flex items-start gap-2">
+          <label className="flex items-center gap-2 text-xs text-gray-600">
+            Status
+            <select value={status ?? ''} onChange={e => onStatus(e.target.value || undefined)} className="h-9 px-2 text-xs border border-gray-300 rounded-lg bg-white">
+              <option value="">All statuses</option>
+              {RECON_STATUSES.map(st => <option key={st} value={st}>{RECON_STATUS_META[st].label}</option>)}
+            </select>
+          </label>
+          <ReportDownloadButton kind={kind} marketplaceId={s.marketplaceId} status={status} reference={reference} disabled={rows.isPending || items.length === 0} />
+        </div>
       </div>
 
       {rows.isPending ? (
@@ -263,5 +266,51 @@ const ReportBody: React.FC<{
         />
       )}
     </>
+  );
+};
+
+/**
+ * Downloads what the report shows, as Excel: every row for this marketplace, report (stock or price), status and
+ * comparison, including rows not loaded on screen yet.
+ */
+const ReportDownloadButton: React.FC<{
+  kind: ReportKind; marketplaceId: ReconMarketplaceSummary['marketplaceId']; status?: ReconStatus; reference: ReconReference; disabled?: boolean;
+}> = ({ kind, marketplaceId, status, reference, disabled }) => {
+  const controller = useRef<AbortController | null>(null);
+  const [loaded, setLoaded] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  const name = marketplaceName(marketplaceId);
+  const what = kind === 'stock' ? 'stock issues' : 'price issues';
+  const run = async () => {
+    if (controller.current) return;
+    const current = new AbortController();
+    controller.current = current;
+    setLoaded(0); setError(null);
+    try {
+      const rows = await collectReportRows(reconApi.rows, { marketplaceId, type: kind, status, reference }, current.signal, setLoaded);
+      const bytes = await reportWorkbook(kind, rows, reference, name);
+      current.signal.throwIfAborted();
+      const file = `qorloop-${kind}-issues-${marketplaceId}${status ? `-${status}` : ''}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      saveBlob(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), file);
+    } catch (cause) {
+      if (!current.signal.aborted) setError(cause instanceof ApiError ? friendlyError(cause).message : cause instanceof Error ? cause.message : 'Could not download the report. Please try again.');
+    } finally {
+      if (controller.current === current) controller.current = null;
+      if (!current.signal.aborted) setLoaded(null);
+    }
+  };
+  const label = `Download ${what} on ${name}${status ? ` (${RECON_STATUS_META[status].label})` : ''} as Excel`;
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button" onClick={() => void run()} disabled={disabled || loaded !== null} aria-busy={loaded !== null}
+        aria-label={label} title={label}
+        className="inline-flex items-center justify-center gap-1.5 h-9 min-w-9 px-2.5 rounded-lg border border-[#027864]/40 bg-white text-xs font-semibold text-[#027864] hover:bg-[#E3FAF3] disabled:opacity-50"
+      >
+        {loaded === null ? <Download className="w-4 h-4" aria-hidden /> : <><Loader2 className="w-4 h-4 animate-spin" aria-hidden />{loaded.toLocaleString('en-US')}</>}
+      </button>
+      {error && <p role="alert" className="max-w-56 text-right text-[0.6875rem] text-red-700">{error}</p>}
+    </div>
   );
 };

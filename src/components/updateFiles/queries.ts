@@ -9,7 +9,11 @@ export const ADJUST_KEY = ['recon', 'rows', 'update-files'] as const;
 /** The Export bar's generated-file previews; refreshed after every change of a value to export. */
 export const EXPORT_PREVIEW_KEY = ['update-files', 'preview'] as const;
 
-export interface AdjustFilter { marketplaceId: ReconMarketplaceId; reference: ReconReference; show: Show; type: ReconRowType }
+export interface AdjustFilter {
+  marketplaceId: ReconMarketplaceId; reference: ReconReference; show: Show; type: ReconRowType;
+  /** Search by name or barcode (the Review list's `q`); empty: no search. */
+  q?: string;
+}
 
 /**
  * The backend's Review list (GET /api/marketplace-values/review) with the same filter bulk selection uses: one server page
@@ -17,9 +21,9 @@ export interface AdjustFilter { marketplaceId: ReconMarketplaceId; reference: Re
  */
 export function useAdjustRows(f: AdjustFilter) {
   return useInfiniteQuery({
-    queryKey: [...ADJUST_KEY, f.marketplaceId, f.reference, f.show, f.type],
+    queryKey: [...ADJUST_KEY, f.marketplaceId, f.reference, f.show, f.type, f.q?.trim() ?? ''],
     queryFn: ({ pageParam, signal }) => marketplaceValuesApi.review({
-      marketplaceId: f.marketplaceId, ...bulkFilter(f.show, f.type), cursor: pageParam, limit: RECON_PAGE_SIZE,
+      marketplaceId: f.marketplaceId, ...bulkFilter(f.show, f.type, f.q), cursor: pageParam, limit: RECON_PAGE_SIZE,
     }, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: last => last.nextCursor ?? undefined,

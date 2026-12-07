@@ -22,7 +22,7 @@ import { useApp } from '../../context/AppContext';
 import { ViewType } from '../../types';
 import { useAuth } from '../../auth/AuthContext';
 import { ROLE_LABELS } from '../../api/types';
-import { isEntryActive, readAdminOpen, visibleNav, writeAdminOpen, type NavEntry } from './navMenu';
+import { isEntryActive, visibleNav, type NavEntry } from './navMenu';
 import logo from '../../assets/qorloop-logo.png';
 
 type NavItem = { label: string; view: ViewType; icon: React.ElementType; active: boolean; count?: number; countTone?: 'brand' | 'muted' };
@@ -63,19 +63,14 @@ export const Sidebar: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen]);
 
-  // Admin starts collapsed and remembers each user's choice. Opening a screen that lives in it opens the group.
-  const [adminOpen, setAdminOpenState] = useState(() => readAdminOpen(userId));
-  useEffect(() => setAdminOpenState(readAdminOpen(userId)), [userId]);
-  const setAdminOpen = (open: boolean) => {
-    setAdminOpenState(open);
-    writeAdminOpen(userId, open);
-  };
+  // Admin is always closed when the app loads (and for another user); the chevron opens it until the next load, and
+  // opening a screen that lives in it opens the group. An open choice is not remembered.
+  const [adminOpen, setAdminOpen] = useState(false);
+  useEffect(() => setAdminOpen(false), [userId]);
   const adminHasActive = groups.some((g) => g.id === 'admin' && g.items.some((i) => isEntryActive(i, currentView)));
   useEffect(() => {
-    if (!adminHasActive) return;
-    setAdminOpenState(true);
-    writeAdminOpen(userId, true);
-  }, [adminHasActive, currentView, userId]);
+    if (adminHasActive) setAdminOpen(true);
+  }, [adminHasActive, currentView]);
 
   const toItem = (e: NavEntry): NavItem => ({
     label: e.label,

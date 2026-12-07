@@ -3,10 +3,8 @@ import { UploadFileButton } from '../common/UploadFileButton';
 import { Check, Lock } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import type { ReconMarketplaceSummary } from '../../api/recon';
-import { readExportCounts } from '../../api/marketplaceValues';
 import { EmptyState, ErrorState, LoadingState } from '../common/States';
 import { NoReconAccess, marketplaceName, useReconSummary } from '../recon/shared';
-import { count } from '../pricing/priceChange';
 import { ReviewStep } from './ReviewStep';
 import { AdjustStep } from './AdjustStep';
 import { ExportPanel } from './ExportPanel';
@@ -53,19 +51,17 @@ const UpdateFiles: React.FC = () => {
           {!can(EDIT_PERMISSION) && <ReadOnlyNote />}
           <StepBody step={state.step} {...props} />
         </div>
-        {/* The selected tab's marketplace only, under every step except Export (which shows the same in full). */}
-        {state.step !== 'export' && <ExportPanel marketplaces={[selected]} reference={reference} file={{ kind: state.kind, scope: state.scope }} variant="bar" onOpenExport={() => set({ step: 'export' })} />}
       </>
     );
   }
 
   return (
-    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-5 pb-48 md:pb-40">
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-5 pb-24">
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Update marketplace files</h1>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Check what differs on each marketplace, set the availability and price to export, then export the files. Times are Qatar time.
+          <p className="text-sm text-gray-500 mt-1">
+            See what needs updating, adjust the values, then export a corrected file for each marketplace.
           </p>
         </div>
         <StepIndicator step={state.step} onStep={step => set({ step })} />
@@ -89,23 +85,25 @@ export const StepIndicator: React.FC<{ step: Step; onStep: (s: Step) => void }> 
   const at = STEPS.indexOf(step);
   return (
     <nav aria-label="Steps">
-      <ol className="flex flex-wrap items-center gap-2">
+      <ol className="flex items-center gap-1.5 sm:gap-2">
         {STEPS.map((s, i) => {
           const current = s === step;
           const done = i < at;
           return (
-            <li key={s} className="flex items-center gap-2">
-              {i > 0 && <span aria-hidden className="w-6 h-px bg-gray-300" />}
+            <li key={s} className="flex items-center gap-1.5 sm:gap-2">
+              {i > 0 && <span aria-hidden className={`w-3 sm:w-5 h-0.5 rounded-full ${i <= at ? 'bg-[#027864]/60' : 'bg-gray-200'}`} />}
               <button
                 type="button"
                 onClick={() => onStep(s)}
                 aria-current={current ? 'step' : undefined}
                 data-testid={`step-${s}`}
-                className={`inline-flex items-center gap-2 h-9 pl-1.5 pr-3.5 rounded-full border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] ${
-                  current ? 'border-[#027864] bg-[#027864] text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'}`}
+                className={`inline-flex items-center gap-2 h-9 pl-1.5 pr-3.5 sm:pr-4 rounded-full border text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#027864] ${
+                  current ? 'border-[#027864] bg-[#027864] font-semibold text-white shadow-sm'
+                    : done ? 'border-gray-200 bg-white font-medium text-gray-700 hover:border-[#027864]/40'
+                      : 'border-gray-200 bg-white font-medium text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
               >
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[0.6875rem] ${current ? 'bg-white text-[#027864]' : done ? 'bg-[#E3FAF3] text-[#027864]' : 'bg-gray-100 text-gray-600'}`}>
-                  {done ? <Check className="w-3.5 h-3.5" aria-label="done" /> : i + 1}
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[0.6875rem] font-bold ${current ? 'bg-white/20 text-white' : done ? 'bg-[#E3FAF3] text-[#027864]' : 'bg-gray-100 text-gray-500'}`}>
+                  {done ? <Check className="w-3 h-3" aria-label="done" /> : i + 1}
                 </span>
                 {STEP_LABELS[s]}
               </button>
@@ -117,7 +115,7 @@ export const StepIndicator: React.FC<{ step: Step; onStep: (s: Step) => void }> 
   );
 };
 
-/** "Talabat | Snoonu" as tabs (arrow keys move between them); each shows its own counts. */
+/** "Talabat | Snoonu | Rafeeq" as simple tabs (arrow keys move between them); an amber dot marks an out-of-date file. */
 export const MarketplaceTabs: React.FC<{ marketplaces: ReconMarketplaceSummary[]; selected: string; onSelect: (id: string) => void }> = ({ marketplaces, selected, onSelect }) => {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const move = (e: React.KeyboardEvent, i: number) => {
@@ -133,7 +131,6 @@ export const MarketplaceTabs: React.FC<{ marketplaces: ReconMarketplaceSummary[]
     <div role="tablist" aria-label="Marketplace" className="flex gap-2 overflow-x-auto border-b border-gray-200">
       {marketplaces.map((m, i) => {
         const active = m.marketplaceId === selected;
-        const c = readExportCounts(m);
         const name = marketplaceName(m.marketplaceId);
         return (
           <button
@@ -141,14 +138,14 @@ export const MarketplaceTabs: React.FC<{ marketplaces: ReconMarketplaceSummary[]
             ref={el => { refs.current[m.marketplaceId] = el; }}
             role="tab" id={`tab-${m.marketplaceId}`} aria-selected={active} aria-controls="update-files-panel" tabIndex={active ? 0 : -1}
             onClick={() => onSelect(m.marketplaceId)} onKeyDown={e => move(e, i)}
-            className={`-mb-px shrink-0 px-4 py-2.5 border-b-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] ${active ? 'border-[#027864]' : 'border-transparent hover:border-gray-300'}`}
+            className={`-mb-px shrink-0 inline-flex items-center gap-2 px-4 py-2.5 border-b-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] ${active ? 'border-[#027864] text-[#027864]' : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'}`}
           >
-            <span className={`block text-sm font-bold ${active ? 'text-gray-900' : 'text-gray-600'}`}>{name}</span>
-            <span data-testid={`tab-counts-${m.marketplaceId}`} className="block text-[0.6875rem] text-gray-500 whitespace-nowrap">
-              {count(m.stock)} stock · {count(m.price)} price to fix
-              {c.waitingForExport !== undefined ? ` · ${count(c.waitingForExport)} waiting` : ''}
-              {m.stale ? ' · out of date' : ''}
-            </span>
+            <span>{name}</span>
+            {m.stale && (
+              <span data-testid={`tab-stale-${m.marketplaceId}`} title="File out of date" className="w-2 h-2 rounded-full bg-amber-500">
+                <span className="sr-only">(file out of date)</span>
+              </span>
+            )}
           </button>
         );
       })}

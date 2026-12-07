@@ -79,25 +79,3 @@ export function visibleNav(can: (permission: string) => boolean): NavGroup[] {
   return NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(shows) })).filter(g => g.items.length > 0);
 }
 
-/** Where the Admin group's open/closed choice is kept, per user. "v2": Admin became open by default, so a choice
- *  saved while it started collapsed is not carried over. */
-export const adminOpenKey = (userId: string) => `qorloop.nav.adminOpen.v2.${userId}`;
-
-/** Admin starts open; it stays closed only when this user closed it. */
-export function readAdminOpen(userId: string | undefined): boolean {
-  if (!userId) return true;
-  try {
-    return window.localStorage.getItem(adminOpenKey(userId)) !== '0';
-  } catch {
-    return true;
-  }
-}
-
-export function writeAdminOpen(userId: string | undefined, open: boolean): void {
-  if (!userId) return;
-  try {
-    window.localStorage.setItem(adminOpenKey(userId), open ? '1' : '0');
-  } catch {
-    // Storage blocked (private window, policy): the group still works, it just is not remembered.
-  }
-}

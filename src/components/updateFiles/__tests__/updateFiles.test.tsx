@@ -189,8 +189,8 @@ describe('Update marketplace files', () => {
       const tabs = await screen.findAllByRole('tab');
       expect(tabs.map(t => t.querySelector('span')?.textContent)).toEqual(['Talabat', 'Snoonu']);
       expect(tabs[0].getAttribute('aria-selected')).toBe('true');
-      expect(screen.getByTestId('tab-counts-talabat').textContent).toBe('2 stock · 1 price to fix · 2 waiting');
-      expect(screen.getByTestId('tab-counts-snoonu').textContent).toContain('out of date');
+      expect(screen.queryByTestId('tab-stale-talabat')).toBeNull();
+      expect(screen.getByTestId('tab-stale-snoonu').textContent).toBe('(file out of date)');
 
       fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
       await waitFor(() => expect(where().get('marketplace')).toBe('snoonu'));
@@ -200,7 +200,7 @@ describe('Update marketplace files', () => {
 
     it('opens the step, marketplace and filter from the URL, and the step buttons change it', async () => {
       renderAt('/update-files?marketplace=snoonu&step=adjust&show=all&type=price');
-      expect(await screen.findByRole('heading', { name: 'Adjust the values to export to Snoonu' })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Update values on Snoonu' })).toBeTruthy();
       expect(screen.getByTestId('step-adjust').getAttribute('aria-current')).toBe('step');
       await waitFor(() => expect(calls((u, m) => m === 'GET' && u.includes('/api/marketplace-values/review')).length).toBeGreaterThan(0));
       const q = params(String(calls((u, m) => m === 'GET' && u.includes('/api/marketplace-values/review')).at(-1)![0]));
@@ -225,32 +225,71 @@ describe('Update marketplace files', () => {
   });
 
   describe('Review', () => {
-    it('shows the file age, the counts and the price used', async () => {
+    it('shows the file is up to date, two update cards and the already-handled counts; no export bar', async () => {
       renderAt('/update-files');
       expect((await screen.findByTestId('file-age')).getAttribute('data-stale')).toBe('false');
+      expect(screen.getByTestId('file-age').textContent).toContain('Your Talabat file is up to date.');
       expect(screen.getByTestId('file-age').textContent).toContain('Talabat data is 4 hours old');
-      expect(['count-stock', 'count-price', 'count-waiting', 'count-pinned', 'count-blocked'].map(id => screen.getByTestId(id).textContent)).toEqual(['2', '1', '2', '1', '1']);
-      expect(screen.getByTestId('reference-used').textContent).toBe('Using Catalogue pricing (your store default).');
-      expect(screen.queryByTestId('erp-warning')).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: /Waiting for export: 2/ }));
+      expect(['count-stock', 'count-price', 'count-waiting', 'count-pinned', 'count-blocked'].map(id => screen.getByTestId(id).textContent)).toEqual(['2', '1', '2 waiting for export', '1 pinned', '1 blocked']);
+      expect(screen.queryByTestId('export-bar')).toBeNull();
+      expect(screen.queryByTestId('continue-note')).toBeNull();
+      fireEvent.click(screen.getByTestId('count-waiting'));
       await waitFor(() => expect(where().get('show')).toBe('waiting'));
       expect(where().get('step')).toBe('adjust');
     });
 
-    it('an out-of-date file says "Upload a fresh file first", with a button that uploads it from here', async () => {
-      renderAt('/update-files?marketplace=snoonu');
-      const banner = await screen.findByRole('alert');
-      expect(banner.textContent).toContain('Upload a fresh Snoonu file first');
-      expect(banner.textContent).toContain('5 days old');
-      fireEvent.click(within(banner).getByRole('button', { name: 'Upload a fresh Snoonu file' }));
-      expect(app.openUploadModal).toHaveBeenCalledWith('snoonu');
-      // Counts the server does not send show as —.
-      expect(screen.getByTestId('count-waiting').textContent).toBe('—');
+    it('a card opens Adjust on that kind of change; Continue opens Adjust', async () => {
+      renderAt('/update-files');
+      fireEvent.click(await screen.findByRole('button', { name: 'Price updates: 1. Show them' }));
+      await waitFor(() => expect(where().get('type')).toBe('price'));
+      expect(where().get('step')).toBe('adjust');
+      fireEvent.click(screen.getByTestId('step-review'));
+      fireEvent.click(await screen.findByRole('button', { name: /Continue to adjustments/ }));
+      await waitFor(() => expect(where().get('step')).toBe('adjust'));
     });
 
-    it('the ERP price shows the warning never to upload such a file to a real marketplace', async () => {
+    it('hides a card with nothing to update, and says so when neither needs one', async () => {
+      srv.marketplaces = [mp('talabat', { stock: 0, price: 3 })];
+      renderAt('/update-files');
+      expect((await screen.findByTestId('count-price')).textContent).toBe('3');
+      expect(screen.queryByTestId('count-stock')).toBeNull();
+      cleanup();
+      srv.marketplaces = [mp('talabat', { stock: 0, price: 0 })];
+      renderAt('/update-files');
+      expect((await screen.findByTestId('nothing-to-update')).textContent).toBe('No stock or price updates needed on Talabat.');
+      expect(screen.queryByTestId('count-price')).toBeNull();
+    });
+
+    it('an out-of-date file says so in one line, with "Upload latest file" that uploads it from here', async () => {
+      renderAt('/update-files?marketplace=snoonu');
+      const banner = await screen.findByRole('alert');
+      expect(banner.textContent).toContain('Your Snoonu file is outdated. Upload the latest file before exporting updates.');
+      expect(banner.textContent).toContain('5 days old');
+      fireEvent.click(within(banner).getByRole('button', { name: 'Upload latest file' }));
+      expect(app.openUploadModal).toHaveBeenCalledWith('snoonu');
+      // Continuing is still allowed; the note says why to upload before exporting.
+      expect(screen.getByTestId('continue-note').textContent).toContain('Upload the latest Snoonu file before you export');
+      // Counts the server does not send are left out.
+      expect(screen.queryByTestId('count-waiting')).toBeNull();
+    });
+
+    it('the comparison price sits folded under "Advanced pricing settings", the store default first', async () => {
+      renderAt('/update-files');
+      const toggle = await screen.findByTestId('advanced-pricing-toggle');
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(toggle.textContent).toContain('Catalogue pricing');
+      expect(screen.queryByTestId('reference-used')).toBeNull();
+      fireEvent.click(toggle);
+      expect(screen.getByTestId('reference-used').textContent).toBe('Using Catalogue pricing (your store default).');
+      expect(screen.queryByTestId('erp-warning')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'ERP price (advanced)' }));
+      await waitFor(() => expect(where().get('reference')).toBe('erp'));
+    });
+
+    it('the ERP price opens the advanced settings and shows the warning never to upload such a file to a real marketplace', async () => {
       renderAt('/update-files?reference=erp');
       expect((await screen.findByTestId('erp-warning')).textContent).toBe('Never upload a file made against the ERP price to a real marketplace.');
+      expect(screen.getByTestId('advanced-pricing-toggle').getAttribute('aria-expanded')).toBe('true');
       expect(screen.getByTestId('reference-used').textContent).toBe('Using the ERP price.');
     });
   });
@@ -379,6 +418,66 @@ describe('Update marketplace files', () => {
       expect(rowOf('1').getByTestId('export-price').textContent).toBe('12.50 QAR');
       // No export permission: no export bar.
       expect(screen.queryByTestId('export-bar')).toBeNull();
+      // Nothing to select: the footer has no selection, only Back and Continue to Export.
+      expect(screen.queryByTestId('selected-count')).toBeNull();
+      expect(screen.getByTestId('continue-to-export')).toBeTruthy();
+    });
+
+    it('Stock only shows availability and stock, Price only the prices; never the other field', async () => {
+      await openAdjust('/update-files?step=adjust&type=stock');
+      expect(rowOf('1').getByTestId('mp-now-available').textContent).toBe('Unavailable');
+      expect(rowOf('1').getByTestId('catalogue-available').textContent).toContain('stock');
+      expect(rowOf('1').queryByTestId('mp-now-price')).toBeNull();
+      expect(rowOf('1').queryByTestId('catalogue-price')).toBeNull();
+      expect(screen.queryAllByRole('textbox')).toEqual([]);
+      expect(rowOf('1').getByRole('button', { name: /Unavailable/ })).toBeTruthy();
+      cleanup();
+      await openAdjust('/update-files?step=adjust&type=price');
+      expect(rowOf('1').getByTestId('mp-now-price').textContent).toBe('13.75 QAR');
+      expect(rowOf('1').queryByTestId('mp-now-available')).toBeNull();
+      expect(rowOf('1').queryByTestId('catalogue-available')).toBeNull();
+      expect(rowOf('1').queryByRole('group', { name: /Availability to export/ })).toBeNull();
+      expect(priceInput('1').value).toBe('12.50');
+    });
+
+    it('marks a marketplace value that differs from the value to export, and a value changed by hand as Edited', async () => {
+      await openAdjust();
+      expect(rowOf('1').getByTestId('mp-now-price').parentElement!.getAttribute('data-differs')).toBe('true');
+      expect(rowOf('1').queryByTestId('edited-mark')).toBeNull();
+      fireEvent.change(priceInput('1'), { target: { value: '13.75' } });
+      fireEvent.keyDown(priceInput('1'), { key: 'Enter' });
+      await waitFor(() => expect(rowOf('1').getByTestId('edited-mark').textContent).toBe(' Edited'));
+      expect(rowOf('1').getByTestId('mp-now-price').parentElement!.getAttribute('data-differs')).toBeNull();
+    });
+
+    it('the quick filters and the Filter menu change the list; a search is sent to the server', async () => {
+      await openAdjust();
+      fireEvent.click(within(screen.getByRole('group', { name: 'Products' })).getByRole('button', { name: 'All products' }));
+      await waitFor(() => expect(where().get('show')).toBe('all'));
+      fireEvent.click(within(screen.getByRole('group', { name: 'Values' })).getByRole('button', { name: 'Price only' }));
+      await waitFor(() => expect(where().get('type')).toBe('price'));
+      fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+      fireEvent.click(within(screen.getByRole('menu', { name: 'Filter' })).getByRole('menuitemradio', { name: 'Pinned' }));
+      await waitFor(() => expect(where().get('show')).toBe('pinned'));
+      expect(screen.getByTestId('active-filter').textContent).toContain('Pinned');
+      fireEvent.click(screen.getByRole('button', { name: 'Remove the filter Pinned' }));
+      await waitFor(() => expect(where().get('show')).toBeNull());
+
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search products' }), { target: { value: ' 628101 ' } });
+      await waitFor(() => expect(params(String(calls((u, m) => m === 'GET' && u.includes('/api/marketplace-values/review')).at(-1)![0])).q).toBe('628101'));
+    });
+
+    it('says in one line whether the marketplace file is up to date, with "Upload fresh file" when it is not', async () => {
+      await openAdjust();
+      expect(screen.getByTestId('adjust-file-status').textContent).toContain('Marketplace file is up to date.');
+      cleanup();
+      srv.rows.snoonu = srv.rows.talabat;
+      renderAt('/update-files?marketplace=snoonu&step=adjust');
+      const status = await screen.findByTestId('adjust-file-status');
+      expect(status.getAttribute('data-stale')).toBe('true');
+      expect(status.textContent).toContain('Your Snoonu file is outdated. Upload the latest file to ensure your exported updates use current marketplace data.');
+      fireEvent.click(within(status).getByRole('button', { name: 'Upload fresh file' }));
+      expect(app.openUploadModal).toHaveBeenCalledWith('snoonu');
     });
   });
 
@@ -386,15 +485,72 @@ describe('Update marketplace files', () => {
     const open = async (label: string) => {
       renderAt('/update-files?step=adjust');
       await screen.findAllByTestId('adjust-row');
-      fireEvent.click(rowOf('1').getByRole('checkbox', { name: 'Tick Product 1' }));
-      fireEvent.click(rowOf('2').getByRole('checkbox', { name: 'Tick Product 2' }));
-      fireEvent.click(within(screen.getByRole('toolbar')).getByRole('button', { name: label }));
+      fireEvent.click(rowOf('1').getByRole('checkbox', { name: 'Select Product 1' }));
+      fireEvent.click(rowOf('2').getByRole('checkbox', { name: 'Select Product 2' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Bulk Actions' }));
+      fireEvent.click(within(screen.getByRole('menu', { name: 'Bulk Actions' })).getByRole('menuitem', { name: label }));
       return within(await screen.findByRole('dialog', { name: /Change the values to export/ }));
     };
     const applies = () => calls((u, m) => m === 'POST' && u.endsWith('/bulk/apply'));
+    const openMenu = async () => {
+      renderAt('/update-files?step=adjust');
+      await screen.findAllByTestId('adjust-row');
+      fireEvent.click(screen.getByRole('button', { name: 'Bulk Actions' }));
+      return within(screen.getByRole('menu', { name: 'Bulk Actions' }));
+    };
+
+    it('one Bulk Actions menu: the selected-product changes wait for a selection; the footer counts it and offers one primary action', async () => {
+      const menu = await openMenu();
+      const selectedItems = ['Use catalogue values', 'Set unavailable', 'Set available', 'Set price', 'Remove adjustments'].map(n => menu.getByRole('menuitem', { name: n }));
+      expect(selectedItems.every(i => i.getAttribute('aria-disabled') === 'true')).toBe(true);
+      expect(menu.getByText('Select products in the table first.')).toBeTruthy();
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+      expect(screen.queryByRole('menu')).toBeNull();
+      // No separate bulk buttons and no Fill-from panel on the screen.
+      expect(screen.queryByRole('toolbar')).toBeNull();
+      expect(screen.queryByTestId('fill-from')).toBeNull();
+
+      expect(screen.getByTestId('selected-count').textContent).toBe('No products selected');
+      expect(screen.getByTestId('continue-to-export')).toBeTruthy();
+      expect(screen.queryByTestId('apply-changes')).toBeNull();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Select all visible products' }));
+      expect(screen.getByTestId('selected-count').textContent).toBe('3 products selected');
+      expect(screen.getByTestId('apply-changes').textContent?.trim()).toBe('Apply changes (3 products)');
+      expect(screen.queryByTestId('continue-to-export')).toBeNull();
+      fireEvent.click(rowOf('1').getByRole('checkbox', { name: 'Select Product 1' }));
+      expect(screen.getByTestId('selected-count').textContent).toBe('2 products selected');
+      fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+      expect(screen.getByTestId('selected-count').textContent).toBe('No products selected');
+    });
+
+    it('"Apply changes" opens the change for the selected products only', async () => {
+      renderAt('/update-files?step=adjust');
+      await screen.findAllByTestId('adjust-row');
+      fireEvent.click(rowOf('2').getByRole('checkbox', { name: 'Select Product 2' }));
+      fireEvent.click(screen.getByTestId('apply-changes'));
+      const d = within(await screen.findByRole('dialog', { name: /Change the values to export/ }));
+      expect((d.getByRole('radio', { name: /Selected products \(1\)/ }) as HTMLInputElement).checked).toBe(true);
+      fireEvent.click(d.getByRole('button', { name: 'Preview' }));
+      await waitFor(() => expect(calls((u, m) => m === 'POST' && u.endsWith('/bulk/preview')).length).toBe(1));
+      expect(bodyOf(calls((u, m) => m === 'POST' && u.endsWith('/bulk/preview'))[0])).toEqual({
+        marketplaceId: 'talabat', selection: { productIds: ['2'] }, action: { type: 'use_catalogue', fields: ['availability', 'price'] },
+      });
+    });
+
+    it('Back goes to Review and Continue to Export to Export', async () => {
+      renderAt('/update-files?step=adjust');
+      await screen.findAllByTestId('adjust-row');
+      fireEvent.click(screen.getByTestId('continue-to-export'));
+      await waitFor(() => expect(where().get('step')).toBe('export'));
+      cleanup();
+      renderAt('/update-files?step=adjust');
+      await screen.findAllByTestId('adjust-row');
+      fireEvent.click(within(screen.getByTestId('adjust-footer')).getByRole('button', { name: 'Back' }));
+      await waitFor(() => expect(where().get('step')).toBeNull());
+    });
 
     it('previews then applies with the token and one idempotency key, reused on a retry', async () => {
-      const d = await open('Set Unavailable');
+      const d = await open('Set unavailable');
       fireEvent.click(d.getByRole('checkbox', { name: /Keep until I remove it/ }));
       fireEvent.click(d.getByRole('button', { name: 'Preview' }));
       expect((await d.findByTestId('values-will-change')).textContent).toBe('3');
@@ -416,7 +572,7 @@ describe('Update marketplace files', () => {
     });
 
     it('409 on apply asks for a new preview, and the next apply gets a new key', async () => {
-      const d = await open('Set Available');
+      const d = await open('Set available');
       fireEvent.click(d.getByRole('button', { name: 'Preview' }));
       await d.findByTestId('values-will-change');
       srv.applyAnswers = [() => fail(409, 'Conflict')];
@@ -431,11 +587,10 @@ describe('Update marketplace files', () => {
       expect(b.idempotencyKey).not.toBe(a.idempotencyKey);
     });
 
-    it('"Use catalogue values for all N rows" previews the whole list at once', async () => {
-      renderAt('/update-files?step=adjust');
-      await screen.findAllByTestId('adjust-row');
+    it('"Use catalogue values for all N rows" (in the menu) previews the whole list at once', async () => {
+      await openMenu();
       const button = screen.getByTestId('use-catalogue-all');
-      expect(button.textContent).toBe('Use catalogue values for all 3 rows');
+      expect(button.textContent).toMatch(/^Use catalogue values for all 3 rows/);
       fireEvent.click(button);
       await screen.findByTestId('values-will-change');
       expect(bodyOf(calls((u, m) => m === 'POST' && u.endsWith('/bulk/preview'))[0])).toEqual({
@@ -456,7 +611,13 @@ describe('Update marketplace files', () => {
 
   describe('Fill from', () => {
     const openAdjust = async () => { renderAt('/update-files?step=adjust'); await screen.findAllByTestId('adjust-row'); };
-    const fillFrom = () => screen.getByTestId('fill-from') as HTMLSelectElement;
+    const openMenu = () => { fireEvent.click(screen.getByRole('button', { name: 'Bulk Actions' })); return within(screen.getByRole('menu', { name: 'Bulk Actions' })); };
+    /** Bulk Actions → "Fill from Snoonu…" (every product in the list); the dialog starts on the copy, price only. */
+    const fillFromSnoonu = async () => {
+      openMenu();
+      fireEvent.click(screen.getByTestId('fill-from-snoonu'));
+      return within(await screen.findByRole('dialog', { name: /Change the values to export/ }));
+    };
     const previews = () => calls((u, m) => m === 'POST' && u.endsWith('/bulk/preview'));
     const applies = () => calls((u, m) => m === 'POST' && u.endsWith('/bulk/apply'));
     const COPY_RESULT = {
@@ -465,45 +626,33 @@ describe('Update marketplace files', () => {
       notOnSource: 1, notOnSourceByReason: [{ reason: 'not_on_source', label: 'Not on Snoonu', count: 1 }], pinnedKept: 1, created: 2, updated: 0, clearedFields: 0,
     };
 
-    it('offers the catalogue (default) and every other marketplace with a file; the catalogue keeps "Use catalogue values for all"', async () => {
+    it('the Bulk Actions menu offers "Use catalogue values for all" and a fill from every other marketplace with a file', async () => {
       await openAdjust();
-      expect([...fillFrom().options].map(o => o.textContent)).toEqual(['Catalogue (default)', 'Snoonu']); // not Talabat itself, not Rafeeq (no file)
-      expect(fillFrom().value).toBe('catalogue');
-      expect(screen.getByTestId('use-catalogue-all').textContent).toBe('Use catalogue values for all 3 rows');
-      expect(screen.queryByTestId('copy-what')).toBeNull();
-      expect(screen.queryByTestId('fill-all')).toBeNull();
+      const menu = openMenu();
+      expect(menu.getAllByRole('menuitem').map(i => i.getAttribute('data-testid')).filter(Boolean)).toEqual(['use-catalogue-all', 'fill-from-snoonu']); // not Talabat itself, not Rafeeq (no file)
+      expect(screen.getByTestId('use-catalogue-all').textContent).toMatch(/^Use catalogue values for all 3 rows/);
+      // Snoonu's file is 5 days old here: say so.
+      expect(screen.getByTestId('fill-source-stale-snoonu').textContent).toContain('Snoonu data is 5 days old');
     });
 
-    it('another marketplace copies the price only by default; availability and both are under "More options"', async () => {
+    it('"Fill from Snoonu" copies the price only by default, for every product in the list; availability or both can be chosen', async () => {
       await openAdjust();
-      fireEvent.change(fillFrom(), { target: { value: 'snoonu' } });
-      expect(screen.getByTestId('copy-what').textContent).toBe('Price only');
-      expect(screen.getByTestId('fill-all').textContent).toBe('Fill price from Snoonu for all 3 rows');
-      expect(screen.queryByTestId('use-catalogue-all')).toBeNull();
-      expect(screen.queryByRole('radiogroup', { name: 'What to copy' })).toBeNull();
-      // Snoonu's file is 5 days old here: say so.
-      expect(screen.getByTestId('fill-source-stale').textContent).toContain('Snoonu data is 5 days old');
-      expect(previews().length).toBe(0); // choosing alone changes nothing
-
-      const more = screen.getByRole('button', { name: /More options/ });
-      fireEvent.click(more);
-      expect(more.getAttribute('aria-expanded')).toBe('true');
-      const group = within(screen.getByRole('radiogroup', { name: 'What to copy' }));
-      fireEvent.click(group.getByRole('radio', { name: 'Price and availability' }));
-      expect(screen.getByTestId('copy-what').textContent).toBe('Price and availability');
-      expect(screen.getByTestId('fill-all').textContent).toBe('Fill price and availability from Snoonu for all 3 rows');
+      const d = await fillFromSnoonu();
+      expect(previews().length).toBe(0); // opening alone changes nothing
+      expect((d.getByRole('radio', { name: 'Fill from Snoonu' }) as HTMLInputElement).checked).toBe(true);
+      expect((d.getByRole('radio', { name: /Every product in this list/ }) as HTMLInputElement).checked).toBe(true);
+      const group = within(d.getByRole('radiogroup', { name: 'What to copy' }));
+      expect((group.getByRole('radio', { name: 'Price only' }) as HTMLInputElement).checked).toBe(true);
       fireEvent.click(group.getByRole('radio', { name: 'Availability only' }));
-      expect(screen.getByTestId('fill-all').textContent).toBe('Fill availability from Snoonu for all 3 rows');
-
-      fireEvent.change(fillFrom(), { target: { value: 'catalogue' } });
-      expect(screen.getByTestId('use-catalogue-all')).toBeTruthy();
+      fireEvent.click(d.getByRole('button', { name: 'Preview' }));
+      await waitFor(() => expect(previews().length).toBe(1));
+      expect(bodyOf(previews()[0]).action).toEqual({ type: 'copy_from_marketplace', sourceMarketplaceId: 'snoonu', fields: ['availability'] });
     });
 
     it('previews the copy: counts, not on that marketplace, pinned kept, blocked and the first rows; then applies with the token and one key', async () => {
       await openAdjust();
-      fireEvent.change(fillFrom(), { target: { value: 'snoonu' } });
-      fireEvent.click(screen.getByTestId('fill-all'));
-      const d = within(await screen.findByRole('dialog', { name: /Change the values to export/ }));
+      const d = await fillFromSnoonu();
+      fireEvent.click(d.getByRole('button', { name: 'Preview' }));
       expect((await d.findByTestId('values-preview-heading')).textContent).toBe('Fill the price from Snoonu');
       expect(bodyOf(previews()[0])).toEqual({
         marketplaceId: 'talabat',
@@ -542,9 +691,8 @@ describe('Update marketplace files', () => {
 
     it('"Back" from the copy preview keeps the choice, and "What to copy" can be changed there', async () => {
       await openAdjust();
-      fireEvent.change(fillFrom(), { target: { value: 'snoonu' } });
-      fireEvent.click(screen.getByTestId('fill-all'));
-      const d = within(await screen.findByRole('dialog', { name: /Change the values to export/ }));
+      const d = await fillFromSnoonu();
+      fireEvent.click(d.getByRole('button', { name: 'Preview' }));
       await d.findByTestId('values-will-change');
       fireEvent.click(d.getByRole('button', { name: 'Back' }));
       expect((d.getByRole('radio', { name: 'Fill from Snoonu' }) as HTMLInputElement).checked).toBe(true);
@@ -570,17 +718,18 @@ describe('Update marketplace files', () => {
       await waitFor(() => expect(rowOf('1').getByTestId('export-source').textContent).toBe('Availability from the catalogue · price adjusted by hand'));
     });
 
-    it('read-only roles see the source too, and no Fill panel', async () => {
+    it('read-only roles see the source too, and no Bulk Actions', async () => {
       perms.clear(); ANALYST.forEach(p => perms.add(p));
       await openAdjust();
-      expect(screen.queryByTestId('fill-from')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Bulk Actions' })).toBeNull();
       expect(rowOf('1').getByTestId('export-source').textContent).toBe('Availability and price from the catalogue');
     });
 
     it('with no other marketplace file there is no "Fill from", only "Use catalogue values for all"', async () => {
       srv.marketplaces = [mp('talabat'), mp('snoonu', { hasData: false, lastUploadAt: null })];
       await openAdjust();
-      expect(screen.queryByTestId('fill-from')).toBeNull();
+      openMenu();
+      expect(screen.queryByTestId('fill-from-snoonu')).toBeNull();
       expect(screen.getByTestId('use-catalogue-all')).toBeTruthy();
     });
   });
@@ -605,13 +754,13 @@ describe('Update marketplace files', () => {
       expect(screen.getByText(/lasts 5 minutes/)).toBeTruthy();
     });
 
-    it('the bar under the other steps shows only the marketplace of the selected tab, with no "Export both"', async () => {
+    it('Adjust has no export bar of its own: its footer leads to Export, and no file preview is made before it', async () => {
       renderAt('/update-files?step=adjust');
-      const bar = within(await screen.findByTestId('export-bar'));
-      await waitFor(() => expect(bar.getByTestId('export-summary-talabat').textContent).toContain('3 products will change'));
-      expect(bar.queryByTestId('export-summary-snoonu')).toBeNull();
-      expect(bar.queryByTestId('export-both')).toBeNull();
-      expect(calls((u, m) => m === 'POST' && u.endsWith('/generated-files/preview')).map(c => bodyOf(c).marketplaceId)).not.toContain('snoonu');
+      await screen.findAllByTestId('adjust-row');
+      expect(screen.queryByTestId('export-bar')).toBeNull();
+      expect(calls((u, m) => m === 'POST' && u.endsWith('/generated-files/preview')).length).toBe(0);
+      fireEvent.click(screen.getByTestId('continue-to-export'));
+      await waitFor(() => expect(screen.getByTestId('export-summary-talabat').textContent).toContain('3 products will change'));
     });
 
     it('on the Snoonu tab the Export step shows and exports only Snoonu', async () => {

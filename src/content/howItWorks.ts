@@ -112,7 +112,7 @@ export const HOW_IT_WORKS = {
   ] satisfies LoopStep[],
 
   screens: [
-    { term: 'Dashboard', meaning: 'What is wrong today, for each marketplace. The “Talabat vs Snoonu” card compares the two marketplaces with each other.' },
+    { term: 'Dashboard', meaning: 'What is wrong today, for each marketplace.' },
     { term: 'Uploads', meaning: 'Upload your ERP file and the marketplace files.' },
     { term: 'Update files', meaning: 'The main screen. Three steps: Review, Adjust and Export.' },
     { term: 'Generated files', meaning: 'Every file Qorloop has made, ready to download again.' },
@@ -150,15 +150,14 @@ export const HOW_IT_WORKS = {
       id: 'fill-from', title: 'Copy values from one marketplace to the other',
       steps: [
         'Open Update files, choose the marketplace to change, and go to Adjust.',
-        'Under Fill from, choose the other marketplace.',
-        'Check the preview, then apply.',
+        'Open Bulk Actions and choose Fill from with the other marketplace.',
+        'Choose what to copy, check the preview, then apply.',
       ],
     },
     {
       id: 'compare', title: 'Compare Talabat and Snoonu',
       steps: [
-        'On the Dashboard, look at the Talabat vs Snoonu card.',
-        'Or open the Catalogue and use Compare with to show one or both marketplaces next to your own values.',
+        'Open the Catalogue and use Compare with to show one or both marketplaces next to your own values.',
       ],
     },
     {
@@ -190,7 +189,7 @@ export const HOW_IT_WORKS = {
     {
       id: 'stock-conflict', title: 'Solve a stock conflict',
       steps: [
-        'Open Stock conflicts from the Dashboard.',
+        'Open the Catalogue and choose Stock conflicts.',
         'Choose Use ERP to follow the ERP again, or Keep mine to keep the edited value.',
       ],
     },

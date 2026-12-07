@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
-import { AlertTriangle, CheckCircle2, CircleSlash, Loader2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleSlash, Loader2, Pencil, RotateCcw } from 'lucide-react';
 import type { ReconRow } from '../../api/recon';
 import type { MarketplaceValueItem, SetValues } from '../../api/marketplaceValues';
 import { priceText } from '../pricing/priceChange';
@@ -28,11 +28,21 @@ export const ExportSource: React.FC<{ item: MarketplaceValueItem }> = ({ item })
   <span data-testid="export-source" className="block text-[0.6875rem] text-gray-500">{sourceText(item, marketplaceName)}</span>
 );
 
+/** Which of the two values a row shows: the Adjust table's "Stock and price / Stock only / Price only". */
+export type EditorFields = 'all' | 'stock' | 'price';
+
+/** "Edited": the value to export was changed by hand (or copied), not taken from the catalogue. */
+export const EditedMark: React.FC = () => (
+  <span data-testid="edited-mark" className="inline-flex items-center gap-1 px-1.5 py-px rounded-md bg-blue-50 border border-blue-200 text-[0.625rem] font-semibold text-blue-800">
+    <Pencil className="w-2.5 h-2.5" aria-hidden /> Edited
+  </span>
+);
+
 /** Read-only "Value to export": what the file will write, and where it comes from. */
-export const ExportValueText: React.FC<{ item: MarketplaceValueItem }> = ({ item }) => (
+export const ExportValueText: React.FC<{ item: MarketplaceValueItem; fields?: EditorFields }> = ({ item, fields = 'all' }) => (
   <span className="inline-flex flex-col gap-0.5 text-xs">
-    <span data-testid="export-available">{item.export.available ? 'Available' : 'Unavailable'}</span>
-    <span data-testid="export-price" className="font-mono">{priceText(item.export.price)} QAR</span>
+    {fields !== 'price' && <span data-testid="export-available">{item.export.available ? 'Available' : 'Unavailable'}</span>}
+    {fields !== 'stock' && <span data-testid="export-price" className="font-bold tabular-nums text-gray-900">{priceText(item.export.price)} QAR</span>}
     <ExportSource item={item} />
   </span>
 );
@@ -48,7 +58,9 @@ export const ExportValueEditor: React.FC<{
   canEdit: boolean;
   /** In the table: Tab / Shift+Tab from the price moves to the next / previous row. */
   onTabOut?: (direction: 1 | -1) => void;
-}> = ({ row, marketplaceId, canEdit, onTabOut }) => {
+  /** Stock only shows the availability, price only the price; never the other field. */
+  fields?: EditorFields;
+}> = ({ row, marketplaceId, canEdit, onTabOut, fields = 'all' }) => {
   const uid = useId();
   const item = valuesOf(row);
   const change = useValueChange(marketplaceId);
@@ -63,7 +75,7 @@ export const ExportValueEditor: React.FC<{
   useEffect(() => { setKeep(pinned); }, [pinned]);
 
   if (!item) return <span className="text-[0.6875rem] text-gray-500">Not available on this server yet</span>;
-  if (!canEdit) return <ExportValueText item={item} />;
+  if (!canEdit) return <ExportValueText item={item} fields={fields} />;
 
   const name = marketplaceName(marketplaceId);
   const product = row.nameEn;
@@ -123,40 +135,56 @@ export const ExportValueEditor: React.FC<{
   const message = priceError ?? errors.fields.availability ?? errors.fields.reason ?? errors.general;
   const errorId = `${uid}-err`;
   const btn = (on: boolean) => `inline-flex items-center gap-1 h-7 px-2.5 text-[0.6875rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] focus-visible:z-10 ${on ? 'bg-[#027864] text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`;
+  const availabilityEdited = pending(item.overrides.availability);
+  const priceEdited = pending(item.overrides.price);
+  const showAvailability = fields !== 'price';
+  const showPrice = fields !== 'stock';
+  const edited = (showAvailability && availabilityEdited) || (showPrice && priceEdited);
 
   return (
     <div className="space-y-1.5 min-w-[12rem]" data-testid="export-editor">
-      <div role="group" aria-label={`Availability to export for ${product} on ${name}`} className="inline-flex rounded-lg border border-gray-300 overflow-hidden divide-x divide-gray-300">
-        <button type="button" aria-pressed={item.export.available} disabled={busy} onClick={() => setAvailability(true)} className={btn(item.export.available)}>
-          <CheckCircle2 className="w-3 h-3" aria-hidden /> Available
-        </button>
-        <button type="button" aria-pressed={!item.export.available} disabled={busy} onClick={() => setAvailability(false)} className={btn(!item.export.available)}>
-          <CircleSlash className="w-3 h-3" aria-hidden /> Unavailable
-        </button>
-      </div>
+      {showAvailability && (
+        <div className="flex items-center gap-2">
+          <div role="group" aria-label={`Availability to export for ${product} on ${name}`}
+            className={`inline-flex rounded-lg border overflow-hidden divide-x ${availabilityEdited ? 'border-blue-300 divide-blue-300' : 'border-gray-300 divide-gray-300'}`}>
+            <button type="button" aria-pressed={item.export.available} disabled={busy} onClick={() => setAvailability(true)} className={btn(item.export.available)}>
+              <CheckCircle2 className="w-3 h-3" aria-hidden /> Available
+            </button>
+            <button type="button" aria-pressed={!item.export.available} disabled={busy} onClick={() => setAvailability(false)} className={btn(!item.export.available)}>
+              <CircleSlash className="w-3 h-3" aria-hidden /> Unavailable
+            </button>
+          </div>
+          {!showPrice && edited && <EditedMark />}
+        </div>
+      )}
 
-      <div className="flex items-center gap-1.5">
-        <input
-          type="text" inputMode="decimal" autoComplete="off"
-          {...{ [PRICE_INPUT_ATTR]: row.productId }}
-          aria-label={`Price to export for ${product} on ${name}, QAR`}
-          aria-invalid={Boolean(priceError)} aria-describedby={message ? errorId : `${uid}-hint`}
-          value={draft} disabled={busy}
-          onChange={e => { setDraft(e.target.value); setInputError(null); setSaved(false); }}
-          onKeyDown={onPriceKey}
-          className={`w-24 h-8 px-2 text-xs font-mono border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#027864] ${priceError ? 'border-red-400' : dirty ? 'border-amber-400' : 'border-gray-300'}`}
-        />
-        <span className="text-[0.6875rem] text-gray-500">QAR</span>
-        <span id={`${uid}-hint`} className="sr-only">Press Enter to save, Escape to cancel.</span>
-        <span role="status" aria-live="polite" className="text-[0.6875rem] text-gray-500">
-          {busy ? <span className="inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" aria-hidden />Saving…</span>
-            : dirty ? 'Not saved: press Enter' : saved ? 'Saved' : ''}
-        </span>
-      </div>
+      {showPrice && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className={`inline-flex items-center h-8 rounded-lg border bg-white focus-within:ring-2 focus-within:ring-[#027864] ${priceError ? 'border-red-400' : dirty ? 'border-amber-400' : priceEdited ? 'border-blue-300 bg-blue-50/40' : 'border-gray-300'}`}>
+            <input
+              type="text" inputMode="decimal" autoComplete="off"
+              {...{ [PRICE_INPUT_ATTR]: row.productId }}
+              aria-label={`Price to export for ${product} on ${name}, QAR`}
+              aria-invalid={Boolean(priceError)} aria-describedby={message ? errorId : `${uid}-hint`}
+              value={draft} disabled={busy}
+              onChange={e => { setDraft(e.target.value); setInputError(null); setSaved(false); }}
+              onKeyDown={onPriceKey}
+              className="w-20 h-full pl-2 text-[0.8125rem] font-bold tabular-nums text-gray-900 bg-transparent rounded-l-lg focus:outline-none"
+            />
+            <span className="pr-2 text-[0.6875rem] text-gray-500">QAR</span>
+          </div>
+          {edited && <EditedMark />}
+          <span id={`${uid}-hint`} className="sr-only">Press Enter to save, Escape to cancel.</span>
+          <span role="status" aria-live="polite" className="text-[0.6875rem] text-gray-500">
+            {busy ? <span className="inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" aria-hidden />Saving…</span>
+              : dirty ? 'Not saved: press Enter' : saved ? 'Saved' : ''}
+          </span>
+        </div>
+      )}
 
       <ExportSource item={item} />
 
-      {differsFromRule(item) && (
+      {showPrice && differsFromRule(item) && (
         <p data-testid="differs-from-rule" className="flex items-center gap-1 text-[0.6875rem] text-amber-800">
           <AlertTriangle className="w-3 h-3" aria-hidden /> Differs from the rule price{item.rulePrice !== undefined ? ` (${priceText(item.rulePrice)} QAR)` : ''}
         </p>

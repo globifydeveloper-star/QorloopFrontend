@@ -7,7 +7,7 @@ export interface StoreSettings {
   timeZone: 'Asia/Qatar';
   currency: 'QAR';
   thresholds: { priceTolerance: number; stockThreshold: number; staleHours: number };
-  security: { mfaRequiredForAll: boolean; analystCanExport: boolean };
+  security: { analystCanExport: boolean };
   pricing: PricingSettings;
   revision: string;
 }

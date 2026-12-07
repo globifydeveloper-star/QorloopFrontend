@@ -8,10 +8,9 @@ import { HowItWorksView } from './components/help/HowItWorksView';
 import { AcceptInvitationPage } from './components/auth/AcceptInvitationPage';
 import { LoginPage } from './components/auth/LoginPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './components/auth/PasswordResetPages';
-import { AuthenticatorSetupPage } from './components/auth/AuthenticatorSetupPage';
 import { StepUpDialog } from './components/auth/StepUpDialog';
 import { NoAccessPage, NotFoundPage, SessionExpiredPage } from './components/auth/SystemPages';
-import { RequireAuth, Guest, AUTHENTICATOR_SETUP_PATH } from './components/auth/AuthGate';
+import { RequireAuth, Guest } from './components/auth/AuthGate';
 import { OfflineBanner } from './components/common/OfflineBanner';
 import { TeamView } from './components/views/TeamView';
 import { ActivityView } from './components/activity/ActivityView';
@@ -194,7 +193,6 @@ export default function App() {
       <Route path="/forgot-password" element={<Guest><ForgotPasswordPage /></Guest>} />
       <Route path="/password/reset" element={<ResetPasswordPage />} />
       <Route path="/session-expired" element={<SessionExpiredPage />} />
-      <Route path={AUTHENTICATOR_SETUP_PATH} element={<Guest allow="authenticator_setup_required"><AuthenticatorSetupPage /></Guest>} />
       {RETIRED_PATHS.map((path) => <Route key={path} path={path} element={<Navigate to={pathFor('dashboard')} replace />} />)}
       <Route
         path="/*"

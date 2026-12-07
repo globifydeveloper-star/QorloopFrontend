@@ -8,7 +8,7 @@ const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 2
 const settings: StoreSettings = {
   profile: { name: 'Store' }, timeZone: 'Asia/Qatar', currency: 'QAR', revision: 'a'.repeat(64),
   thresholds: { priceTolerance: 0.125, stockThreshold: 3, staleHours: 12 },
-  security: { analystCanExport: true, mfaRequiredForAll: false },
+  security: { analystCanExport: true },
   pricing: { defaultRule: { mode: 'same' }, rounding: 'exact', perMarketplaceEnabled: false, compareReferenceDefault: 'marketplace', marketplaceRules: [], order: ['offer', 'product', 'subcategory', 'category', 'marketplace', 'default'], updatedAt: null },
 };
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -53,7 +53,7 @@ describe('settings/activity/session API contracts', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/products/a%2Fb/history?cursor=opaque%2B%2F%3D');
   });
   it('reads session status without requiring a token or calling readiness', async () => {
-    const session = { state: 'authenticator_setup_required', expiresAt: '2026-11-03T10:00:00Z', idleExpiresAt: '2026-11-03T10:00:00Z', nextAction: 'setup_authenticator', securityValidUntil: null, workValidUntil: '2026-11-03T09:30:00Z' };
+    const session = { state: 'authenticated', expiresAt: '2026-11-03T10:00:00Z', idleExpiresAt: '2026-11-03T10:00:00Z', nextAction: 'none', securityValidUntil: null, workValidUntil: '2026-11-03T09:30:00Z' };
     fetchMock.mockResolvedValue(ok(session));
     expect(await authApi.session()).toEqual(session);
     expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -8,15 +8,14 @@ import { onAuthIssue, onSessionExpired } from '../../../api/client';
 import { AuthProvider } from '../../../auth/AuthContext';
 import { LoginPage } from '../LoginPage';
 
-/** Sign-in with emailed codes, authenticator codes, recovery codes and the shared-computer option (ADR 021). */
+/** Sign-in with emailed one-time codes and the shared-computer option (ADR 021). */
 const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
 const fail = (status: number, code: string, meta?: Record<string, unknown>) =>
   new Response(JSON.stringify({ error: { code, message: code, ...(meta ? { meta } : {}) }, requestId: 'req' }), { status });
 const later = (s: number) => new Date(Date.now() + s * 1000).toISOString();
 const OTP = { state: 'otp_required', challengeExpiresAt: later(600), resendAvailableAt: later(-1), maskedEmail: 's***@example.test' };
-const TOTP = { ...OTP, state: 'totp_required', resendAvailableAt: null, maskedEmail: null };
 const SESSION = { state: 'authenticated', csrfToken: 'csrf', expiresAt: later(86400) };
-const ME = { user: { id: 'u', name: 'Sara', email: 'sara@example.test' }, role: 'owner', permissions: [], tenant: { id: 't', name: 'Store', slug: 'store' }, mfaEnabled: false, expiresAt: later(86400) };
+const ME = { user: { id: 'u', name: 'Sara', email: 'sara@example.test' }, role: 'owner', permissions: [], tenant: { id: 't', name: 'Store', slug: 'store' }, expiresAt: later(86400) };
 
 type Reply = Response | ((body: unknown) => Response);
 let routes: Record<string, Reply[]>;
@@ -43,7 +42,6 @@ const mount = () => {
   render(<QueryClientProvider client={qc}><AuthProvider><MemoryRouter initialEntries={['/login?next=%2Factivity']}><Routes>
     <Route path="/login" element={<LoginPage />} />
     <Route path="/activity" element={<div>Activity page</div>} />
-    <Route path="/authenticator/setup" element={<div>Authenticator setup page</div>} />
   </Routes></MemoryRouter></AuthProvider></QueryClientProvider>);
 };
 const signIn = async (shared = false) => {
@@ -53,7 +51,7 @@ const signIn = async (shared = false) => {
   fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
 };
 const enter = (code: string) => {
-  fireEvent.change(screen.getByLabelText(/6-digit code|Recovery code/), { target: { value: code } });
+  fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: code } });
   fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
 };
 
@@ -76,16 +74,16 @@ describe('sign-in', () => {
     routes['/api/auth/login'] = [ok(OTP)]; routes['/api/auth/otp/verify'] = [ok(SESSION)];
     mount(); await signIn();
     expect(await screen.findByText('Enter the 6-digit code we emailed to s***@example.test.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Use a recovery code' })).toBeNull();
     enter('123456');
     expect(await screen.findByText('Activity page')).toBeTruthy();
     expect(bodies('/api/auth/otp/verify')).toEqual([{ code: '123456' }]);
   });
 
-  it('sends a user whose store requires an authenticator app (and who has none) to the setup screen', async () => {
+  it('does not go in when an older server asks for the removed authenticator setup', async () => {
     routes['/api/auth/login'] = [ok({ ...SESSION, state: 'authenticator_setup_required' })];
     mount(); await signIn();
-    expect(await screen.findByText('Authenticator setup page')).toBeTruthy();
+    expect(await screen.findByText(/does not support \(authenticator_setup_required\)/)).toBeTruthy();
+    expect(screen.queryByText('Activity page')).toBeNull();
   });
 
   it('shows the tries left for a wrong code and stays on the code step, without the session-expired flow', async () => {
@@ -144,24 +142,13 @@ describe('sign-in', () => {
     expect(await screen.findByText('Too many codes sent, try again in 30 s.')).toBeTruthy();
   });
 
-  it('asks an authenticator user for the app code, with "Use a recovery code"', async () => {
-    const recovery = 'A'.repeat(43);
-    routes['/api/auth/login'] = [ok(TOTP)]; routes['/api/auth/otp/recovery'] = [ok(SESSION)];
-    mount(); await signIn();
-    expect(await screen.findByText('Enter the code from your authenticator app.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Send a new code/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Use a recovery code' }));
-    enter(recovery);
-    expect(await screen.findByText('Activity page')).toBeTruthy();
-    expect(bodies('/api/auth/otp/recovery')).toEqual([{ code: recovery }]);
-    expect(fetchMock.mock.calls.some(([u]) => u === '/api/auth/otp/verify')).toBe(false);
-  });
-
-  it('never calls the removed MFA routes', async () => {
-    routes['/api/auth/login'] = [ok(TOTP)]; routes['/api/auth/otp/verify'] = [ok(SESSION)];
-    mount(); await signIn(); await screen.findByLabelText('6-digit code'); enter('123456');
+  it('never calls the removed MFA, authenticator or recovery-code routes', async () => {
+    routes['/api/auth/login'] = [ok(OTP)]; routes['/api/auth/otp/verify'] = [ok(SESSION)];
+    mount(); await signIn(); await screen.findByLabelText('6-digit code');
+    expect(screen.queryByRole('button', { name: 'Use a recovery code' })).toBeNull();
+    enter('123456');
     await screen.findByText('Activity page');
-    expect(fetchMock.mock.calls.filter(([u]) => String(u).includes('/mfa/'))).toEqual([]);
+    expect(fetchMock.mock.calls.filter(([u]) => /\/mfa\/|\/authenticator|\/otp\/recovery/.test(String(u)))).toEqual([]);
   });
 
   it('does not go in when an older server answers with a sign-in step this app does not know (mfa_required)', async () => {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { ApiError } from '../../api/client';
 import { Field } from './controls';
 
@@ -64,14 +64,12 @@ export const ResendButton: React.FC<{ resendAvailableAt: string | null; pending:
   );
 };
 
-/** The six-digit code field, or (authenticator users) the recovery-code field. */
-export const CodeField: React.FC<{ mode: 'code' | 'recovery'; value: string; onChange: (v: string) => void; error?: string; id?: string }> = ({ mode, value, onChange, error, id }) => (
+/** The six-digit emailed code. */
+export const CodeField: React.FC<{ value: string; onChange: (v: string) => void; error?: string; id?: string }> = ({ value, onChange, error, id }) => (
   <Field
-    key={mode} id={id} label={mode === 'code' ? '6-digit code' : 'Recovery code'} icon={mode === 'code' ? ShieldCheck : KeyRound}
-    inputMode={mode === 'code' ? 'numeric' : 'text'} autoComplete={mode === 'code' ? 'one-time-code' : 'off'} spellCheck={false}
-    maxLength={mode === 'code' ? 6 : undefined} value={value} onChange={v => onChange(mode === 'code' ? digits(v) : v)} error={error} required autoFocus
+    id={id} label="6-digit code" icon={ShieldCheck} inputMode="numeric" autoComplete="one-time-code" spellCheck={false}
+    maxLength={6} value={value} onChange={v => onChange(digits(v))} error={error} required autoFocus
   />
 );
 
-/** Recovery codes are 43 URL-safe characters (backend `token`). */
-export const codeReady = (mode: 'code' | 'recovery', value: string) => (mode === 'code' ? value.length === 6 : /^[A-Za-z0-9_-]{43}$/.test(value.trim()));
+export const codeReady = (value: string) => value.length === 6;

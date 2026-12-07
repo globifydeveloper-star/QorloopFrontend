@@ -37,7 +37,6 @@ export const StepUpDialog: React.FC = () => {
 };
 
 const StepUpBody: React.FC<{ window?: string; onDone: () => void; onCancel: () => void }> = ({ window, onDone, onCancel }) => {
-  const [mode, setMode] = useState<'code' | 'recovery'>('code');
   const [code, setCode] = useState('');
   const [started, setStarted] = useState<StepUpStart | null>(null);
   /** The current code can no longer be used (too many wrong tries, or expired): a new one has to be asked for. */
@@ -50,7 +49,7 @@ const StepUpBody: React.FC<{ window?: string; onDone: () => void; onCancel: () =
     onError: e => setStarted(s => (s ? { ...s, resendAvailableAt: resendAfterLimit(e, s.resendAvailableAt) } : s)),
   });
   const verify = useMutation({
-    mutationFn: () => authApi.verifyStepUp(mode === 'code' ? { code } : { recoveryCode: code.trim() }),
+    mutationFn: () => authApi.verifyStepUp(code),
     onSuccess: onDone,
     onError: e => { setCode(''); if (endsSignIn(e)) setSpent(true); },
   });
@@ -59,7 +58,6 @@ const StepUpBody: React.FC<{ window?: string; onDone: () => void; onCancel: () =
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!asked.current) { asked.current = true; start.mutate(); } }, []);
 
-  const app = started?.method === 'totp';
   const error = verify.error ?? start.error;
   const busy = verify.isPending;
   return (
@@ -71,32 +69,24 @@ const StepUpBody: React.FC<{ window?: string; onDone: () => void; onCancel: () =
             <div>
               <h2 id="step-up-title" className="text-base font-bold text-gray-900">Confirm it's you</h2>
               <p id="step-up-text" className="text-xs text-gray-500">
-                {!started ? 'Preparing a code…'
-                  : app ? (mode === 'code' ? 'Enter the code from your authenticator app.' : 'Enter one of your recovery codes. Each works once.')
-                  : `Enter the 6-digit code we emailed to ${started.maskedEmail ?? 'your work email'}.`}
+                {!started ? 'Preparing a code…' : `Enter the 6-digit code we emailed to ${started.maskedEmail || 'your work email'}.`}
                 {window && WINDOW_NOTE[window] ? ' ' + WINDOW_NOTE[window] : ''}
               </p>
             </div>
           </div>
           <button type="button" onClick={onCancel} disabled={busy} aria-label="Close" className="text-gray-400 hover:text-gray-600 disabled:opacity-40"><X className="w-4 h-4" /></button>
         </div>
-        <form onSubmit={e => { e.preventDefault(); if (started && !spent && codeReady(mode, code)) verify.mutate(); }} className="space-y-4 px-6 py-5" noValidate>
+        <form onSubmit={e => { e.preventDefault(); if (started && !spent && codeReady(code)) verify.mutate(); }} className="space-y-4 px-6 py-5" noValidate>
           {!started && start.isPending && <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 className="w-4 h-4 animate-spin" /> Sending a code…</p>}
-          {started && !spent && <CodeField id="step-up-code" mode={mode} value={code} onChange={setCode} />}
+          {started && !spent && <CodeField id="step-up-code" value={code} onChange={setCode} />}
           <FormError error={error} message={codeErrorMessage(error, 'step-up') ?? undefined} />
-          {started && !spent && <SubmitButton pending={busy} disabled={!codeReady(mode, code)}>Confirm</SubmitButton>}
-          {(!started && start.isError) || (spent && app) ? (
+          {started && !spent && <SubmitButton pending={busy} disabled={!codeReady(code)}>Confirm</SubmitButton>}
+          {!started && start.isError ? (
             <button type="button" onClick={() => start.mutate()} disabled={start.isPending} className="w-full h-11 rounded-[0.625rem] text-sm font-semibold border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60">
               Try again
             </button>
           ) : null}
-          {started && (app
-            ? !spent && (
-              <button type="button" onClick={() => { setMode(m => (m === 'code' ? 'recovery' : 'code')); setCode(''); verify.reset(); }} className="block mx-auto text-[0.8125rem] font-semibold text-[#027864] hover:underline">
-                {mode === 'code' ? 'Use a recovery code' : 'Use my authenticator app instead'}
-              </button>
-            )
-            : <ResendButton what="this confirmation" resendAvailableAt={started.resendAvailableAt} pending={start.isPending} onResend={() => start.mutate()} />)}
+          {started && <ResendButton what="this confirmation" resendAvailableAt={started.resendAvailableAt} pending={start.isPending} onResend={() => start.mutate()} />}
           <button type="button" onClick={onCancel} disabled={busy} className="block mx-auto text-xs font-semibold text-gray-500 hover:underline disabled:opacity-40">Cancel</button>
         </form>
       </div>

@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { generate } from 'otplib';
 
 /**
  * The only non-browser access the tests have: reading single-use tokens that production sends by email.
@@ -32,20 +31,4 @@ export function emailedCode(slug: string, email: string): string {
   return token;
 }
 
-/**
- * The server rejects a TOTP time step it has already accepted (replay protection), so every code we submit
- * must come from a later step than the previous one. Steps are 30 s; the server tolerates one step either side.
- */
-let lastStep = 0;
-export async function totp(secret: string): Promise<string> {
-  for (;;) {
-    const current = Math.floor(Date.now() / 30_000);
-    const step = Math.max(current, lastStep + 1);
-    if (step <= current + 1) {
-      lastStep = step;
-      return generate({ secret, epoch: step * 30 });
-    }
-    await new Promise(r => setTimeout(r, 1000));
-  }
-}
 export const PASSWORD = 'Correct horse battery staple!';

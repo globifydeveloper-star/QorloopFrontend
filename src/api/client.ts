@@ -199,7 +199,7 @@ function failure(res: Response, json: unknown, expectUnauthorized?: boolean, exp
   if (!expectUnauthorized && !expectedCodes?.includes(error.code)) {
     // 401 SESSION_EXPIRED also means "this device's trust ended": either way, sign in again.
     if (res.status === 401) sessionExpiredListeners.forEach(fn => fn());
-    if (res.status === 401 || (res.status === 403 && ['AUTHENTICATOR_SETUP_REQUIRED', 'CSRF_REQUIRED'].includes(error.code)))
+    if (res.status === 401 || (res.status === 403 && error.code === 'CSRF_REQUIRED'))
       authIssueListeners.forEach(fn => fn(error));
   }
   return error;

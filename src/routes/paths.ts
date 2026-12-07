@@ -67,7 +67,7 @@ export function matchView(pathname: string): { view: ViewType; id?: string } | n
  */
 export const CONNECTED_VIEWS: ReadonlySet<ViewType> = new Set<ViewType>([
   'team',
-  ...(realUploadsEnabled() ? (['uploads', 'upload-review', 'column-mapping'] as const) : []),
+  ...(realUploadsEnabled() ? (['uploads', 'upload-review', 'column-mapping', 'templates'] as const) : []),
   ...(realCatalogueEnabled() ? (['catalogue', 'product-detail', 'new-products', 'stock-conflicts', 'categories', 'category-detail'] as const) : []),
   ...(realReconEnabled() ? (['dashboard', 'reports', 'reports-stock', 'reports-price-discrepancies'] as const) : []),
   ...(realPricingEnabled() ? (['markups'] as const) : []),

@@ -29,7 +29,7 @@ describe('real URLs for every screen', () => {
   };
   it('only the screens wired to the real backend are marked connected', async () => {
     expect(await connectedWith('')).toEqual(['team']);
-    expect(await connectedWith('true')).toEqual(['team', 'uploads', 'upload-review', 'column-mapping']);
+    expect(await connectedWith('true')).toEqual(['team', 'uploads', 'upload-review', 'column-mapping', 'templates']);
     expect(CONNECTED_VIEWS.has('team')).toBe(true);
     expect(VIEW_PERMISSION.team).toBe('team.view');
   });

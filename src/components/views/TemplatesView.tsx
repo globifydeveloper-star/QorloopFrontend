@@ -4,6 +4,8 @@ import { useApp } from '../../context/AppContext';
 import { MarketplaceBadge } from '../common/MarketplaceBadge';
 import { useDemo, ERP_FIELDS, MARKETPLACE_FIELDS } from '../../demo';
 import type { MarketplaceId, SourceId } from '../../demo';
+import { realUploadsEnabled } from '../../lib/features';
+import { RealTemplatesView } from '../templates/RealTemplatesView';
 
 const MP_NAMES: Record<MarketplaceId, string> = {
   talabat: 'Talabat',
@@ -14,7 +16,10 @@ const MP_NAMES: Record<MarketplaceId, string> = {
 
 const SOURCE_NAMES: Record<SourceId, string> = { erp: 'ERP', ...MP_NAMES };
 
-export const TemplatesView: React.FC = () => {
+/** Real file mappings (GET/PUT /api/templates) when uploads use the real backend; otherwise the demo screen. */
+export const TemplatesView: React.FC = () => (realUploadsEnabled() ? <RealTemplatesView /> : <DemoTemplatesView />);
+
+const DemoTemplatesView: React.FC = () => {
   const { showToast, navigate } = useApp();
   const { state, editMapping } = useDemo();
   const [loading, setLoading] = useState<SourceId | null>(null);

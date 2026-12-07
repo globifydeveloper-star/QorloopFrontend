@@ -85,7 +85,9 @@ export const RealColumnMappingView: React.FC = () => {
               fields={fields}
               missingRequired={suggestion?.missingRequired ?? []}
               initialMapping={suggested}
-              initialTemplateName=""
+              // Pre-filled ("Talabat export", "ERP item master") so the layout is saved by default: the next file with
+              // these columns is then read without asking, and the source shows as set up under Templates. Clearing the
+              // name maps this one file only.
               requireTemplateName={false}
               onSave={(m, n) => void save(m, n)}
               onCancel={() => navigate('/uploads')}

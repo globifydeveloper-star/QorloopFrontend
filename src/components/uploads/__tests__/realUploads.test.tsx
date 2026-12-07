@@ -820,8 +820,25 @@ describe('column mapping (real mode)', () => {
 
     await waitFor(() => expect(calls(u => u.endsWith('/mapping'))).toHaveLength(1));
     const body = JSON.parse(String((calls(u => u.endsWith('/mapping'))[0][1] as RequestInit).body));
-    expect(body).toEqual({ fields: { barcode: 'EAN', price: 'Selling Price', stock: 'Qty' } });
+    // the layout is saved by default under a pre-filled name, so the source shows as set up under Templates
+    expect(body).toEqual({ fields: { barcode: 'EAN', price: 'Selling Price', stock: 'Qty' }, saveAs: 'Talabat export' });
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/uploads/review?upload=up_1'));
+  });
+
+  it('clearing the mapping name maps this file only (no saveAs) and says so', async () => {
+    handler = (url, init) => {
+      if (url === '/api/uploads/up_1') return json(200, { data: mappingUpload(0.9) });
+      if (url === '/api/uploads/up_1/mapping' && init.method === 'POST') return json(200, { data: rec('processing') });
+      return undefined;
+    };
+    renderAt('/uploads/mapping?upload=up_1', <ColumnMappingView />);
+    const name = await screen.findByDisplayValue('Talabat export');
+    fireEvent.change(name, { target: { value: '  ' } });
+    expect(screen.getByText(/this mapping is used for this file only and is not saved/)).toBeTruthy();
+    fireEvent.change(within(screen.getByText('Stock').closest('tr')!).getByRole('combobox'), { target: { value: 'Qty' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await waitFor(() => expect(calls(u => u.endsWith('/mapping'))).toHaveLength(1));
+    expect(JSON.parse(String((calls(u => u.endsWith('/mapping'))[0][1] as RequestInit).body))).toEqual({ fields: { barcode: 'EAN', price: 'Selling Price', stock: 'Qty' } });
   });
 
   it('asks the user to check a low-confidence suggestion', async () => {

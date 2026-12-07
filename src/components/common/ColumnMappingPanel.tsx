@@ -123,7 +123,9 @@ export const ColumnMappingPanel: React.FC<ColumnMappingPanelProps> = ({
           className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#027864]"
         />
         <p className="text-[0.6875rem] text-gray-500">
-          Qorloop will recognise this file layout automatically on future uploads.
+          {templateName.trim()
+            ? 'Qorloop will recognise this file layout automatically on future uploads.'
+            : 'With no name, this mapping is used for this file only and is not saved: the next file will ask again.'}
         </p>
       </div>
 

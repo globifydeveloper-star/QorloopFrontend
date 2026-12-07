@@ -68,9 +68,10 @@ export const RealUploadsHistoryView: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="inline-flex px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-800">{SOURCE_LABELS[up.source] ?? up.source}</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="font-semibold text-gray-900">{up.fileName}</span>
-                      <span className="text-[0.6875rem] text-gray-400 ml-1.5">({formatBytes(up.size)})</span>
+                    {/* Long exported names wrap (anywhere, they rarely have spaces) so the Status column stays on screen. */}
+                    <td className="px-6 py-4 max-w-[22rem]">
+                      <span className="font-semibold text-gray-900 break-all" title={up.fileName}>{up.fileName}</span>
+                      <span className="text-[0.6875rem] text-gray-400 ml-1.5 whitespace-nowrap">({formatBytes(up.size)})</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">{up.contains === 'full' ? 'Full catalogue' : 'Partial update'}</td>
                     <td className="px-6 py-4 min-w-[11.25rem]">

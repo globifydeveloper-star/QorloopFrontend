@@ -11,6 +11,7 @@ import type { UploadContains, UploadDetail, UploadSource } from '../../api/types
 import { invalidateOnboarding } from '../onboarding/shared';
 import { SOURCE_LABELS, StatusProgress, UPLOADS_LIST_KEY, errorText, failureCopy, formatBytes, uploadKey, uploadPath, useUploadStatus } from './shared';
 import { useOnboardingProgress } from '../onboarding/OnboardingChecklist';
+import { recomputeAfterUpload } from '../recon/shared';
 import { qatarDateTime } from '../../lib/format';
 
 type Phase =
@@ -86,6 +87,7 @@ export const RealUploadModal: React.FC = () => {
       invalidateOnboarding(qc);
       closeUploadModal();
       showToast('Your ERP file was uploaded. Your products are now in Qorloop.', 'success');
+      if (can('pricing.edit')) void recomputeAfterUpload(qc);
       navigate('/');
       return;
     }

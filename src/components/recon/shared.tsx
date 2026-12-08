@@ -89,6 +89,22 @@ export function expectRecompute(qc: QueryClient) {
   void qc.invalidateQueries({ queryKey: ['recon', 'rows'] });
 }
 
+/**
+ * Runs the comparison after an upload was applied: POST /api/recon/recompute, then polls the summary as after "Run
+ * comparison" (the Dashboard shows its progress banner). Resolves false, without throwing, when it could not start.
+ */
+export async function recomputeAfterUpload(qc: QueryClient): Promise<boolean> {
+  try {
+    await reconApi.recompute();
+  } catch (e) {
+    console.error('[recon] starting the comparison after an upload failed', e);
+    return false;
+  }
+  expectRecompute(qc);
+  invalidateOnboarding(qc);
+  return true;
+}
+
 /** POST /api/recon/recompute (pricing.edit); marks a recompute pending against the summary currently shown. */
 export function useRecompute(summary: ReconSummary | undefined) {
   const qc = useQueryClient();

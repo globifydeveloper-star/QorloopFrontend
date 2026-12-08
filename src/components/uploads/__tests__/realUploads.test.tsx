@@ -423,6 +423,22 @@ describe('confirm and apply (real mode)', () => {
     expect(lastClient.getQueryState(ONBOARDING_KEY)?.isInvalidated).toBe(true);
     expect(applies()).toHaveLength(1);
     document.cookie = 'qorloop.csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    // Without pricing.edit the comparison is not started.
+    expect(calls(u => u === '/api/recon/recompute')).toHaveLength(0);
+  }, 10_000);
+
+  it('runs the comparison once the applied upload lands, for a user who can run it', async () => {
+    perms.add('pricing.edit');
+    try {
+      afterApply = [rec('applied', { summary, appliedAt: '2026-10-30T09:00:00.000Z' })];
+      fireEvent.click(await open());
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Apply changes' }));
+      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'), { timeout: 3500 });
+      await waitFor(() => expect(calls((u, m) => u === '/api/recon/recompute' && m === 'POST')).toHaveLength(1));
+      expect(app.showToast).toHaveBeenCalledWith('Changes from talabat.xlsx were applied to the catalogue. Running the comparison…');
+    } finally {
+      perms.delete('pricing.edit');
+    }
   }, 10_000);
 
   it('a failed (rolled back) apply shows the backend message and Retry, which asks again and re-sends', async () => {

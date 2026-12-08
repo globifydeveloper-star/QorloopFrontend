@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Ban, Barcode, Boxes, Copy, Eye, MoreVertical, ChevronDown, FolderInput, FolderTree, Info, Layers, Package, Percent, Search, SlidersHorizontal, Sparkles, Tag, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Ban, Barcode, Boxes, Copy, Eye, MoreVertical, ChevronDown, FolderInput, FolderTree, Info, Layers, Menu, Package, Percent, Search, SlidersHorizontal, Sparkles, Tag, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { MARKETPLACES_DIFFER, PRODUCT_TABS, type MarketplaceStatusFilter, type MarketplacesDiffer, type ProductItem, type ProductTab } from '../../api/products';
 import { useApp } from '../../context/AppContext';
@@ -105,6 +105,54 @@ const BulkActionsMenu: React.FC<{ children: (close: () => void) => React.ReactNo
 };
 
 /**
+ * The catalogue's status tabs (All … Missing from ERP | Blocked) behind a burger button that names the chosen one.
+ * The panel is a vertical tab list; it closes on a choice, Escape or a click outside.
+ */
+const StatusMenu: React.FC<{
+  current: string;
+  options: { key: string; label: string; selected: boolean; choose: () => void }[];
+}> = ({ current, options }) => {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', outside);
+    return () => document.removeEventListener('mousedown', outside);
+  }, [open]);
+  return (
+    <div ref={root} className="relative inline-block" onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); button.current?.focus(); } }}>
+      <button
+        ref={button} type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(o => !o)}
+        className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50"
+      >
+        <Menu className="w-4 h-4 text-gray-500" aria-hidden="true" />
+        <span className="text-gray-500 font-medium">Status:</span>
+        <span className="text-[#027864]">{current}</span>
+        <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          role="tablist" aria-label="Product status" aria-orientation="vertical"
+          className="absolute left-0 z-20 mt-1.5 w-60 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg"
+        >
+          {options.map(o => (
+            <button
+              key={o.key} type="button" role="tab" aria-selected={o.selected}
+              onClick={() => { o.choose(); setOpen(false); button.current?.focus(); }}
+              className={`block w-full text-left px-3.5 py-2 text-xs font-semibold ${o.selected ? 'bg-[#027864]/10 text-[#027864]' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
  * A product row's ⋮ options menu. The panel is fixed to the viewport (placed under the button, or above it near the
  * bottom of the screen) so the table's scroll box never clips it. Closes on a choice, Escape, a click outside or scroll.
  */
@@ -201,6 +249,7 @@ const MenuItem: React.FC<{
 const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolean) => void }> = ({ showBlocked, onShowBlocked }) => {
   const { can } = useAuth();
   const blockedCount = useBlockedCount();
+  const blockedLabel = `Blocked${typeof blockedCount.data === 'number' ? ` (${blockedCount.data.toLocaleString('en-US')})` : ''}`;
   const [tab, setTab] = useState<ProductTab>('all');
   const [search, setSearch] = useState('');
   // "" = all; "c:<id>" = a category; "s:<id>" = a subcategory
@@ -394,27 +443,18 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
       {/* The product list fills the page edge to edge: no card around it. */}
       <div data-testid="catalogue-list" className="-mx-4 sm:-mx-8 bg-white border-y border-gray-200">
 
-        <div role="tablist" aria-label="Product status" className="flex flex-wrap gap-1 px-4 pt-3 border-b border-gray-100">
-          {PRODUCT_TABS.map(t => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={!showBlocked && tab === t}
-              onClick={() => { setTab(t); if (showBlocked) onShowBlocked(false); }}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${!showBlocked && tab === t ? 'border-[#027864] text-[#027864]' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
-            >
-              {TAB_LABELS[t]}{counts ? ` (${counts[t]})` : ''}
-            </button>
-          ))}
-          {/* Blocked products are left out of every tab before it; this one lists them (its number ignores the search). */}
-          <button
-            role="tab"
-            aria-selected={showBlocked}
-            onClick={() => onShowBlocked(true)}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${showBlocked ? 'border-[#027864] text-[#027864]' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
-          >
-            {`Blocked${typeof blockedCount.data === 'number' ? ` (${blockedCount.data.toLocaleString('en-US')})` : ''}`}
-          </button>
+        <div className="px-4 py-3 border-b border-gray-100">
+          <StatusMenu
+            current={showBlocked ? blockedLabel : `${TAB_LABELS[tab]}${counts ? ` (${counts[tab]})` : ''}`}
+            options={[
+              ...PRODUCT_TABS.map(t => ({
+                key: t, label: `${TAB_LABELS[t]}${counts ? ` (${counts[t]})` : ''}`, selected: !showBlocked && tab === t,
+                choose: () => { setTab(t); if (showBlocked) onShowBlocked(false); },
+              })),
+              // Blocked products are left out of every tab before it; this one lists them (its number ignores the search).
+              { key: 'blocked', label: blockedLabel, selected: showBlocked, choose: () => onShowBlocked(true) },
+            ]}
+          />
         </div>
 
         {showBlocked ? <BlockedProductsView embedded /> : (<>

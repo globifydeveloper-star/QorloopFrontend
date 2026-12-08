@@ -99,6 +99,11 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
+const statusTabs = () => {
+  if (!screen.queryByRole('tablist', { name: 'Product status' })) fireEvent.click(screen.getByRole('button', { name: /^Status:/ }));
+  return within(screen.getByRole('tablist', { name: 'Product status' }));
+};
+
 describe('catalogue (CAT-001)', () => {
   it('shows a skeleton, then rows with barcode, names, ERP price/stock, status in words and category', async () => {
     let release!: () => void;
@@ -128,7 +133,7 @@ describe('catalogue (CAT-001)', () => {
     expect(row2.getByText('No Arabic name')).toBeTruthy();
     expect(r.getByRole('link', { name: 'Product 1' }).getAttribute('href')).toBe('/catalogue/1');
 
-    expect(within(screen.getByRole('tablist', { name: 'Product status' })).getAllByRole('tab').map(t => t.textContent)).toEqual(
+    expect(statusTabs().getAllByRole('tab').map(t => t.textContent)).toEqual(
       ['All (3)', 'Active (2)', 'Inactive (0)', 'New (1)', 'Missing from ERP (0)', 'Blocked']);
   });
 
@@ -150,7 +155,7 @@ describe('catalogue (CAT-001)', () => {
     expect(screen.getByText('Product 1')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('tab', { name: /New/ }));
+    fireEvent.click(statusTabs().getByRole('tab', { name: /New/ }));
     await waitFor(() => expect(params(calls(isList).at(-1)![0] as string)).toMatchObject({ tab: 'new' }));
 
     const search = screen.getByRole('searchbox', { name: 'Search products' });
@@ -411,7 +416,7 @@ describe('catalogue: Active / Inactive switch (PATCH /api/products/:id { status 
   const isPatch = (id: string) => (u: string, m: string) => m === 'PATCH' && u === `/api/products/${id}`;
   const listWith = (...items: ProductItem[]): Handler => (u, i) =>
     (isList(u, i.method ?? 'GET') ? ok({ items, nextCursor: null, counts: counts() }) : undefined);
-  const tabNames = () => within(screen.getByRole('tablist', { name: 'Product status' })).getAllByRole('tab').map(t => t.textContent);
+  const tabNames = () => statusTabs().getAllByRole('tab').map(t => t.textContent);
 
   it('turns an active product off with expectedUpdatedAt; the row stays, its pill and the tab counts move', async () => {
     handler = (u, i) => {
@@ -557,7 +562,7 @@ describe('catalogue: marketplace values from a Dashboard link (GET /api/products
     expect(screen.queryByRole('checkbox', { name: 'Only mismatches' })).toBeNull();
     expect(search()).toBe('');
     // The status tabs and their counts stay.
-    expect(screen.getByRole('tab', { name: 'All (3)' })).toBeTruthy();
+    expect(statusTabs().getByRole('tab', { name: 'All (3)' })).toBeTruthy();
   });
 
   it('a link naming one marketplace adds its availability, price and Compared badges next to the catalogue values, read-only', async () => {
@@ -571,7 +576,7 @@ describe('catalogue: marketplace values from a Dashboard link (GET /api/products
     expect(search()).toBe('?marketplace=talabat');
     // The existing columns stay, with their names; the status tab counts too.
     expect(headers()).toEqual(['Barcode', 'Name', 'ERP price', 'ERP stock', 'Catalogue stock', 'Availability on Talabat', 'Price on Talabat', 'Compared', 'Status', 'Category', 'Options']);
-    expect(screen.getByRole('tab', { name: 'All (3)' })).toBeTruthy();
+    expect(statusTabs().getByRole('tab', { name: 'All (3)' })).toBeTruthy();
 
     const r1 = within(screen.getByText('Product 1').closest('tr')!);
     expect(within(r1.getByTestId('mp-availability-cell')).getByText('Available')).toBeTruthy();

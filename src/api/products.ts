@@ -117,9 +117,12 @@ export type MarketplacesDiffer = 'any' | 'price' | 'availability';
 export const MARKETPLACES_DIFFER: readonly MarketplacesDiffer[] = ['any', 'price', 'availability'];
 
 export type MarketplaceComparison = 'in_sync' | 'mismatch' | 'not_in_file' | 'not_applicable';
-/** The list filter: every comparison except not_applicable. */
-export type MarketplaceStatusFilter = 'mismatch' | 'in_sync' | 'not_in_file';
-export const MARKETPLACE_STATUS_FILTERS: readonly MarketplaceStatusFilter[] = ['mismatch', 'in_sync', 'not_in_file'];
+/**
+ * The list filter: every comparison except not_applicable, plus `not_listed`: exactly the Dashboard's "Missing products"
+ * (not in the file although active, ERP-active and in the latest ERP file), a subset of not_in_file.
+ */
+export type MarketplaceStatusFilter = 'mismatch' | 'in_sync' | 'not_in_file' | 'not_listed';
+export const MARKETPLACE_STATUS_FILTERS: readonly MarketplaceStatusFilter[] = ['mismatch', 'in_sync', 'not_in_file', 'not_listed'];
 export type MarketplaceStockIssue = 'available_but_out_of_stock' | 'unavailable_but_in_stock';
 export type MarketplacePriceIssue = 'marketplace_price_higher' | 'marketplace_price_lower';
 

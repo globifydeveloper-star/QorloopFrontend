@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, Box, ChevronRight, CircleAlert, CircleCheck, CircleMinus, Clock, Package, PackageMinus, RotateCw, ShoppingBag, Slash, Tag,
+  AlertTriangle, ArrowRight, Box, ChevronRight, CircleAlert, CircleCheck, CircleMinus, Clock, Package, PackageMinus, ShoppingBag, Slash, Tag,
   TriangleAlert, Upload,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -9,8 +9,6 @@ import { useAuth } from '../../auth/AuthContext';
 import type { ReconMarketplaceSummary, ReconReference } from '../../api/recon';
 import { pathFor } from '../../routes/paths';
 import { realCatalogueEnabled } from '../../lib/features';
-import { CompareAgainstToggle } from '../common/CompareAgainstToggle';
-import { AdvancedDisclosure, useAdvanced } from '../common/AdvancedDisclosure';
 import { ActiveOffersDashboard } from '../pricing/ActiveOffersDashboard';
 import { EmptyState, ErrorState, LoadingState } from '../common/States';
 import { HOW_IT_WORKS } from '../../content/howItWorks';
@@ -18,7 +16,7 @@ import { QuickEditButton, QuickEditDrawer, rowClickOpens } from './QuickEditDraw
 import { stockFileLink } from './stockFileLink';
 import {
   NoReconAccess, RecomputeBanner, REFERENCE_IN_TEXT, RowValues, STOCK_ISSUE_META, fileNote, freshnessText, marketplaceName, qatarDateTime,
-  reconErrorText, useRecompute, useRecomputeState, useReconRows, useReconSummary,
+  useRecomputeState, useReconRows, useReconSummary,
 } from './shared';
 
 /** Rows shown under "Most urgent stock issues"; the full list is the stock report. */
@@ -37,15 +35,10 @@ export const RealDashboardView: React.FC = () => {
 const Dashboard: React.FC = () => {
   const { openUploadModal, showToast } = useApp();
   const { can } = useAuth();
-  // Without Advanced the Dashboard compares with Catalogue pricing. Inside it, undefined is the store's default (pricing
-  // settings); the server names it in the reply.
-  const [advanced] = useAdvanced();
-  const [chosen, setRequested] = useState<ReconReference | undefined>(undefined);
-  const requested: ReconReference | undefined = advanced ? chosen : 'marketplace';
-  const summary = useReconSummary(requested);
+  // The Dashboard always compares with Catalogue pricing.
+  const reference: ReconReference = 'marketplace';
+  const summary = useReconSummary(reference);
   const recomputeState = useRecomputeState();
-  const recompute = useRecompute(summary.data);
-  const reference = requested ?? summary.data?.reference;
   const [selected, setSelected] = useState<string | undefined>(undefined);
 
   // The pending recompute clears when a newer summary arrives.
@@ -54,10 +47,6 @@ const Dashboard: React.FC = () => {
     if (wasPending.current && !recomputeState) showToast('The comparison is up to date', 'success');
     wasPending.current = Boolean(recomputeState && !recomputeState.timedOut);
   }, [recomputeState, showToast]);
-
-  const runRecompute = () => recompute.mutate(undefined, {
-    onError: e => showToast(`We could not start the comparison: ${reconErrorText(e)}`, 'error'),
-  });
 
   const data = summary.data;
   const connected = data?.marketplaces.filter(m => m.hasData).length ?? 0;
@@ -84,18 +73,6 @@ const Dashboard: React.FC = () => {
             </span>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <AdvancedDisclosure id="dashboard-advanced">
-              <CompareAgainstToggle value={reference} onChange={setRequested} disabled={!reference} />
-            </AdvancedDisclosure>
-            {can('pricing.edit') && (
-              <button
-                onClick={runRecompute}
-                disabled={recompute.isPending || Boolean(recomputeState && !recomputeState.timedOut)}
-                className="inline-flex items-center gap-2 h-9 px-3.5 text-xs font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-              >
-                <RotateCw className="w-3.5 h-3.5" aria-hidden /> Run comparison
-              </button>
-            )}
             {can('uploads.upload') && (
               <button onClick={() => openUploadModal()} className="inline-flex items-center gap-2 h-9 px-3.5 text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F] rounded-lg">
                 <Upload className="w-3.5 h-3.5" aria-hidden /> Upload file

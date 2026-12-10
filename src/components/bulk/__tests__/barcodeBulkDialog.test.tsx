@@ -96,7 +96,7 @@ const rowOf = (d: ReturnType<typeof within>, text: string) => within(d.getAllByT
 describe('barcode bulk update: paste and match', () => {
   it('a paste is looked up at once: exact matches in pasted order, duplicates removed, unmatched barcodes shown as "Product not found"', async () => {
     const d = await open('Bulk price change…', 'Bulk price change');
-    expect(d.getByRole('textbox', { name: 'Barcodes' }).getAttribute('placeholder')).toBe('Paste barcodes here (one barcode per line)');
+    expect(d.getByRole('textbox', { name: 'Barcodes' }).getAttribute('placeholder')).toContain('Paste barcodes here, one per line, optionally with the new price next to each');
     paste(d, '6538\n\n 6686 \n6538\n9999\nBarcode');
 
     expect(await d.findByTestId('match-summary')).toBeTruthy();
@@ -117,6 +117,24 @@ describe('barcode bulk update: paste and match', () => {
     expect(within(rows[0]).getByTestId('row-status').textContent).toBe('No change');
     expect((d.getByRole('button', { name: 'Review changes (0)' }) as HTMLButtonElement).disabled).toBe(true);
     expect(d.getByTestId('price-impact').textContent).toContain('every marketplace you sell on: Talabat and Snoonu');
+  });
+
+  it('barcodes pasted with their new price (two Excel columns) start each row at its own pasted price', async () => {
+    const d = await open('Bulk price change…', 'Bulk price change');
+    paste(d, 'Barcode\tPrice\n6538\t77.77\n6686\t88.5\n');
+
+    expect(await d.findByTestId('match-summary')).toBeTruthy();
+    expect(d.getByTestId('pasted-values').textContent).toContain('2 barcodes came with a pasted value');
+    const rows = d.getAllByTestId('bulk-row');
+    expect(rows.map(r => (r.querySelector('input[data-cell]') as HTMLInputElement).value)).toEqual(['77.77', '88.5']);
+    expect(rows.map(r => within(r).getByTestId('row-status').textContent)).toEqual(['Ready', 'Ready']);
+    expect((d.getByRole('button', { name: 'Review changes (2)' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('block / unblock reads barcodes only: a pasted second column is ignored', async () => {
+    const d = await open('Block or unblock…', 'Block or unblock products');
+    expect(d.queryByTestId('paste-columns-hint')).toBeNull();
+    expect(d.getByRole('textbox', { name: 'Barcodes' }).getAttribute('placeholder')).toBe('Paste barcodes here (one barcode per line)');
   });
 
   it('"Paste Again" goes back to the barcodes; the rows ticked in the catalogue can be used instead of pasting', async () => {

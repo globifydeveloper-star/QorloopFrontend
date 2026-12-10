@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProductItem } from '../../../api/products';
 import {
-  BULK_BARCODES_MAX, fillSelected, lookupBarcode, normalizeBarcode, parseBarcodes, rowState, tally, type BulkRow, type RowContext,
+  BULK_BARCODES_MAX, fillSelected, initialValue, lookupBarcode, normalizeBarcode, parseBarcodes, rowState, tally, type BulkRow, type RowContext,
 } from '../barcodeBulk';
 
 const prod = (id: string, over: Partial<ProductItem> = {}): ProductItem => ({
@@ -59,6 +59,54 @@ describe('parseBarcodes', () => {
     const p = parseBarcodes(Array.from({ length: BULK_BARCODES_MAX + 3 }, (_, i) => String(1000 + i)).join('\n'));
     expect(p.entries).toHaveLength(BULK_BARCODES_MAX);
     expect(p.overLimit).toBe(3);
+  });
+});
+
+describe('parseBarcodes with values (price, stock, offer)', () => {
+  const W = { withValues: true };
+
+  it('reads "barcode ⇥ value" rows copied from Excel', () => {
+    const p = parseBarcodes('6686\t30.00\n6538\t121.5\n', W);
+    expect(p.entries).toEqual([{ text: '6686', barcode: '6686', value: '30.00' }, { text: '6538', barcode: '6538', value: '121.5' }]);
+    expect(p).toMatchObject({ withValue: 2, firstColumnOnly: false, invalid: [] });
+  });
+
+  it('takes the first number after the barcode, skipping a name column', () => {
+    const p = parseBarcodes('6686\tRoyal Canin 400g\t30.00\n6538\tCat Harness\t1,250.00\n', W);
+    expect(p.entries.map(e => e.value)).toEqual(['30.00', '1250.00']);
+  });
+
+  it('reads "barcode, value" and "barcode value" typed per line, and a currency before the value', () => {
+    expect(parseBarcodes('6686, 30\n6538 12.5\n6521;QAR 9', W).entries.map(e => [e.barcode, e.value]))
+      .toEqual([['6686', '30'], ['6538', '12.5'], ['6521', '9']]);
+  });
+
+  it('mixes rows with and without a value; a header row is listed as not a barcode', () => {
+    const p = parseBarcodes('Barcode\tPrice\n6686\t30\n6538\n', W);
+    expect(p.entries).toEqual([{ text: '6686', barcode: '6686', value: '30' }, { text: '6538', barcode: '6538' }]);
+    expect(p.invalid).toEqual(['Barcode']);
+    expect(p.withValue).toBe(1);
+  });
+
+  it('keeps the first value of a barcode pasted twice and counts a different second value', () => {
+    const p = parseBarcodes('6686\t30\n06686\t35\n6538\t9\n6538\t9.00', W);
+    expect(p.entries.map(e => e.value)).toEqual(['30', '9']);
+    expect(p).toMatchObject({ duplicates: 2, conflicts: 1 });
+  });
+
+  it('still reads a single column, or a single Excel row of barcodes, as barcodes only', () => {
+    expect(parseBarcodes('6686\n6538', W).entries.map(e => e.value)).toEqual([undefined, undefined]);
+    expect(parseBarcodes('6686\t6538\t6521', W).entries.map(e => e.barcode)).toEqual(['6686', '6538', '6521']);
+  });
+});
+
+describe('initialValue with a pasted value', () => {
+  it('starts the row with the pasted value, except for block', () => {
+    expect(initialValue('price', prod('1'), '25')).toBe('25');
+    expect(initialValue('stock', prod('1'))).toBe('5');
+    expect(initialValue('stock', prod('1'), '12')).toBe('12');
+    expect(initialValue('block', prod('1'), '25')).toBe('');
+    expect(initialValue('price', undefined, '25')).toBe('');
   });
 });
 

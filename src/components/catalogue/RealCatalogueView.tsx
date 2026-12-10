@@ -274,10 +274,12 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
   const compareChosen = marketplaceId ? choices.find(c => c.marketplaceId === params.get('compare') && c.marketplaceId !== marketplaceId) : undefined;
   const compareId = compareChosen?.marketplaceId ?? '';
   const two = Boolean(compareId);
-  // &notListed=1 (the Dashboard's "Not listed" box): only the products the marketplace's latest file does not list.
+  // &notListed=1 (the Dashboard's "Missing products" box): exactly the products that box counts, the ones the
+  // marketplace's latest file does not list although they are active and in the latest ERP file. Products that need
+  // not be listed (inactive, gone from the ERP file) still show "Not in the file" in the list, but are not missing.
   const onlyNotListed = Boolean(marketplaceId) && !two && params.get('notListed') === '1';
   const onlyMismatches = Boolean(marketplaceId) && !two && !onlyNotListed && params.get('mismatches') === '1';
-  const marketplaceStatus: MarketplaceStatusFilter | '' = onlyNotListed ? 'not_in_file' : onlyMismatches ? 'mismatch' : '';
+  const marketplaceStatus: MarketplaceStatusFilter | '' = onlyNotListed ? 'not_listed' : onlyMismatches ? 'mismatch' : '';
   const differParam = params.get('differ');
   const differ: MarketplacesDiffer | '' = two && MARKETPLACES_DIFFER.includes(differParam as MarketplacesDiffer) ? differParam as MarketplacesDiffer : '';
   const setParam = (key: string, value: string | null) => setParams(prev => {
@@ -588,7 +590,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
               <input type="checkbox" checked={onlyMismatches} onChange={e => setOnlyMismatches(e.target.checked)} className="accent-[#027864]" />
               Only mismatches
             </label>
-            <label className="inline-flex items-center gap-2 text-gray-700">
+            <label className="inline-flex items-center gap-2 text-gray-700" title={`Active products in your latest ERP file that ${mpName}'s latest file does not list (the Dashboard's Missing products)`}>
               <input type="checkbox" checked={onlyNotListed} onChange={e => setOnly('notListed', e.target.checked)} className="accent-[#027864]" />
               Only not listed
             </label>
@@ -639,7 +641,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                 : filtered ? 'No products match this search' : tab === 'all' ? 'No products yet' : `No ${TAB_LABELS[tab].toLowerCase()} products`}
             hint={differ && !q && !category ? `No product shown here differs between their latest files.`
               : onlyMismatches && !q && !category ? `No product shown here differs from ${mpName}'s latest file.`
-              : onlyNotListed && !q && !category ? `${mpName}'s latest file lists every product shown here.`
+              : onlyNotListed && !q && !category ? `${mpName}'s latest file lists every active product in your latest ERP file.`
                 : filtered ? 'Try another name, barcode or category.' : tab === 'all' ? 'Import an ERP file to add your products.' : undefined}
           />
         ) : (

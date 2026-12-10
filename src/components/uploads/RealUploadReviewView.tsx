@@ -142,7 +142,7 @@ const Detail: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
     showToast(`Changes from ${upload.fileName} were applied to the catalogue.${comparing ? ' Running the comparison…' : ''}`);
     if (comparing) {
       void recomputeAfterUpload(qc).then(ok => {
-        if (!ok) showToast('The changes were applied, but the comparison could not start. Use Run comparison on the Dashboard.', 'error');
+        if (!ok) showToast('The changes were applied, but the comparison could not start. Try again later.', 'error');
       });
     }
     navigate('/');

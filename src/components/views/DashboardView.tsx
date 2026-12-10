@@ -3,7 +3,6 @@ import { RealDashboardView } from '../recon/RealDashboardView';
 import { OnboardingChecklist } from '../onboarding/OnboardingChecklist';
 import { realReconEnabled } from '../../lib/features';
 import {
-  RotateCw,
   Upload,
   AlertTriangle,
   Info,
@@ -20,14 +19,10 @@ import { useDemo, latestUpload, relative } from '../../demo';
 import type { MarketplaceId } from '../../demo';
 
 const DemoDashboardView: React.FC = () => {
-  const { navigate, openUploadModal, showToast } = useApp();
+  const { navigate, openUploadModal } = useApp();
   const canUpload = useAuth().can('uploads.upload');
   const { state, summary, attention } = useDemo();
   const enabledMpIds = state.marketplaces.filter((m) => m.enabled).map((m) => m.id);
-
-  const handleRunComparison = () => {
-    showToast('Comparison is up to date', 'info');
-  };
 
   const erpUpload = latestUpload(state, 'erp');
   const erpActiveCount = state.products.filter((p) => p.status === 'active').length;
@@ -96,13 +91,6 @@ const DemoDashboardView: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              onClick={handleRunComparison}
-              className="inline-flex items-center gap-2 h-10 px-4 text-[0.875rem] font-semibold text-white bg-white/10 border border-[#8CFFE7]/25 rounded-[0.625rem] hover:bg-white/15 transition-colors"
-            >
-              <RotateCw className="w-4 h-4" />
-              <span>Run comparison</span>
-            </button>
             {canUpload && (
               <button
                 onClick={() => openUploadModal()}

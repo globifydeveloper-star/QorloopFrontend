@@ -99,7 +99,7 @@ export const Sidebar: React.FC = () => {
         <span className="truncate">{item.label}</span>
         {item.count !== undefined && (
           <span
-            className={`ml-auto text-[0.6875rem] font-bold rounded-full px-1.5 min-w-[1.25rem] text-center ${
+            className={`ml-auto text-[0.75rem] font-bold rounded-full px-1.5 min-w-[1.25rem] text-center ${
               item.countTone === 'brand' ? 'bg-[#00D9A9] text-[#031E1B]' : 'bg-white/10 text-[#BFD6D1]'
             }`}
           >
@@ -141,7 +141,7 @@ export const Sidebar: React.FC = () => {
 
         {/* Workspace */}
         <div className="mx-1 mb-3 flex items-center gap-2.5 rounded-xl border border-[#8CFFE7]/15 bg-white/[0.06] px-3 py-2.5">
-          <div className="w-[1.875rem] h-[1.875rem] shrink-0 rounded-lg bg-gradient-to-br from-[#00D9A9] to-[#027864] text-[#031E1B] text-[0.8125rem] font-extrabold flex items-center justify-center">
+          <div className="w-[1.875rem] h-[1.875rem] shrink-0 rounded-lg bg-gradient-to-br from-[#00D9A9] to-[#027864] text-[#031E1B] text-[0.875rem] font-extrabold flex items-center justify-center">
             {tenantName
               .split(' ')
               .map((w) => w[0])
@@ -150,8 +150,8 @@ export const Sidebar: React.FC = () => {
               .toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[0.8125rem] font-semibold text-white truncate">{tenantName}</div>
-            <div className="text-[0.6875rem] text-[#8FB8B0] truncate">{roleLabel}</div>
+            <div className="text-[0.875rem] font-semibold text-white truncate">{tenantName}</div>
+            <div className="text-[0.75rem] text-[#8FB8B0] truncate">{roleLabel}</div>
           </div>
         </div>
 
@@ -197,8 +197,8 @@ export const Sidebar: React.FC = () => {
             {initials}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[0.8125rem] font-semibold text-white truncate">{userName}</div>
-            <div className="text-[0.6875rem] text-[#8FB8B0] truncate">{roleLabel}</div>
+            <div className="text-[0.875rem] font-semibold text-white truncate">{userName}</div>
+            <div className="text-[0.75rem] text-[#8FB8B0] truncate">{roleLabel}</div>
           </div>
           <button onClick={logout} title="Sign out" className="p-1 rounded-md text-[#7FA8A0] hover:text-white hover:bg-white/10">
             <LogOut className="w-4 h-4" />

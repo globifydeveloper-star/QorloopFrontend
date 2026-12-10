@@ -149,7 +149,7 @@ const ReportBody: React.FC<{
           <span className="text-gray-400"> · </span>{s.total} total ({s.stock} stock, {s.price} price)
           <span className="text-gray-400"> · </span>
           <span className={s.stale ? 'text-amber-800 font-semibold' : ''}>{freshnessText(s) ?? 'Upload time unknown'}{s.stale ? ' (out of date)' : ''}</span>
-          <p data-testid="file-note" className="mt-0.5 text-[0.6875rem] text-gray-500">{fileNote(s)}</p>
+          <p data-testid="file-note" className="mt-0.5 text-[0.75rem] text-gray-500">{fileNote(s)}</p>
         </div>
         <div className="flex items-start gap-2">
           <label className="flex items-center gap-2 text-xs text-gray-600">
@@ -175,7 +175,7 @@ const ReportBody: React.FC<{
       ) : (
         <div className="overflow-x-auto" aria-busy={rows.isFetching}>
           <table className={`w-full text-left text-xs ${rows.isPlaceholderData || stale ? 'opacity-60' : ''}`}>
-            <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+            <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
               {kind === 'stock' ? (
                 <tr>
                   <th className="px-4 py-3">Product</th>
@@ -208,7 +208,7 @@ const ReportBody: React.FC<{
                     {linkable
                       ? <Link to={pathFor('product-detail', r.productId)} onClick={e => e.stopPropagation()} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.nameEn}</Link>
                       : <span className="font-semibold text-gray-900">{r.nameEn}</span>}
-                    <div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}{r.sku ? ` · ${r.sku}` : ''}</div>
+                    <div className="font-mono text-[0.75rem] text-gray-500">{r.barcode}{r.sku ? ` · ${r.sku}` : ''}</div>
                   </td>
                   {kind === 'stock' ? (
                     <>
@@ -310,7 +310,7 @@ const ReportDownloadButton: React.FC<{
       >
         {loaded === null ? <Download className="w-4 h-4" aria-hidden /> : <><Loader2 className="w-4 h-4 animate-spin" aria-hidden />{loaded.toLocaleString('en-US')}</>}
       </button>
-      {error && <p role="alert" className="max-w-56 text-right text-[0.6875rem] text-red-700">{error}</p>}
+      {error && <p role="alert" className="max-w-56 text-right text-[0.75rem] text-red-700">{error}</p>}
     </div>
   );
 };

@@ -126,7 +126,7 @@ const CategoryEditor: React.FC<{
         </select>
       </label>
       {error && (
-        <p role="alert" className="text-[0.6875rem] text-red-700">
+        <p role="alert" className="text-[0.75rem] text-red-700">
           {error.conflict
             ? <>{CONFLICT_TEXT}. <button type="button" onClick={reload} className="font-semibold underline">Reload</button></>
             : error.message ?? 'Could not save the category.'}
@@ -135,11 +135,11 @@ const CategoryEditor: React.FC<{
       <div className="flex items-center gap-2">
         <button
           type="button" onClick={() => void save()} disabled={!dirty || saving}
-          className="h-7 px-2.5 rounded-lg text-[0.6875rem] font-semibold text-white bg-[#027864] hover:bg-[#02604F] disabled:opacity-50"
+          className="h-7 px-2.5 rounded-lg text-[0.75rem] font-semibold text-white bg-[#027864] hover:bg-[#02604F] disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onClose} disabled={saving} className="h-7 px-2.5 rounded-lg text-[0.6875rem] font-semibold border border-gray-300 bg-white hover:bg-gray-50">
+        <button type="button" onClick={onClose} disabled={saving} className="h-7 px-2.5 rounded-lg text-[0.75rem] font-semibold border border-gray-300 bg-white hover:bg-gray-50">
           Cancel
         </button>
       </div>

@@ -71,7 +71,7 @@ const Dashboard: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-[1.75rem] leading-tight font-extrabold tracking-tight text-gray-900">{greeting()}</h1>
           <p className="mt-0.5 text-sm sm:text-base text-gray-500">Here&rsquo;s what&rsquo;s happening with your products.</p>
-          <p className="mt-1 text-[0.6875rem] text-gray-400">
+          <p className="mt-1 text-[0.75rem] text-gray-400">
             {data ? <>Last compared {data.computedAt ? qatarDateTime(data.computedAt) : 'never'} (Qatar time). Prices are compared with {REFERENCE_IN_TEXT[data.reference]}.</>
               : 'Your ERP compared with each marketplace.'}
           </p>
@@ -265,7 +265,7 @@ const MarketplacePanel: React.FC<{ summary: ReconMarketplaceSummary; reference: 
         <p data-testid="freshness" data-stale={s.stale} className={`inline-flex items-center gap-1.5 ${s.stale ? 'text-amber-800 font-semibold' : 'text-gray-500'}`}>
           {s.stale ? <AlertTriangle className="w-3.5 h-3.5 text-amber-600" aria-hidden /> : <Clock className="w-3.5 h-3.5" aria-hidden />}
           {fresh ?? `${name} upload time unknown`}
-          {s.stale && <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[0.625rem]">Out of date</span>}
+          {s.stale && <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[0.6875rem]">Out of date</span>}
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-gray-500">
           {s.lastUploadAt && <span className="whitespace-nowrap">Uploaded {qatarDateTime(s.lastUploadAt)}</span>}
@@ -367,7 +367,7 @@ const NeedsAttention: React.FC<{ summary: ReconMarketplaceSummary; reference: Re
                 className={`py-2.5 flex flex-col sm:flex-row sm:items-start lg:flex-col 2xl:flex-row gap-1.5 sm:gap-3 text-sm ${editable ? 'cursor-pointer hover:bg-gray-50' : ''}`}
               >
                 {meta && (
-                  <span className={`self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[0.6875rem] font-semibold whitespace-nowrap ${meta.tone}`}>
+                  <span className={`self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[0.75rem] font-semibold whitespace-nowrap ${meta.tone}`}>
                     <meta.Icon className="w-3 h-3" aria-hidden /> {meta.label}
                   </span>
                 )}

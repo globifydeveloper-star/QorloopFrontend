@@ -509,7 +509,7 @@ const ReviewTable: React.FC<{ tab: ReviewTab; rows: ReviewRow[]; ticks?: Ticks }
                   <td key={c} className="py-2.5 px-3 whitespace-nowrap">
                     <OldNew field={c} change={r.parsed.change[c]} />
                     {c === 'stock' && r.parsed.change.stockConflict && (
-                      <span data-testid="row-conflict" className="block mt-0.5 text-[0.6875rem] font-semibold text-amber-800">Conflict with your edited stock (yours stays)</span>
+                      <span data-testid="row-conflict" className="block mt-0.5 text-[0.75rem] font-semibold text-amber-800">Conflict with your edited stock (yours stays)</span>
                     )}
                   </td>
                 ))}

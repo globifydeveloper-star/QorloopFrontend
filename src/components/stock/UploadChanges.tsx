@@ -39,7 +39,7 @@ export const UploadChanges: React.FC<{ uploadId: string; applied?: UploadSummary
     <section aria-label="Changes" className="bg-white border border-gray-200 rounded-xl overflow-hidden">
       <div className="px-4 py-3 border-b border-gray-100">
         <h2 className="text-xs font-bold uppercase tracking-wider text-gray-900">Changes</h2>
-        <p className="text-[0.6875rem] text-gray-500">What this file changed in the catalogue when it was applied, row by row.</p>
+        <p className="text-[0.75rem] text-gray-500">What this file changed in the catalogue when it was applied, row by row.</p>
       </div>
       {q.isError && !data ? (
         <ErrorState error={q.error} title="We could not load the changes" onRetry={() => void q.refetch()} />
@@ -155,7 +155,7 @@ const ChangeRow: React.FC<{ row: UploadChangeRow }> = ({ row: r }) => {
         {linkable
           ? <Link to={pathFor('product-detail', r.productId)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.product.nameEn}</Link>
           : <span className="font-semibold text-gray-900">{r.product.nameEn}</span>}
-        <div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}</div>
+        <div className="font-mono text-[0.75rem] text-gray-500">{r.barcode}</div>
       </td>
       <td className="py-2.5 px-3 whitespace-nowrap text-gray-700">{changeFieldLabel(r)}</td>
       {r.kind === 'new' ? (

@@ -302,7 +302,7 @@ export const AddProductView: React.FC = () => {
                     <span className="text-[0.5625rem]">Add image</span>
                   </button>
                 </div>
-                <div className="text-[0.625rem] text-gray-400 leading-tight">
+                <div className="text-[0.6875rem] text-gray-400 leading-tight">
                   Recommended: 1000 × 1000 px (JPG or PNG) <br />
                   Max size: 5 MB
                 </div>
@@ -326,7 +326,7 @@ export const AddProductView: React.FC = () => {
                   onChange={(e) => setErpPrice(e.target.value)}
                   className="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium"
                 />
-                <div className="flex items-center gap-1 text-[0.6875rem] text-gray-500 mt-1">
+                <div className="flex items-center gap-1 text-[0.75rem] text-gray-500 mt-1">
                   <Info className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                   <span>Your cost price from ERP (for reference).</span>
                 </div>
@@ -343,7 +343,7 @@ export const AddProductView: React.FC = () => {
                   onChange={(e) => setSellingPrice(e.target.value)}
                   className="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium"
                 />
-                <div className="flex items-center gap-1 text-[0.6875rem] text-gray-500 mt-1">
+                <div className="flex items-center gap-1 text-[0.75rem] text-gray-500 mt-1">
                   <Info className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                   <span>This is your base price. Markups will be applied for each marketplace.</span>
                 </div>
@@ -362,7 +362,7 @@ export const AddProductView: React.FC = () => {
                   />
                   <span className="absolute right-3 top-2 text-gray-400 font-semibold">%</span>
                 </div>
-                <div className="flex items-center gap-1 text-[0.6875rem] text-gray-500 mt-1">
+                <div className="flex items-center gap-1 text-[0.75rem] text-gray-500 mt-1">
                   <Info className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                   <span>Used to calculate marketplace prices (you can set different markups per marketplace).</span>
                 </div>
@@ -434,7 +434,7 @@ export const AddProductView: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-3 text-right">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.75rem] font-medium bg-[#E3FAF3] text-[#027864]">
                         Will be listed
                       </span>
                     </td>
@@ -488,7 +488,7 @@ export const AddProductView: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-3 text-right">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.75rem] font-medium bg-[#E3FAF3] text-[#027864]">
                         Will be listed
                       </span>
                     </td>
@@ -542,7 +542,7 @@ export const AddProductView: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-3 text-right">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.75rem] font-medium bg-[#E3FAF3] text-[#027864]">
                         Will be listed
                       </span>
                     </td>
@@ -569,7 +569,7 @@ export const AddProductView: React.FC = () => {
                     <td className="py-3 px-3 text-gray-400 font-medium">—</td>
                     <td className="py-3 px-3 text-gray-400 font-medium">— %</td>
                     <td className="py-3 px-3 text-right">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-gray-100 text-gray-600">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.75rem] font-medium bg-gray-100 text-gray-600">
                         Not listed
                       </span>
                     </td>
@@ -623,7 +623,7 @@ export const AddProductView: React.FC = () => {
               </span>
             </div>
 
-            <p className="text-[0.6875rem] text-gray-500 leading-tight">
+            <p className="text-[0.75rem] text-gray-500 leading-tight">
               Inactive products will not be listed on any marketplace.
             </p>
           </div>
@@ -667,7 +667,7 @@ export const AddProductView: React.FC = () => {
               <Info className="w-4 h-4 text-blue-600" />
               <span>Tips</span>
             </div>
-            <ul className="list-disc pl-4 space-y-1.5 text-gray-600 text-[0.6875rem]">
+            <ul className="list-disc pl-4 space-y-1.5 text-gray-600 text-[0.75rem]">
               <li>Use the product barcode to avoid duplicates.</li>
               <li>Add clear images with white background.</li>
               <li>Set custom markups per marketplace if needed.</li>

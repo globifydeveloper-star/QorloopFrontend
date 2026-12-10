@@ -51,7 +51,7 @@ export const RealUploadsHistoryView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
                 <tr>
                   <th className="px-6 py-3.5">Date & Time</th>
                   <th className="px-6 py-3.5">Source</th>
@@ -64,20 +64,20 @@ export const RealUploadsHistoryView: React.FC = () => {
               <tbody className="divide-y divide-gray-100 text-gray-600 font-medium">
                 {uploads.map(up => (
                   <tr key={up.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-mono text-[0.6875rem]">{new Date(up.createdAt).toLocaleString()}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-mono text-[0.75rem]">{new Date(up.createdAt).toLocaleString()}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="inline-flex px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-800">{SOURCE_LABELS[up.source] ?? up.source}</span>
                     </td>
                     {/* Long exported names wrap (anywhere, they rarely have spaces) so the Status column stays on screen. */}
                     <td className="px-6 py-4 max-w-[22rem]">
                       <span className="font-semibold text-gray-900 break-all" title={up.fileName}>{up.fileName}</span>
-                      <span className="text-[0.6875rem] text-gray-400 ml-1.5 whitespace-nowrap">({formatBytes(up.size)})</span>
+                      <span className="text-[0.75rem] text-gray-400 ml-1.5 whitespace-nowrap">({formatBytes(up.size)})</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">{up.contains === 'full' ? 'Full catalogue' : 'Partial update'}</td>
                     <td className="px-6 py-4 min-w-[11.25rem]">
                       {up.status === 'processing' || up.status === 'applying' ? <StatusProgress upload={up} /> : <StatusBadge status={up.status} />}
                       {failureCopy(up) && (
-                        <p className="mt-1 text-[0.6875rem] text-red-700 max-w-[16.25rem] whitespace-normal">{up.errorMessage || failureCopy(up)!.title}</p>
+                        <p className="mt-1 text-[0.75rem] text-red-700 max-w-[16.25rem] whitespace-normal">{up.errorMessage || failureCopy(up)!.title}</p>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">

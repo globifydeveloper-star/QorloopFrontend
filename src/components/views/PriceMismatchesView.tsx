@@ -208,7 +208,7 @@ export const PriceMismatchesView: React.FC = () => {
                           <div className="font-medium text-gray-900 group-hover:text-[#027864] transition-colors leading-tight">
                             {item.nameEn}
                           </div>
-                          <div className="text-[0.6875rem] text-gray-500 font-arabic leading-tight">
+                          <div className="text-[0.75rem] text-gray-500 font-arabic leading-tight">
                             {item.nameAr}
                           </div>
                         </div>
@@ -306,7 +306,7 @@ export const PriceMismatchesView: React.FC = () => {
                     />
                     <span>{MARKETPLACE_NAMES[mp]}</span>
                   </div>
-                  <span className="text-gray-400 text-[0.6875rem]">{countFor(mp)}</span>
+                  <span className="text-gray-400 text-[0.75rem]">{countFor(mp)}</span>
                 </label>
               ))}
             </div>
@@ -327,7 +327,7 @@ export const PriceMismatchesView: React.FC = () => {
                     <input type="checkbox" className="rounded accent-[#027864]" />
                     <span>{label as string}</span>
                   </div>
-                  <span className="text-gray-400 text-[0.6875rem]">
+                  <span className="text-gray-400 text-[0.75rem]">
                     {priceMismatches.filter((m) => (test as (d: number) => boolean)(m.diff)).length}
                   </span>
                 </label>

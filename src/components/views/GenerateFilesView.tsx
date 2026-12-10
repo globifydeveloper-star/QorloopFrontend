@@ -178,7 +178,7 @@ const DemoGenerateFilesView: React.FC = () => {
                     </td>
                     <td className="py-3 px-3">
                       <div className="font-bold text-gray-900 text-sm">{totalFor(mp)}</div>
-                      <div className="text-[0.6875rem] text-gray-500">
+                      <div className="text-[0.75rem] text-gray-500">
                         {STOCK_MISMATCHES[mp]} stock &nbsp;•&nbsp; {priceMismatches[mp]} price
                       </div>
                     </td>
@@ -235,7 +235,7 @@ const DemoGenerateFilesView: React.FC = () => {
                   </td>
                   <td className="py-3 px-3">
                     <div className="text-gray-400 font-bold">—</div>
-                    <div className="text-[0.6875rem] text-gray-500">No file uploaded yet</div>
+                    <div className="text-[0.75rem] text-gray-500">No file uploaded yet</div>
                   </td>
                   <td className="py-3 px-3 text-gray-400">—</td>
                   <td className="py-3 px-3 text-gray-600">Excel (.xlsx)</td>
@@ -280,7 +280,7 @@ const DemoGenerateFilesView: React.FC = () => {
           {/* Price in file: Catalogue pricing unless Advanced is opened */}
           <div className="space-y-2">
             <div className="block font-semibold text-gray-900">Price in file</div>
-            <p className="text-[0.6875rem] text-gray-500">{REFERENCE_LABELS[compareReference]}</p>
+            <p className="text-[0.75rem] text-gray-500">{REFERENCE_LABELS[compareReference]}</p>
             <AdvancedDisclosure id="files-advanced">
             <div className="space-y-2">
               <label className="flex items-start gap-2.5 cursor-pointer">
@@ -293,7 +293,7 @@ const DemoGenerateFilesView: React.FC = () => {
                 />
                 <div>
                   <div className="font-semibold text-gray-900">Catalogue pricing (default)</div>
-                  <div className="text-[0.6875rem] text-gray-500">
+                  <div className="text-[0.75rem] text-gray-500">
                     The price your pricing rules give each product — same on all marketplaces.
                   </div>
                 </div>
@@ -309,7 +309,7 @@ const DemoGenerateFilesView: React.FC = () => {
                 />
                 <div>
                   <div className="font-semibold text-gray-900">ERP price</div>
-                  <div className="text-[0.6875rem] text-gray-500">
+                  <div className="text-[0.75rem] text-gray-500">
                     The price from your latest ERP export.
                   </div>
                 </div>
@@ -335,7 +335,7 @@ const DemoGenerateFilesView: React.FC = () => {
                   <div className="font-semibold text-gray-900">
                     Mismatches only (default)
                   </div>
-                  <div className="text-[0.6875rem] text-gray-500">
+                  <div className="text-[0.75rem] text-gray-500">
                     Only products with stock or price changes.
                   </div>
                 </div>
@@ -351,7 +351,7 @@ const DemoGenerateFilesView: React.FC = () => {
                 />
                 <div>
                   <div className="font-semibold text-gray-900">All products</div>
-                  <div className="text-[0.6875rem] text-gray-500">
+                  <div className="text-[0.75rem] text-gray-500">
                     Full product list for the selected marketplace.
                   </div>
                 </div>
@@ -401,7 +401,7 @@ const DemoGenerateFilesView: React.FC = () => {
               <option>Round to nearest 0.25 QAR</option>
               <option>Round to nearest 0.50 QAR</option>
             </select>
-            <p className="text-[0.625rem] text-gray-400 leading-tight">
+            <p className="text-[0.6875rem] text-gray-400 leading-tight">
               Prices will not be rounded. We'll use the exact values from your catalogue.
             </p>
           </div>
@@ -475,7 +475,7 @@ const DemoGenerateFilesView: React.FC = () => {
                   </td>
                   <td className="py-3 px-3 text-gray-600">{file.generatedBy}</td>
                   <td className="py-3 px-3 text-center">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-medium bg-[#E3FAF3] text-[#027864]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.75rem] font-medium bg-[#E3FAF3] text-[#027864]">
                       {file.status}
                     </span>
                   </td>

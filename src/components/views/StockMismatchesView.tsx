@@ -155,7 +155,7 @@ const DemoStockMismatchesView: React.FC = () => {
         >
           <span>All Marketplaces</span>
           <span
-            className={`px-1.5 py-0.2 rounded text-[0.625rem] ${
+            className={`px-1.5 py-0.2 rounded text-[0.6875rem] ${
               activeTab === 'all' ? 'bg-gray-800 text-gray-200' : 'bg-gray-100 text-gray-600'
             }`}
           >
@@ -180,7 +180,7 @@ const DemoStockMismatchesView: React.FC = () => {
             >
               <span>{MP_NAMES[mp]}</span>
               <span
-                className={`px-1.5 py-0.2 rounded text-[0.625rem] ${
+                className={`px-1.5 py-0.2 rounded text-[0.6875rem] ${
                   isSelected ? 'bg-gray-800 text-gray-200' : 'bg-gray-100 text-gray-600'
                 }`}
               >
@@ -249,7 +249,7 @@ const DemoStockMismatchesView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
                 <tr>
                   <th className="px-5 py-3.5">Product</th>
                   <th className="px-4 py-3.5">Barcode</th>
@@ -285,7 +285,7 @@ const DemoStockMismatchesView: React.FC = () => {
                               {r.product.nameEn}
                             </div>
                             {r.product.nameAr && (
-                              <div className="text-[0.6875rem] text-gray-400 mt-0.5" dir="rtl">
+                              <div className="text-[0.75rem] text-gray-400 mt-0.5" dir="rtl">
                                 {r.product.nameAr}
                               </div>
                             )}
@@ -294,7 +294,7 @@ const DemoStockMismatchesView: React.FC = () => {
                       </td>
 
                       {/* Barcode */}
-                      <td className="px-4 py-3.5 font-mono text-[0.6875rem] text-gray-600 whitespace-nowrap">
+                      <td className="px-4 py-3.5 font-mono text-[0.75rem] text-gray-600 whitespace-nowrap">
                         {r.product.barcode || '—'}
                       </td>
 
@@ -306,7 +306,7 @@ const DemoStockMismatchesView: React.FC = () => {
                       {/* ERP Status */}
                       <td className="px-4 py-3.5 text-center whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.625rem] font-semibold ${erpStatus.color}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${erpStatus.color}`}
                         >
                           {erpStatus.label}
                         </span>
@@ -315,7 +315,7 @@ const DemoStockMismatchesView: React.FC = () => {
                       {/* Marketplace Status */}
                       <td className="px-4 py-3.5 text-center whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.625rem] font-semibold ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                             r.actualAvailable
                               ? 'text-emerald-700 bg-emerald-50'
                               : 'text-gray-600 bg-gray-100'
@@ -346,7 +346,7 @@ const DemoStockMismatchesView: React.FC = () => {
                       </td>
 
                       {/* Last Updated */}
-                      <td className="px-4 py-3.5 text-[0.6875rem] text-gray-500 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-[0.75rem] text-gray-500 whitespace-nowrap">
                         {r.lastUpdated ? relative(r.lastUpdated, state.now) : '—'}
                       </td>
                     </tr>

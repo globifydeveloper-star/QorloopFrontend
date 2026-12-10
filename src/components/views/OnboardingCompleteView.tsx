@@ -399,7 +399,7 @@ export const OnboardingCompleteView: React.FC = () => {
                   )}
                 </div>
                 <span
-                  className={`mt-2 text-[0.6875rem] whitespace-nowrap leading-tight ${isCurrent
+                  className={`mt-2 text-[0.75rem] whitespace-nowrap leading-tight ${isCurrent
                       ? 'font-bold text-[#027864]'
                       : isCompleted
                         ? 'font-semibold text-gray-800'
@@ -523,11 +523,11 @@ export const OnboardingCompleteView: React.FC = () => {
                             <span className="text-xs font-semibold text-gray-600">%</span>
                           </div>
                         </div>
-                        <p className="text-[0.6875rem] text-gray-500">
+                        <p className="text-[0.75rem] text-gray-500">
                           Your {m.name} price = ERP price + {m.markupPct || '0'}%
                         </p>
                         {isKeeta && (
-                          <p className="text-[0.6875rem] text-amber-700 bg-amber-50 border border-amber-200/60 rounded px-2 py-1 mt-1">
+                          <p className="text-[0.75rem] text-amber-700 bg-amber-50 border border-amber-200/60 rounded px-2 py-1 mt-1">
                             Comparison only, update files not available yet
                           </p>
                         )}
@@ -632,19 +632,19 @@ export const OnboardingCompleteView: React.FC = () => {
                   <div className="grid grid-cols-3 gap-3 bg-white/80 rounded-lg p-3 border border-emerald-200/60 text-center">
                     <div>
                       <div className="text-lg font-bold text-gray-900">{erpReview.summary.rowsRead}</div>
-                      <div className="text-[0.6875rem] text-gray-500">Rows read</div>
+                      <div className="text-[0.75rem] text-gray-500">Rows read</div>
                     </div>
                     <div>
                       <div className="text-lg font-bold text-emerald-700">
                         {erpReview.newProducts.length + erpReview.summary.matched}
                       </div>
-                      <div className="text-[0.6875rem] text-gray-500">Products found</div>
+                      <div className="text-[0.75rem] text-gray-500">Products found</div>
                     </div>
                     <div>
                       <div className={`text-lg font-bold ${erpReview.errors.length ? 'text-amber-600' : 'text-gray-900'}`}>
                         {erpReview.errors.length}
                       </div>
-                      <div className="text-[0.6875rem] text-gray-500">Rows with errors</div>
+                      <div className="text-[0.75rem] text-gray-500">Rows with errors</div>
                     </div>
                   </div>
 
@@ -664,7 +664,7 @@ export const OnboardingCompleteView: React.FC = () => {
                       </button>
 
                       {erpErrorDetailsOpen && (
-                        <div className="mt-2.5 max-h-48 overflow-y-auto bg-white rounded-lg border border-gray-200 p-2 text-[0.6875rem]">
+                        <div className="mt-2.5 max-h-48 overflow-y-auto bg-white rounded-lg border border-gray-200 p-2 text-[0.75rem]">
                           <table className="w-full text-left">
                             <thead className="text-gray-500 font-semibold border-b border-gray-100">
                               <tr>
@@ -753,7 +753,7 @@ export const OnboardingCompleteView: React.FC = () => {
                     />
                   </label>
                   <span className="text-xs text-gray-500"> or drag and drop your ERP Excel file here</span>
-                  <p className="text-[0.6875rem] text-gray-400 mt-1">Accepts XLSX, XLS, CSV up to 25 MB</p>
+                  <p className="text-[0.75rem] text-gray-400 mt-1">Accepts XLSX, XLS, CSV up to 25 MB</p>
                 </div>
 
                 <div className="pt-2">
@@ -785,7 +785,7 @@ export const OnboardingCompleteView: React.FC = () => {
               {/* Skip: marketplace files can't be matched without the ERP catalogue,
                   so skipping here jumps to the summary, which shows the ERP file as not uploaded. */}
               <div className="flex items-center gap-3">
-                <span className="hidden sm:inline text-[0.6875rem] text-gray-400">
+                <span className="hidden sm:inline text-[0.75rem] text-gray-400">
                   Nothing can be compared until the ERP file is uploaded.
                 </span>
                 <button
@@ -817,7 +817,7 @@ export const OnboardingCompleteView: React.FC = () => {
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold">{mpFileWarning.message}</span>
-                    <p className="text-[0.6875rem] text-amber-700 mt-0.5">
+                    <p className="text-[0.75rem] text-amber-700 mt-0.5">
                       Please ensure you upload the file from the correct marketplace portal.
                     </p>
                   </div>
@@ -872,16 +872,16 @@ export const OnboardingCompleteView: React.FC = () => {
                       <div>
                         <div className="text-xs font-semibold text-gray-900">{m.name}</div>
                         {up ? (
-                          <div className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-700 mt-0.5">
+                          <div className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-emerald-700 mt-0.5">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                             <span>{up.summary.matched} products matched</span>
                           </div>
                         ) : isSkipped ? (
-                          <div className="text-[0.6875rem] text-gray-400 italic mt-0.5">
+                          <div className="text-[0.75rem] text-gray-400 italic mt-0.5">
                             Skipped for now (shows as No file yet on dashboard)
                           </div>
                         ) : (
-                          <div className="text-[0.6875rem] text-gray-500 mt-0.5">
+                          <div className="text-[0.75rem] text-gray-500 mt-0.5">
                             No export uploaded yet
                           </div>
                         )}
@@ -1110,7 +1110,7 @@ export const OnboardingCompleteView: React.FC = () => {
                       Send invite
                     </button>
                   </div>
-                  <p className="text-[0.6875rem] text-gray-500">
+                  <p className="text-[0.75rem] text-gray-500">
                     {inviteRole === 'Admin'
                       ? 'Admin can do everything, including settings and team.'
                       : inviteRole === 'Analyst'
@@ -1156,7 +1156,7 @@ export const OnboardingCompleteView: React.FC = () => {
                       <div className="w-7 h-7 rounded-full bg-emerald-50 text-[#027864] text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</div>
                       <div>
                         <div className="text-xs font-semibold text-gray-900">{x.t}</div>
-                        <div className="text-[0.6875rem] text-gray-500">{x.d}</div>
+                        <div className="text-[0.75rem] text-gray-500">{x.d}</div>
                       </div>
                     </div>
                   ))}

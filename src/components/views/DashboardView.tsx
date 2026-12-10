@@ -84,7 +84,7 @@ const DemoDashboardView: React.FC = () => {
       <div className="q-hero relative overflow-hidden rounded-2xl px-7 py-6 text-white">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div>
-            <div className="text-[0.6875rem] font-bold uppercase tracking-[1.4px] text-[#8CFFE7]">
+            <div className="text-[0.75rem] font-bold uppercase tracking-[1.4px] text-[#8CFFE7]">
               {state.tenant.branch} · {new Date(state.now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
             </div>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight">
@@ -98,7 +98,7 @@ const DemoDashboardView: React.FC = () => {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               onClick={handleRunComparison}
-              className="inline-flex items-center gap-2 h-10 px-4 text-[0.8125rem] font-semibold text-white bg-white/10 border border-[#8CFFE7]/25 rounded-[0.625rem] hover:bg-white/15 transition-colors"
+              className="inline-flex items-center gap-2 h-10 px-4 text-[0.875rem] font-semibold text-white bg-white/10 border border-[#8CFFE7]/25 rounded-[0.625rem] hover:bg-white/15 transition-colors"
             >
               <RotateCw className="w-4 h-4" />
               <span>Run comparison</span>
@@ -106,7 +106,7 @@ const DemoDashboardView: React.FC = () => {
             {canUpload && (
               <button
                 onClick={() => openUploadModal()}
-                className="q-glow-btn inline-flex items-center gap-2 h-10 px-4 text-[0.8125rem] font-semibold rounded-[0.625rem] transition-transform hover:-translate-y-px"
+                className="q-glow-btn inline-flex items-center gap-2 h-10 px-4 text-[0.875rem] font-semibold rounded-[0.625rem] transition-transform hover:-translate-y-px"
               >
                 <Upload className="w-4 h-4" />
                 <span>Upload file</span>
@@ -177,14 +177,14 @@ const DemoDashboardView: React.FC = () => {
                   ERP ({state.tenant.erpName})
                 </span>
               </div>
-              <p className="text-[0.6875rem] text-gray-500 mt-1">
+              <p className="text-[0.75rem] text-gray-500 mt-1">
                 {erpUpload ? `Updated ${relative(erpUpload.uploadedAt, state.now)}` : 'No file yet'}
               </p>
               <p className="text-xs font-medium text-gray-700 mt-1">
                 {erpActiveCount.toLocaleString()} active products
               </p>
               {erpUpload && dotColor('erp') === 'bg-amber-500' && (
-                <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[0.625rem] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-amber-50 text-amber-800 border border-amber-200">
                   <AlertTriangle className="w-3 h-3 text-amber-600" />
                   <span>Older than 12 hours</span>
                 </div>
@@ -212,19 +212,19 @@ const DemoDashboardView: React.FC = () => {
                     <span className={`w-2.5 h-2.5 rounded-full ${dot} shrink-0`} />
                     <span className="text-xs font-semibold text-gray-900">{s.name}</span>
                   </div>
-                  <p className="text-[0.6875rem] text-gray-500 mt-1">
+                  <p className="text-[0.75rem] text-gray-500 mt-1">
                     {s.lastUpload ? `Updated ${relative(s.lastUpload.uploadedAt, state.now)}` : 'No file yet'}
                   </p>
                   {!s.hasData && canUpload && (
                     <button
                       onClick={() => openUploadModal(mpId)}
-                      className="text-[0.6875rem] text-[#027864] hover:underline mt-1 font-medium block text-left"
+                      className="text-[0.75rem] text-[#027864] hover:underline mt-1 font-medium block text-left"
                     >
                       Upload {s.name} file
                     </button>
                   )}
                   {s.isStale && s.hasData && (
-                    <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[0.625rem] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                    <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-amber-50 text-amber-800 border border-amber-200">
                       <AlertTriangle className="w-3 h-3 text-amber-600" />
                       <span>Older than 12 hours</span>
                     </div>
@@ -274,7 +274,7 @@ const DemoDashboardView: React.FC = () => {
                       Upload a {s.name} file to compare
                     </span>
                   </div>
-                  <div className="text-[0.6875rem] text-[#027864] font-medium group-hover:underline">
+                  <div className="text-[0.75rem] text-[#027864] font-medium group-hover:underline">
                     Upload {s.name} file →
                   </div>
                 </div>
@@ -303,7 +303,7 @@ const DemoDashboardView: React.FC = () => {
                     <span className="font-semibold">{s.price}</span> price
                   </div>
                   {s.isStale && (
-                    <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[0.625rem] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                    <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-amber-50 text-amber-800 border border-amber-200">
                       <AlertTriangle className="w-3 h-3 text-amber-600" />
                       <span>Older than 12 hours</span>
                     </div>
@@ -352,7 +352,7 @@ const DemoDashboardView: React.FC = () => {
                     <div className="text-xs font-semibold text-gray-900">
                       {item.title}
                     </div>
-                    <div className="text-[0.6875rem] text-gray-500 mt-0.5">
+                    <div className="text-[0.75rem] text-gray-500 mt-0.5">
                       {item.detail}
                     </div>
                   </div>

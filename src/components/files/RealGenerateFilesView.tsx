@@ -205,7 +205,7 @@ const GenerateFilesForm: React.FC = () => {
                 <Radio key={k} name="kind" label={KIND_LABELS[k]} checked={kind === k} onChange={() => choose(() => setKind(k))} />
               ))}
               <label className="flex items-center gap-2 py-1 text-xs text-gray-400 cursor-not-allowed">
-                <input type="radio" name="kind" disabled /> New products <span className="inline-flex items-center gap-1 text-[0.6875rem]"><Lock className="w-3 h-3" aria-hidden />Not available yet</span>
+                <input type="radio" name="kind" disabled /> New products <span className="inline-flex items-center gap-1 text-[0.75rem]"><Lock className="w-3 h-3" aria-hidden />Not available yet</span>
               </label>
             </fieldset>
             <fieldset>
@@ -263,8 +263,8 @@ const GenerateFilesForm: React.FC = () => {
                 <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden /> Generate file
               </button>
             )}
-            {canGenerate && !seen && !working && <span className="text-[0.6875rem] text-gray-500">Preview these choices first; Generate is enabled after the preview.</span>}
-            {!canPreview && !canGenerate && <span className="text-[0.6875rem] text-gray-500">You can download files but not create them. Ask an owner or admin for access.</span>}
+            {canGenerate && !seen && !working && <span className="text-[0.75rem] text-gray-500">Preview these choices first; Generate is enabled after the preview.</span>}
+            {!canPreview && !canGenerate && <span className="text-[0.75rem] text-gray-500">You can download files but not create them. Ask an owner or admin for access.</span>}
           </div>
 
           {job && <JobProgress job={jobQ.data} error={jobQ.error} onRetry={() => void jobQ.refetch()} state={state} downloads={can('files.download') ? (fileId ? 'started' : 'listed') : null} />}
@@ -330,7 +330,7 @@ const PreviewPanel: React.FC<{ preview: FilePreview }> = ({ preview: p }) => {
         {([['Products in the file', p.productCount, 'productCount'], ['Price changes', p.priceChanges, 'priceChanges'],
           ['Availability changes', p.availabilityChanges, 'availabilityChanges'], ['Not in the marketplace file', p.notInFile, 'notInFile']] as const).map(([label, value, id]) => (
           <div key={id} className="rounded-xl border border-gray-200 bg-[#F8FBFA] p-3">
-            <dt className="text-[0.6875rem] font-medium text-gray-500">{label}</dt>
+            <dt className="text-[0.75rem] font-medium text-gray-500">{label}</dt>
             <dd data-testid={`preview-${id}`} className="mt-1 text-2xl font-bold text-gray-900">{value}</dd>
           </div>
         ))}
@@ -377,7 +377,7 @@ const History: React.FC = () => {
     <section aria-label="Generated files" className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
       <div>
         <h2 className="text-sm font-bold text-gray-900">Generated files</h2>
-        <p className="text-[0.6875rem] text-gray-500">The last 30 days. Files can be downloaded until they expire.</p>
+        <p className="text-[0.75rem] text-gray-500">The last 30 days. Files can be downloaded until they expire.</p>
       </div>
       {error && <div role="alert" className="text-xs text-red-700">{error}</div>}
       {q.isPending ? <LoadingState label="Loading generated files…" rows={3} />
@@ -398,7 +398,7 @@ const History: React.FC = () => {
                       <tr key={f.id} data-testid="history-row">
                         <td className="py-3 px-3 whitespace-nowrap">{qatarDateTime(f.generatedAt)}</td>
                         <td className="py-3 px-3">{marketplaceName(f.marketplaceId)}</td>
-                        <td className="py-3 px-3 font-mono text-[0.6875rem] break-all">{f.fileName}</td>
+                        <td className="py-3 px-3 font-mono text-[0.75rem] break-all">{f.fileName}</td>
                         <td className="py-3 px-3 text-gray-600">{KIND_LABELS[f.kind] ?? f.kind} · {SCOPE_LABELS[f.scope] ?? f.scope} · {REFERENCE_LABELS[f.reference] ?? f.reference}</td>
                         <td className="py-3 px-3 text-right font-semibold">{f.productCount}</td>
                         <td className="py-3 px-3">{f.generatedBy}</td>

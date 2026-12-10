@@ -236,7 +236,7 @@ const MenuItem: React.FC<{
     <Icon className={`mt-0.5 w-4 h-4 shrink-0 ${danger ? 'text-red-600' : 'text-[#027864]'}`} aria-hidden="true" />
     <span>
       <span className={`block text-xs font-semibold ${danger ? 'text-red-700' : 'text-gray-900'}`}>{children}</span>
-      <span aria-hidden="true" className="block text-[0.6875rem] font-normal text-gray-500">{hint}</span>
+      <span aria-hidden="true" className="block text-[0.75rem] font-normal text-gray-500">{hint}</span>
     </span>
   </button>
 );
@@ -524,7 +524,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                       >
                         Bulk offer…
                       </MenuItem>
-                      {offerReason && <span id="bulk-offer-reason" className={canEditPrice ? 'sr-only' : 'block px-3 pb-2 text-[0.6875rem] text-gray-500'}>{offerReason}</span>}
+                      {offerReason && <span id="bulk-offer-reason" className={canEditPrice ? 'sr-only' : 'block px-3 pb-2 text-[0.75rem] text-gray-500'}>{offerReason}</span>}
                     </>
                   )}
                   {canBlock && (
@@ -535,7 +535,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                   {(canBulk || canStockBulk || canEditProduct) && (
                     <>
                       <div role="separator" className="my-1 border-t border-gray-100" />
-                      <p aria-hidden="true" className="px-3 pt-1 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-gray-400">More options</p>
+                      <p aria-hidden="true" className="px-3 pt-1 pb-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-gray-400">More options</p>
                     </>
                   )}
                   {canBulk && (
@@ -611,7 +611,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
           </div>
         )}
         {showMarketplace && (
-          <p data-testid="marketplace-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.6875rem] text-gray-500">
+          <p data-testid="marketplace-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.75rem] text-gray-500">
             {marketplaceNote(marketplaceId, latestUpload, computedAt)}
             {realMarketplaceValuesEnabled() && can('recon.view') && (
               <> <Link to={updateFilesLink(marketplaceId, 'adjust')} data-testid="catalogue-update-files" className="font-semibold text-[#027864] hover:underline">{`Update the ${mpName} file`}</Link></>
@@ -619,7 +619,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
           </p>
         )}
         {showCompare && (
-          <p data-testid="compare-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.6875rem] text-gray-500">
+          <p data-testid="compare-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.75rem] text-gray-500">
             {marketplaceNote(compareId, latestCompare, computedAt)}
             {realMarketplaceValuesEnabled() && can('recon.view') && (
               <> <Link to={updateFilesLink(compareId, 'adjust')} data-testid="catalogue-update-compare-file" className="font-semibold text-[#027864] hover:underline">{`Update the ${cmpName} file`}</Link></>
@@ -645,7 +645,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
         ) : (
           <div className="overflow-x-auto" aria-busy={list.isFetching}>
             <table className={`w-full text-left text-xs ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
                 <tr>
                   {canTick && (
                     <th className="pl-4 py-3 w-8">
@@ -689,13 +689,13 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5">
                           <Barcode className="w-4 h-4 shrink-0 text-[#027864]" aria-hidden="true" />
-                          <span data-testid="barcode" className="font-mono text-[0.8125rem] font-bold tracking-wider text-gray-900">{p.barcode}</span>
+                          <span data-testid="barcode" className="font-mono text-[0.875rem] font-bold tracking-wider text-gray-900">{p.barcode}</span>
                         </span>
                       </td>
                       <td className="px-4 py-3 min-w-[13.75rem]">
                         <Link to={pathFor('product-detail', p.id)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{p.nameEn}</Link>
-                        {p.nameAr ? <div dir="rtl" lang="ar" className="text-[0.6875rem] text-gray-500 text-left">{p.nameAr}</div>
-                          : <div className="text-[0.6875rem] text-amber-700">No Arabic name</div>}
+                        {p.nameAr ? <div dir="rtl" lang="ar" className="text-[0.75rem] text-gray-500 text-left">{p.nameAr}</div>
+                          : <div className="text-[0.75rem] text-amber-700">No Arabic name</div>}
                         {showCompare
                           ? <StackedTwoMarketplaces a={p.marketplace} b={p.compareMarketplace} aName={mpName} bName={cmpName} latestA={latestUpload} latestB={latestCompare} />
                           : showMarketplace && <StackedMarketplaceValues m={p.marketplace} name={mpName} latest={latestUpload} />}
@@ -728,7 +728,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                           <StatusToggle product={p} canEdit={canEditProduct} canActivate={canActivate} />
                           <ProductStatusPill status={p.status} />
                         </span>
-                        {!p.inLatestErpFile && <div className="mt-1 text-[0.6875rem] text-amber-700">Not in latest ERP file</div>}
+                        {!p.inLatestErpFile && <div className="mt-1 text-[0.75rem] text-amber-700">Not in latest ERP file</div>}
                       </td>
                       <td className="px-4 py-3">
                         <CategoryCell product={p} tree={tree.data} names={names} editable={canEditProduct} />

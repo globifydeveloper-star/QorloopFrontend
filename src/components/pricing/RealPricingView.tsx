@@ -130,7 +130,7 @@ export const PricingSettingsForm: React.FC<{
             aria-describedby="pricing-rounding-hint" className={`${inputCls(other.fields.rounding)} mt-1`}>
             {ROUNDING_OPTIONS.map(r => <option key={r} value={r}>{ROUNDING_LABELS[r]}</option>)}
           </select>
-          <p id="pricing-rounding-hint" className="mt-1 text-[0.6875rem] text-gray-500">Applies to calculated prices (percent and amount rules). Fixed prices and offers are used exactly as entered.</p>
+          <p id="pricing-rounding-hint" className="mt-1 text-[0.75rem] text-gray-500">Applies to calculated prices (percent and amount rules). Fixed prices and offers are used exactly as entered.</p>
           <FieldError id="pricing-rounding-err" message={other.fields.rounding} />
         </div>
       </section>
@@ -179,7 +179,7 @@ export const PricingSettingsForm: React.FC<{
       </section>
 
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[0.6875rem] text-gray-500">{s.updatedAt ? `Last changed ${qatarDateTime(s.updatedAt)} (Qatar time)` : 'Never changed: these are the starting settings.'}</p>
+        <p className="text-[0.75rem] text-gray-500">{s.updatedAt ? `Last changed ${qatarDateTime(s.updatedAt)} (Qatar time)` : 'Never changed: these are the starting settings.'}</p>
         {editable && (
           <div className="flex gap-2">
             <button type="button" onClick={reset} disabled={!dirty || save.isPending} className="h-9 px-4 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50">Discard changes</button>
@@ -238,7 +238,7 @@ const CategoryRules: React.FC<{ editable: boolean }> = ({ editable }) => {
         <EmptyState title="No category rules yet" hint="Products use the default rule unless an offer, product rule or category rule says otherwise." />
       ) : (
         <div className="overflow-x-auto"><table className="w-full text-left text-xs">
-          <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
+          <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider">
             <tr>
               <th className="px-5 py-2.5">Category</th>
               <th className="px-5 py-2.5">Rule</th>
@@ -335,7 +335,7 @@ const CategoryRuleForm: React.FC<{ existing?: CategoryRule; onDone: () => void }
           <FieldError id="cr-subcategory-err" message={errors.fields.subcategoryId} />
         </div>
       </div>
-      {tree.isError && <p className="text-[0.6875rem] text-red-700">We could not load the category list. <button type="button" className="underline" onClick={() => void tree.refetch()}>Try again</button></p>}
+      {tree.isError && <p className="text-[0.75rem] text-red-700">We could not load the category list. <button type="button" className="underline" onClick={() => void tree.refetch()}>Try again</button></p>}
       <RuleFields id="cr-rule" draft={draft} onChange={d => { setDraft(d); setLocal(l => ({ ...l, value: undefined })); }}
         errors={{ mode: errors.fields.mode, value: local.value ?? errors.fields.value }} />
       <div className="flex justify-end gap-2">

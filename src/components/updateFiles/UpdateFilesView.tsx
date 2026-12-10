@@ -102,7 +102,7 @@ export const StepIndicator: React.FC<{ step: Step; onStep: (s: Step) => void }> 
                     : done ? 'border-gray-200 bg-white font-medium text-gray-700 hover:border-[#027864]/40'
                       : 'border-gray-200 bg-white font-medium text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
               >
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[0.6875rem] font-bold ${current ? 'bg-white/20 text-white' : done ? 'bg-[#E3FAF3] text-[#027864]' : 'bg-gray-100 text-gray-500'}`}>
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[0.75rem] font-bold ${current ? 'bg-white/20 text-white' : done ? 'bg-[#E3FAF3] text-[#027864]' : 'bg-gray-100 text-gray-500'}`}>
                   {done ? <Check className="w-3 h-3" aria-label="done" /> : i + 1}
                 </span>
                 {STEP_LABELS[s]}

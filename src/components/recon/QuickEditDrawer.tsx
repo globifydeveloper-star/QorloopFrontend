@@ -49,7 +49,7 @@ export const QuickEditButton: React.FC<{ row: ReconRow; onOpen: (productId: stri
     {...{ [QUICK_EDIT_ATTR]: row.productId }}
     onClick={e => { e.stopPropagation(); onOpen(row.productId); }}
     aria-label={`Edit ${row.nameEn}`}
-    className="h-7 px-2.5 rounded-lg text-[0.6875rem] font-semibold border border-gray-300 bg-white text-[#027864] hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864]"
+    className="h-7 px-2.5 rounded-lg text-[0.75rem] font-semibold border border-gray-300 bg-white text-[#027864] hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864]"
   >
     Edit
   </button>
@@ -137,7 +137,7 @@ const DefaultExportValue: React.FC<{ row: ReconRow; marketplaceId: string }> = (
       <Section title={`Value to export to ${name}`}>
         <ExportStateBadge row={row} />
         <ExportValueEditor row={row} marketplaceId={marketplaceId} canEdit={can(EDIT_PERMISSION)} />
-        {!can(EDIT_PERMISSION) && <p className="text-[0.6875rem] text-gray-500">Your role can see this value but not change it.</p>}
+        {!can(EDIT_PERMISSION) && <p className="text-[0.75rem] text-gray-500">Your role can see this value but not change it.</p>}
         <Link to={updateFilesLink(marketplaceId, 'adjust')} className="inline-block text-xs font-semibold text-[#027864] hover:underline">
           Update the {name} file
         </Link>
@@ -232,17 +232,17 @@ const StockDiffers: React.FC<{ row: ReconRow; list: QuickEditList }> = ({ row, l
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <dl className={box} aria-label={`On ${name}`}>
-          <h4 className="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-500 pt-1">On {name}</h4>
+          <h4 className="text-[0.75rem] font-bold uppercase tracking-wider text-gray-500 pt-1">On {name}</h4>
           <Fact label="Availability" testId="marketplace-available"><MarketplaceAvailability value={row.actualAvailable} /></Fact>
           <Fact label="From the file uploaded">
             {s.lastUploadAt ? `${qatarDateTime(s.lastUploadAt)} (Qatar time)` : 'Unknown'}
           </Fact>
-          <p data-testid="file-age" className={`pb-1 text-[0.6875rem] ${s.stale ? 'text-amber-800 font-semibold' : 'text-gray-500'}`}>
+          <p data-testid="file-age" className={`pb-1 text-[0.75rem] ${s.stale ? 'text-amber-800 font-semibold' : 'text-gray-500'}`}>
             {freshnessText(s) ?? 'Upload time unknown'}{s.stale ? ' (out of date)' : ''}
           </p>
         </dl>
         <dl className={box} aria-label="In Qorloop">
-          <h4 className="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-500 pt-1">In Qorloop</h4>
+          <h4 className="text-[0.75rem] font-bold uppercase tracking-wider text-gray-500 pt-1">In Qorloop</h4>
           <Fact label={byErp ? 'Availability (by ERP stock)' : 'Availability (by catalogue stock)'} testId="qorloop-available">
             <Availability value={byErp ? row.erpAvailable : row.catalogueAvailable ?? null} />
           </Fact>
@@ -255,7 +255,7 @@ const StockDiffers: React.FC<{ row: ReconRow; list: QuickEditList }> = ({ row, l
           {threshold !== undefined && <Fact label="Counts as available above" testId="stock-threshold">{count(threshold)}</Fact>}
         </dl>
       </div>
-      {issue && <p className="text-[0.6875rem] text-gray-500">{issue.detail}. As of the last comparison.</p>}
+      {issue && <p className="text-[0.75rem] text-gray-500">{issue.detail}. As of the last comparison.</p>}
     </Section>
   );
 };
@@ -314,7 +314,7 @@ const PriceDiffers: React.FC<{ row: ReconRow; list: QuickEditList }> = ({ row, l
           This list compares against the raw ERP price, not the price you expect on the marketplace.
         </p>
       )}
-      <p className="text-[0.6875rem] text-gray-500">As of the last comparison.</p>
+      <p className="text-[0.75rem] text-gray-500">As of the last comparison.</p>
       {product.data?.pricing && <Chain chain={product.data.pricing.chain} label="Which rule produced the expected price" />}
     </Section>
   );

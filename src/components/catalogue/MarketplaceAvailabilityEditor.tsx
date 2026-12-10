@@ -85,12 +85,12 @@ export const MarketplaceAvailabilityEditor: React.FC<{
       : mutation.error ? `${friendlyError(mutation.error).title}. ${friendlyError(mutation.error).message}` : null;
 
   return <div className="min-w-60 space-y-2" aria-busy={busy}>
-    <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[0.6875rem]" data-testid="marketplace-current-availability">
+    <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[0.75rem]" data-testid="marketplace-current-availability">
       {name} now: <MarketplaceAvailability value={item.available} />
     </span>
     {canEdit ? <>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-2 text-[0.6875rem] font-semibold text-gray-700">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-[0.75rem] font-semibold text-gray-700">
           <input type="checkbox" role="switch" checked={available} disabled={busy || Boolean(reason)}
             aria-label={`Available / Unavailable for ${label} on ${name}`} aria-describedby={reason ? `${uid}-reason` : error ? `${uid}-error` : `${uid}-hint`}
             onChange={e => change({ kind: 'set', value: e.target.checked, persistent: keep })} className="peer sr-only" />
@@ -100,9 +100,9 @@ export const MarketplaceAvailabilityEditor: React.FC<{
           Available / Unavailable: {available ? 'Available' : 'Unavailable'}
         </label>
         <button type="button" disabled={busy || !state?.override || refreshRequired} onClick={() => change({ kind: 'reset' })}
-          className="text-[0.6875rem] font-semibold text-[#027864] hover:underline disabled:opacity-50">Use catalogue value</button>
+          className="text-[0.75rem] font-semibold text-[#027864] hover:underline disabled:opacity-50">Use catalogue value</button>
       </div>
-      <label className="inline-flex items-center gap-1.5 text-[0.6875rem] text-gray-600">
+      <label className="inline-flex items-center gap-1.5 text-[0.75rem] text-gray-600">
         <input type="checkbox" checked={keep} disabled={busy || Boolean(reason)} aria-describedby={`${uid}-hint`}
           onChange={e => {
             const next = e.target.checked;
@@ -111,12 +111,12 @@ export const MarketplaceAvailabilityEditor: React.FC<{
           }} className="accent-[#027864]" /> Keep until I remove it
       </label>
       <span id={`${uid}-hint`} className="sr-only">Changes only the {name} export. Without Keep, a later matching marketplace upload clears the adjustment.</span>
-      {reason && <p id={`${uid}-reason`} className="text-[0.6875rem] text-amber-800">{reason}</p>}
-    </> : <p className="text-[0.6875rem] text-gray-600">To export: {available ? 'Available' : 'Unavailable'}{state?.override ? ' (adjusted)' : ''}</p>}
-    <p role="status" aria-live="polite" className="text-[0.6875rem] text-gray-500">
+      {reason && <p id={`${uid}-reason`} className="text-[0.75rem] text-amber-800">{reason}</p>}
+    </> : <p className="text-[0.75rem] text-gray-600">To export: {available ? 'Available' : 'Unavailable'}{state?.override ? ' (adjusted)' : ''}</p>}
+    <p role="status" aria-live="polite" className="text-[0.75rem] text-gray-500">
       {busy ? <span className="inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" aria-hidden /> Saving…</span>
         : saved ? `Saved for ${name} export${state?.override?.persistent ? ' · Pinned' : ''}` : state?.override ? reason ? 'Adjustment currently blocked' : state.override.persistent ? 'Pinned for export' : 'Adjusted for export' : ''}
     </p>
-    {error && <p role="alert" id={`${uid}-error`} className="text-[0.6875rem] text-red-700">{error}</p>}
+    {error && <p role="alert" id={`${uid}-error`} className="text-[0.75rem] text-red-700">{error}</p>}
   </div>;
 };

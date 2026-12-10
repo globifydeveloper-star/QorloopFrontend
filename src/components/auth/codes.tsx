@@ -58,7 +58,7 @@ export const ResendButton: React.FC<{ resendAvailableAt: string | null; pending:
   const wait = useSecondsUntil(resendAvailableAt);
   if (resendAvailableAt === null) return <p className="text-center text-xs text-gray-500">No more codes can be sent for {what}.</p>;
   return (
-    <button type="button" onClick={onResend} disabled={pending || Boolean(wait)} className="block mx-auto text-[0.8125rem] font-semibold text-[#027864] hover:underline disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed">
+    <button type="button" onClick={onResend} disabled={pending || Boolean(wait)} className="block mx-auto text-[0.875rem] font-semibold text-[#027864] hover:underline disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed">
       {pending ? 'Sending…' : wait ? `Send a new code in ${wait} s` : 'Send a new code'}
     </button>
   );

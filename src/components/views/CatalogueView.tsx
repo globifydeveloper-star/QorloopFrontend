@@ -288,7 +288,7 @@ const DemoCatalogueView: React.FC = () => {
                             <div className="font-medium text-gray-900 group-hover:text-[#027864] transition-colors leading-tight">
                               {p.nameEn}
                             </div>
-                            <div className="text-[0.6875rem] text-gray-500 font-arabic leading-tight">
+                            <div className="text-[0.75rem] text-gray-500 font-arabic leading-tight">
                               {p.nameAr}
                             </div>
                           </div>
@@ -317,7 +317,7 @@ const DemoCatalogueView: React.FC = () => {
                           </div>
                           <div className="flex items-center gap-1">
                             <span
-                              className={`text-[0.625rem] ${diff < -0.004 ? 'text-emerald-600 font-semibold' : 'text-gray-400'
+                              className={`text-[0.6875rem] ${diff < -0.004 ? 'text-emerald-600 font-semibold' : 'text-gray-400'
                                 }`}
                             >
                               {formatDiff(diff)}
@@ -328,7 +328,7 @@ const DemoCatalogueView: React.FC = () => {
                       </td>
                       <td className="py-3 px-3 text-center">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-medium ${p.status === 'Active'
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.75rem] font-medium ${p.status === 'Active'
                               ? 'bg-[#E3FAF3] text-[#027864]'
                               : 'bg-gray-100 text-gray-600'
                             }`}
@@ -412,21 +412,21 @@ const DemoCatalogueView: React.FC = () => {
                   />
                   <span>Active</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">12,168</span>
+                <span className="text-gray-400 text-[0.75rem]">12,168</span>
               </label>
               <label className="flex items-center justify-between text-gray-700 cursor-pointer">
                 <div className="flex items-center gap-2">
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>Inactive</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">312</span>
+                <span className="text-gray-400 text-[0.75rem]">312</span>
               </label>
               <label className="flex items-center justify-between text-gray-700 cursor-pointer">
                 <div className="flex items-center gap-2">
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>New</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">18</span>
+                <span className="text-gray-400 text-[0.75rem]">18</span>
               </label>
             </div>
 
@@ -490,21 +490,21 @@ const DemoCatalogueView: React.FC = () => {
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>Listed on all</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">9,842</span>
+                <span className="text-gray-400 text-[0.75rem]">9,842</span>
               </label>
               <label className="flex items-center justify-between text-gray-700 cursor-pointer">
                 <div className="flex items-center gap-2">
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>Missing on one or more</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">2,301</span>
+                <span className="text-gray-400 text-[0.75rem]">2,301</span>
               </label>
               <label className="flex items-center justify-between text-gray-700 cursor-pointer">
                 <div className="flex items-center gap-2">
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>Not listed on any</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">337</span>
+                <span className="text-gray-400 text-[0.75rem]">337</span>
               </label>
             </div>
 

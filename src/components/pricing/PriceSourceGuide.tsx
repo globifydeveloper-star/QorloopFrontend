@@ -60,7 +60,7 @@ export const PriceSourceGuide: React.FC<{ onAdopt?: () => void }> = ({ onAdopt }
           {editable && onAdopt && <ChoiceButton onClick={onAdopt}>{c.adoptButton}</ChoiceButton>}
         </Choice>
       </div>
-      {!editable && <p data-testid="price-source-read-only" className="text-[0.6875rem] text-gray-500">{c.readOnly}</p>}
+      {!editable && <p data-testid="price-source-read-only" className="text-[0.75rem] text-gray-500">{c.readOnly}</p>}
     </section>
   );
 };

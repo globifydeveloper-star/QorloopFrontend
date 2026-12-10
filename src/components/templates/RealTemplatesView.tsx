@@ -65,7 +65,7 @@ export const RealTemplatesView: React.FC = () => {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+                <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
                   <tr>
                     <th className="px-6 py-3.5">Marketplace</th>
                     <th className="px-4 py-3.5">Based on</th>
@@ -99,8 +99,8 @@ const SourceRow: React.FC<{ entry: TemplateSourceEntry; editable: boolean }> = (
         <SourceLabel entry={entry} />
         <div className="mt-2">
           {entry.status === 'set_up'
-            ? <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-700"><CheckCircle2 className="w-3 h-3" /> Set up</span>
-            : <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-amber-700"><AlertCircle className="w-3 h-3" /> Not set up yet</span>}
+            ? <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-emerald-700"><CheckCircle2 className="w-3 h-3" /> Set up</span>
+            : <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-amber-700"><AlertCircle className="w-3 h-3" /> Not set up yet</span>}
         </div>
       </div>
       <div className="flex-1 min-w-0 space-y-4">
@@ -127,7 +127,7 @@ const LayoutCard: React.FC<{ entry: TemplateSourceEntry; layout: TemplateLayout;
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-gray-900">{layout.name} <span className="text-xs font-medium text-gray-500">· v{layout.version}</span></p>
-          <p className="text-[0.6875rem] text-gray-500 mt-0.5">
+          <p className="text-[0.75rem] text-gray-500 mt-0.5">
             Used by {layout.usedByUploads} upload{layout.usedByUploads === 1 ? '' : 's'}
             {layout.lastUsedAt && <> · last used {qatarDateTime(layout.lastUsedAt)}</>}
             {' '}· saved {qatarDateTime(layout.savedAt)}
@@ -146,14 +146,14 @@ const LayoutCard: React.FC<{ entry: TemplateSourceEntry; layout: TemplateLayout;
         : (
           <div className="flex flex-wrap gap-1.5 mt-3">
             {layout.mapped.map(key => (
-              <span key={key} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-50 border border-gray-200 rounded text-[0.6875rem]">
+              <span key={key} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-50 border border-gray-200 rounded text-[0.75rem]">
                 <span className="font-semibold text-gray-800">{labelOf(key)}</span>
                 <ArrowLeft className="w-3 h-3 text-gray-400" />
                 <span className="font-mono text-gray-600">{layout.mapping[key]}</span>
               </span>
             ))}
             {layout.missingRequired.length > 0 && (
-              <span className="text-[0.6875rem] text-amber-700">Missing: {layout.missingRequired.map(labelOf).join(', ')}</span>
+              <span className="text-[0.75rem] text-amber-700">Missing: {layout.missingRequired.map(labelOf).join(', ')}</span>
             )}
           </div>
         )}
@@ -204,7 +204,7 @@ const LayoutEditor: React.FC<{ entry: TemplateSourceEntry; layout: TemplateLayou
   return (
     <form aria-label={`Edit ${entry.label} mapping`} onSubmit={save} className="mt-4 space-y-3" noValidate>
       {layout.headers === null && (
-        <p className="text-[0.6875rem] text-gray-500">No file read with this layout is on record, so type the column names exactly as they appear in the file.</p>
+        <p className="text-[0.75rem] text-gray-500">No file read with this layout is on record, so type the column names exactly as they appear in the file.</p>
       )}
       <div className="grid sm:grid-cols-2 gap-3">
         {entry.fields.map(f => {
@@ -260,7 +260,7 @@ const OutgoingRow: React.FC<{ entry: TemplateSourceEntry }> = ({ entry }) => {
         {o.basedOn ? (
           <>
             <div className="text-gray-900">{o.basedOn.fileName}</div>
-            <div className="text-[0.6875rem] text-gray-500">
+            <div className="text-[0.75rem] text-gray-500">
               {o.basedOn.appliedAt && <>applied {qatarDateTime(o.basedOn.appliedAt)}</>}
               {o.basedOn.layout && !o.basedOn.layout.current && <> · uses an older mapping until the next {entry.label} file is applied</>}
             </div>
@@ -272,9 +272,9 @@ const OutgoingRow: React.FC<{ entry: TemplateSourceEntry }> = ({ entry }) => {
       <td className="px-4 py-4">{col(o.columns?.availability)}</td>
       <td className="px-4 py-4 text-center">
         {o.status === 'ready'
-          ? <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><CheckCircle2 className="w-3 h-3" /> Ready</span>
-          : <span title={o.reason ?? undefined} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.625rem] font-semibold bg-gray-100 text-gray-600 border border-gray-200"><AlertCircle className="w-3 h-3" /> Not ready</span>}
-        {o.status === 'not_ready' && o.reason && <p className="mt-1 text-[0.6875rem] text-gray-500 text-left max-w-xs">{o.reason}</p>}
+          ? <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><CheckCircle2 className="w-3 h-3" /> Ready</span>
+          : <span title={o.reason ?? undefined} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-gray-100 text-gray-600 border border-gray-200"><AlertCircle className="w-3 h-3" /> Not ready</span>}
+        {o.status === 'not_ready' && o.reason && <p className="mt-1 text-[0.75rem] text-gray-500 text-left max-w-xs">{o.reason}</p>}
       </td>
     </tr>
   );

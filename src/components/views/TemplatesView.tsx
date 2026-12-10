@@ -79,11 +79,11 @@ const DemoTemplatesView: React.FC = () => {
                   )}
                   <div className="mt-2">
                     {tpl ? (
-                      <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-700">
+                      <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-emerald-700">
                         <CheckCircle2 className="w-3 h-3" /> Mapped · v{tpl.version}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-amber-700">
+                      <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-amber-700">
                         <AlertCircle className="w-3 h-3" /> Not mapped yet
                       </span>
                     )}
@@ -95,7 +95,7 @@ const DemoTemplatesView: React.FC = () => {
                       <p className="text-xs text-gray-500 mb-2">{tpl.name}</p>
                       <div className="flex flex-wrap gap-1.5">
                         {mapped.map((f) => (
-                          <span key={f.key} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-50 border border-gray-200 rounded text-[0.6875rem]">
+                          <span key={f.key} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-50 border border-gray-200 rounded text-[0.75rem]">
                             <span className="font-semibold text-gray-800">{f.label}</span>
                             <ArrowLeft className="w-3 h-3 text-gray-400" />
                             <span className="font-mono text-gray-600">{tpl.fields[f.key]}</span>
@@ -142,7 +142,7 @@ const DemoTemplatesView: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+            <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
               <tr>
                 <th className="px-6 py-3.5">Upload Format</th>
                 <th className="px-4 py-3.5">Marketplace</th>
@@ -172,13 +172,13 @@ const DemoTemplatesView: React.FC = () => {
                         {t.columns.slice(0, 4).map((col) => (
                           <span
                             key={col}
-                            className="px-1.5 py-0.5 bg-gray-100 text-gray-700 rounded text-[0.625rem] font-mono"
+                            className="px-1.5 py-0.5 bg-gray-100 text-gray-700 rounded text-[0.6875rem] font-mono"
                           >
                             {col}
                           </span>
                         ))}
                         {t.columns.length > 4 && (
-                          <span className="px-1.5 py-0.5 text-gray-400 text-[0.625rem]">
+                          <span className="px-1.5 py-0.5 text-gray-400 text-[0.6875rem]">
                             +{t.columns.length - 4} more
                           </span>
                         )}
@@ -191,12 +191,12 @@ const DemoTemplatesView: React.FC = () => {
                   </td>
                   <td className="px-4 py-4 text-center whitespace-nowrap">
                     {t.configured ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         <CheckCircle2 className="w-3 h-3" />
                         Built in
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.625rem] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
                         <AlertCircle className="w-3 h-3" />
                         Comparison only
                       </span>

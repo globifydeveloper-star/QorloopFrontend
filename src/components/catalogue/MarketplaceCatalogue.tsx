@@ -40,8 +40,8 @@ export const MarketplaceCatalogue: React.FC<{ marketplaceId: ReconMarketplaceId 
       <div>
         <h2 className="text-lg font-bold text-gray-900">{name} catalogue</h2>
         <p className="text-xs text-gray-500">All listings from your applied {name} files, including products not matched to the master catalogue.</p>
-        <p className="mt-1 text-[0.6875rem] text-gray-500">Availability changes apply to the next {name} export. Upload the generated file to update the marketplace.</p>
-        {first?.latestUpload && <p className="mt-1 text-[0.6875rem] text-gray-500">Latest file: {first.latestUpload.fileName} · Applied {qatarDateTime(first.latestUpload.appliedAt)} (Qatar time)</p>}
+        <p className="mt-1 text-[0.75rem] text-gray-500">Availability changes apply to the next {name} export. Upload the generated file to update the marketplace.</p>
+        {first?.latestUpload && <p className="mt-1 text-[0.75rem] text-gray-500">Latest file: {first.latestUpload.fileName} · Applied {qatarDateTime(first.latestUpload.appliedAt)} (Qatar time)</p>}
       </div>
       <div className="flex items-center gap-2">
         {can('files.view') && <Link to={pathFor('outputs-generate')} className="inline-flex items-center h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs font-semibold">Generate updated file</Link>}
@@ -76,25 +76,25 @@ export const MarketplaceCatalogue: React.FC<{ marketplaceId: ReconMarketplaceId 
             hint={filtered ? 'Try another search, availability or catalogue match.' : `Upload and apply a ${name} file to view its products here.`} />
             : <div className="overflow-x-auto" aria-busy={list.isFetching}>
               <table className="w-full text-left text-xs" aria-label={`${name} product listings`}>
-                <thead className="bg-[#F2F7F6] text-[0.625rem] uppercase text-gray-500"><tr>
+                <thead className="bg-[#F2F7F6] text-[0.6875rem] uppercase text-gray-500"><tr>
                   {['Product and barcodes', 'Marketplace ID', 'Price (QAR)', 'Availability to export', 'Master catalogue', 'Updated (Qatar time)'].map(label => <th key={label} scope="col" className="px-4 py-3">{label}</th>)}
                 </tr></thead>
                 <tbody className="divide-y divide-gray-100">{items.map(item => <tr key={item.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 min-w-48"><div className="font-semibold text-gray-900">{item.name ?? item.product?.nameEn ?? 'Unnamed listing'}</div>
-                    <div className="font-mono text-[0.6875rem] text-gray-500">{item.barcodes.join(', ') || 'No barcode'}</div>
-                    {item.sourceFile && <div className="text-[0.6875rem] text-gray-500">From {item.sourceFile.fileName}</div>}
+                    <div className="font-mono text-[0.75rem] text-gray-500">{item.barcodes.join(', ') || 'No barcode'}</div>
+                    {item.sourceFile && <div className="text-[0.75rem] text-gray-500">From {item.sourceFile.fileName}</div>}
                   </td>
                   <td className="px-4 py-3 font-mono">{item.marketplaceProductId}</td>
                   <td className="px-4 py-3 font-mono whitespace-nowrap">{money2(item.price)}</td>
                   <td className="px-4 py-3"><MarketplaceAvailabilityEditor item={item} marketplaceId={marketplaceId} canEdit={can('marketplace.values_edit')} refreshRequired={list.isRefetchError} /></td>
                   <td className="px-4 py-3">{item.product
                     ? <Link to={pathFor('product-detail', item.product.id)} className="font-semibold text-[#027864] hover:underline">{item.product.nameEn}</Link>
-                    : <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[0.6875rem] text-amber-800">Not in catalogue</span>}</td>
+                    : <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[0.75rem] text-amber-800">Not in catalogue</span>}</td>
                   <td className="px-4 py-3 whitespace-nowrap text-gray-500">{qatarDateTime(item.updatedAt)}</td>
                 </tr>)}</tbody>
               </table>
             </div>}
-      {first && <div role="status" className="border-t border-gray-100 px-4 py-3 text-[0.6875rem] text-gray-500">
+      {first && <div role="status" className="border-t border-gray-100 px-4 py-3 text-[0.75rem] text-gray-500">
         {all.length.toLocaleString()} of {first.total.toLocaleString()} listings loaded
         {hiddenBlocked > 0 && ` · ${hiddenBlocked.toLocaleString()} of them ${hiddenBlocked === 1 ? 'belongs to a blocked product and is' : 'belong to blocked products and are'} hidden`}
       </div>}

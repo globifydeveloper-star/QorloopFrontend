@@ -138,7 +138,7 @@ const DemoCategoriesView: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-center">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-medium ${
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.75rem] font-medium ${
                           c.status === 'Active'
                             ? 'bg-[#E3FAF3] text-[#027864]'
                             : 'bg-gray-100 text-gray-600'
@@ -149,7 +149,7 @@ const DemoCategoriesView: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-gray-500 whitespace-nowrap">
                       {c.updatedAt} <br />
-                      <span className="text-[0.625rem]">by {c.updatedBy}</span>
+                      <span className="text-[0.6875rem]">by {c.updatedBy}</span>
                     </td>
                     <td
                       className="py-3 px-3 text-right"
@@ -210,7 +210,7 @@ const DemoCategoriesView: React.FC = () => {
                   />
                   <span>Active</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">12</span>
+                <span className="text-gray-400 text-[0.75rem]">12</span>
               </label>
 
               <label className="flex items-center justify-between text-gray-700 cursor-pointer">
@@ -223,7 +223,7 @@ const DemoCategoriesView: React.FC = () => {
                   />
                   <span>Inactive</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">1</span>
+                <span className="text-gray-400 text-[0.75rem]">1</span>
               </label>
             </div>
 
@@ -235,28 +235,28 @@ const DemoCategoriesView: React.FC = () => {
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>More than 1,000</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">5</span>
+                <span className="text-gray-400 text-[0.75rem]">5</span>
               </label>
               <label className="flex items-center justify-between text-gray-700 cursor-pointer">
                 <div className="flex items-center gap-2">
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>101 to 1,000</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">6</span>
+                <span className="text-gray-400 text-[0.75rem]">6</span>
               </label>
               <label className="flex items-center justify-between text-gray-700 cursor-pointer">
                 <div className="flex items-center gap-2">
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>10 to 100</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">2</span>
+                <span className="text-gray-400 text-[0.75rem]">2</span>
               </label>
               <label className="flex items-center justify-between text-gray-700 cursor-pointer">
                 <div className="flex items-center gap-2">
                   <input type="checkbox" className="rounded accent-[#027864]" />
                   <span>Fewer than 10</span>
                 </div>
-                <span className="text-gray-400 text-[0.6875rem]">0</span>
+                <span className="text-gray-400 text-[0.75rem]">0</span>
               </label>
             </div>
           </div>
@@ -267,7 +267,7 @@ const DemoCategoriesView: React.FC = () => {
               <Info className="w-4 h-4 text-blue-600" />
               <span>Tips</span>
             </div>
-            <ul className="list-disc pl-4 space-y-1.5 text-gray-600 text-[0.6875rem]">
+            <ul className="list-disc pl-4 space-y-1.5 text-gray-600 text-[0.75rem]">
               <li>Categories are used to organise products across marketplaces.</li>
               <li>Add Arabic names for better marketplace listings.</li>
               <li>You can map your ERP categories to these later.</li>

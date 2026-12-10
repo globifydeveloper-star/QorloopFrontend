@@ -15,6 +15,8 @@ describe('real URLs for every screen', () => {
     expect(matchView(pathFor('team'))).toEqual({ view: 'team' });
     expect(matchView(pathFor('product-detail', 'a b/1'))).toEqual({ view: 'product-detail', id: 'a b/1' });
     expect(matchView('/catalogue/new')).toEqual({ view: 'new-products' }); // not a product with id "new"
+    expect(matchView(pathFor('negative-stock'))).toEqual({ view: 'negative-stock' }); // not a product with id "negative-stock"
+    expect(VIEW_PERMISSION['negative-stock']).toBe('products.view');
     expect(matchView('/settings/team/')).toEqual({ view: 'team' });
   });
   it('returns null for unknown paths so the shell shows 404', () => {
@@ -29,7 +31,7 @@ describe('real URLs for every screen', () => {
   };
   it('only the screens wired to the real backend are marked connected', async () => {
     expect(await connectedWith('')).toEqual(['team']);
-    expect(await connectedWith('true')).toEqual(['team', 'uploads', 'upload-review', 'column-mapping']);
+    expect(await connectedWith('true')).toEqual(['team', 'uploads', 'upload-review', 'column-mapping', 'templates']);
     expect(CONNECTED_VIEWS.has('team')).toBe(true);
     expect(VIEW_PERMISSION.team).toBe('team.view');
   });

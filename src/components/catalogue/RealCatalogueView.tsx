@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Ban, Barcode, Boxes, Copy, Eye, MoreVertical, ChevronDown, FolderInput, FolderTree, Info, Layers, Package, Percent, Search, SlidersHorizontal, Sparkles, Tag, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Ban, Barcode, Boxes, Copy, Eye, MoreVertical, ChevronDown, FolderInput, FolderTree, Info, Layers, Menu, Package, Percent, Search, SlidersHorizontal, Sparkles, Tag, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { MARKETPLACES_DIFFER, PRODUCT_TABS, type MarketplaceStatusFilter, type MarketplacesDiffer, type ProductItem, type ProductTab } from '../../api/products';
 import { useApp } from '../../context/AppContext';
@@ -23,7 +23,7 @@ import { money2 } from '../../lib/format';
 import { EXPECTED_PRICE_HINT, PriceSourceChip } from '../pricing/shared';
 import { RowPriceEditor } from '../pricing/InlinePriceEditor';
 import { BulkPriceChangeDialog } from '../pricing/BulkPriceChangeDialog';
-import { CatalogueStockCell } from '../stock/StockCell';
+import { CatalogueStockCell, ErpStockCell } from '../stock/StockCell';
 import { BulkStockDialog } from '../stock/BulkStockDialog';
 import { CatalogueExportButton } from './CatalogueExportButton';
 import { BlockedProductsView } from './BlockedProductsView';
@@ -98,6 +98,54 @@ const BulkActionsMenu: React.FC<{ children: (close: () => void) => React.ReactNo
       {open && (
         <div data-testid="bulk-actions-menu" className="absolute right-0 z-20 mt-1.5 w-72 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg">
           {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * The catalogue's status tabs (All … Missing from ERP | Blocked) behind a burger button that names the chosen one.
+ * The panel is a vertical tab list; it closes on a choice, Escape or a click outside.
+ */
+const StatusMenu: React.FC<{
+  current: string;
+  options: { key: string; label: string; selected: boolean; choose: () => void }[];
+}> = ({ current, options }) => {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', outside);
+    return () => document.removeEventListener('mousedown', outside);
+  }, [open]);
+  return (
+    <div ref={root} className="relative inline-block" onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); button.current?.focus(); } }}>
+      <button
+        ref={button} type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(o => !o)}
+        className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50"
+      >
+        <Menu className="w-4 h-4 text-gray-500" aria-hidden="true" />
+        <span className="text-gray-500 font-medium">Status:</span>
+        <span className="text-[#027864]">{current}</span>
+        <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          role="tablist" aria-label="Product status" aria-orientation="vertical"
+          className="absolute left-0 z-20 mt-1.5 w-60 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg"
+        >
+          {options.map(o => (
+            <button
+              key={o.key} type="button" role="tab" aria-selected={o.selected}
+              onClick={() => { o.choose(); setOpen(false); button.current?.focus(); }}
+              className={`block w-full text-left px-3.5 py-2 text-xs font-semibold ${o.selected ? 'bg-[#027864]/10 text-[#027864]' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}
+            >
+              {o.label}
+            </button>
+          ))}
         </div>
       )}
     </div>
@@ -188,7 +236,7 @@ const MenuItem: React.FC<{
     <Icon className={`mt-0.5 w-4 h-4 shrink-0 ${danger ? 'text-red-600' : 'text-[#027864]'}`} aria-hidden="true" />
     <span>
       <span className={`block text-xs font-semibold ${danger ? 'text-red-700' : 'text-gray-900'}`}>{children}</span>
-      <span aria-hidden="true" className="block text-[0.6875rem] font-normal text-gray-500">{hint}</span>
+      <span aria-hidden="true" className="block text-[0.75rem] font-normal text-gray-500">{hint}</span>
     </span>
   </button>
 );
@@ -201,6 +249,7 @@ const MenuItem: React.FC<{
 const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolean) => void }> = ({ showBlocked, onShowBlocked }) => {
   const { can } = useAuth();
   const blockedCount = useBlockedCount();
+  const blockedLabel = `Blocked${typeof blockedCount.data === 'number' ? ` (${blockedCount.data.toLocaleString('en-US')})` : ''}`;
   const [tab, setTab] = useState<ProductTab>('all');
   const [search, setSearch] = useState('');
   // "" = all; "c:<id>" = a category; "s:<id>" = a subcategory
@@ -225,10 +274,12 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
   const compareChosen = marketplaceId ? choices.find(c => c.marketplaceId === params.get('compare') && c.marketplaceId !== marketplaceId) : undefined;
   const compareId = compareChosen?.marketplaceId ?? '';
   const two = Boolean(compareId);
-  // &notListed=1 (the Dashboard's "Not listed" box): only the products the marketplace's latest file does not list.
+  // &notListed=1 (the Dashboard's "Missing products" box): exactly the products that box counts, the ones the
+  // marketplace's latest file does not list although they are active and in the latest ERP file. Products that need
+  // not be listed (inactive, gone from the ERP file) still show "Not in the file" in the list, but are not missing.
   const onlyNotListed = Boolean(marketplaceId) && !two && params.get('notListed') === '1';
   const onlyMismatches = Boolean(marketplaceId) && !two && !onlyNotListed && params.get('mismatches') === '1';
-  const marketplaceStatus: MarketplaceStatusFilter | '' = onlyNotListed ? 'not_in_file' : onlyMismatches ? 'mismatch' : '';
+  const marketplaceStatus: MarketplaceStatusFilter | '' = onlyNotListed ? 'not_listed' : onlyMismatches ? 'mismatch' : '';
   const differParam = params.get('differ');
   const differ: MarketplacesDiffer | '' = two && MARKETPLACES_DIFFER.includes(differParam as MarketplacesDiffer) ? differParam as MarketplacesDiffer : '';
   const setParam = (key: string, value: string | null) => setParams(prev => {
@@ -394,27 +445,18 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
       {/* The product list fills the page edge to edge: no card around it. */}
       <div data-testid="catalogue-list" className="-mx-4 sm:-mx-8 bg-white border-y border-gray-200">
 
-        <div role="tablist" aria-label="Product status" className="flex flex-wrap gap-1 px-4 pt-3 border-b border-gray-100">
-          {PRODUCT_TABS.map(t => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={!showBlocked && tab === t}
-              onClick={() => { setTab(t); if (showBlocked) onShowBlocked(false); }}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${!showBlocked && tab === t ? 'border-[#027864] text-[#027864]' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
-            >
-              {TAB_LABELS[t]}{counts ? ` (${counts[t]})` : ''}
-            </button>
-          ))}
-          {/* Blocked products are left out of every tab before it; this one lists them (its number ignores the search). */}
-          <button
-            role="tab"
-            aria-selected={showBlocked}
-            onClick={() => onShowBlocked(true)}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${showBlocked ? 'border-[#027864] text-[#027864]' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
-          >
-            {`Blocked${typeof blockedCount.data === 'number' ? ` (${blockedCount.data.toLocaleString('en-US')})` : ''}`}
-          </button>
+        <div className="px-4 py-3 border-b border-gray-100">
+          <StatusMenu
+            current={showBlocked ? blockedLabel : `${TAB_LABELS[tab]}${counts ? ` (${counts[tab]})` : ''}`}
+            options={[
+              ...PRODUCT_TABS.map(t => ({
+                key: t, label: `${TAB_LABELS[t]}${counts ? ` (${counts[t]})` : ''}`, selected: !showBlocked && tab === t,
+                choose: () => { setTab(t); if (showBlocked) onShowBlocked(false); },
+              })),
+              // Blocked products are left out of every tab before it; this one lists them (its number ignores the search).
+              { key: 'blocked', label: blockedLabel, selected: showBlocked, choose: () => onShowBlocked(true) },
+            ]}
+          />
         </div>
 
         {showBlocked ? <BlockedProductsView embedded /> : (<>
@@ -484,7 +526,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                       >
                         Bulk offer…
                       </MenuItem>
-                      {offerReason && <span id="bulk-offer-reason" className={canEditPrice ? 'sr-only' : 'block px-3 pb-2 text-[0.6875rem] text-gray-500'}>{offerReason}</span>}
+                      {offerReason && <span id="bulk-offer-reason" className={canEditPrice ? 'sr-only' : 'block px-3 pb-2 text-[0.75rem] text-gray-500'}>{offerReason}</span>}
                     </>
                   )}
                   {canBlock && (
@@ -495,7 +537,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                   {(canBulk || canStockBulk || canEditProduct) && (
                     <>
                       <div role="separator" className="my-1 border-t border-gray-100" />
-                      <p aria-hidden="true" className="px-3 pt-1 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-gray-400">More options</p>
+                      <p aria-hidden="true" className="px-3 pt-1 pb-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-gray-400">More options</p>
                     </>
                   )}
                   {canBulk && (
@@ -548,7 +590,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
               <input type="checkbox" checked={onlyMismatches} onChange={e => setOnlyMismatches(e.target.checked)} className="accent-[#027864]" />
               Only mismatches
             </label>
-            <label className="inline-flex items-center gap-2 text-gray-700">
+            <label className="inline-flex items-center gap-2 text-gray-700" title={`Active products in your latest ERP file that ${mpName}'s latest file does not list (the Dashboard's Missing products)`}>
               <input type="checkbox" checked={onlyNotListed} onChange={e => setOnly('notListed', e.target.checked)} className="accent-[#027864]" />
               Only not listed
             </label>
@@ -571,7 +613,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
           </div>
         )}
         {showMarketplace && (
-          <p data-testid="marketplace-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.6875rem] text-gray-500">
+          <p data-testid="marketplace-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.75rem] text-gray-500">
             {marketplaceNote(marketplaceId, latestUpload, computedAt)}
             {realMarketplaceValuesEnabled() && can('recon.view') && (
               <> <Link to={updateFilesLink(marketplaceId, 'adjust')} data-testid="catalogue-update-files" className="font-semibold text-[#027864] hover:underline">{`Update the ${mpName} file`}</Link></>
@@ -579,7 +621,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
           </p>
         )}
         {showCompare && (
-          <p data-testid="compare-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.6875rem] text-gray-500">
+          <p data-testid="compare-note" className="px-4 py-2.5 border-b border-gray-100 text-[0.75rem] text-gray-500">
             {marketplaceNote(compareId, latestCompare, computedAt)}
             {realMarketplaceValuesEnabled() && can('recon.view') && (
               <> <Link to={updateFilesLink(compareId, 'adjust')} data-testid="catalogue-update-compare-file" className="font-semibold text-[#027864] hover:underline">{`Update the ${cmpName} file`}</Link></>
@@ -599,13 +641,13 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                 : filtered ? 'No products match this search' : tab === 'all' ? 'No products yet' : `No ${TAB_LABELS[tab].toLowerCase()} products`}
             hint={differ && !q && !category ? `No product shown here differs between their latest files.`
               : onlyMismatches && !q && !category ? `No product shown here differs from ${mpName}'s latest file.`
-              : onlyNotListed && !q && !category ? `${mpName}'s latest file lists every product shown here.`
+              : onlyNotListed && !q && !category ? `${mpName}'s latest file lists every active product in your latest ERP file.`
                 : filtered ? 'Try another name, barcode or category.' : tab === 'all' ? 'Import an ERP file to add your products.' : undefined}
           />
         ) : (
           <div className="overflow-x-auto" aria-busy={list.isFetching}>
             <table className={`w-full text-left text-xs ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
                 <tr>
                   {canTick && (
                     <th className="pl-4 py-3 w-8">
@@ -649,13 +691,13 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5">
                           <Barcode className="w-4 h-4 shrink-0 text-[#027864]" aria-hidden="true" />
-                          <span data-testid="barcode" className="font-mono text-[0.8125rem] font-bold tracking-wider text-gray-900">{p.barcode}</span>
+                          <span data-testid="barcode" className="font-mono text-[0.875rem] font-bold tracking-wider text-gray-900">{p.barcode}</span>
                         </span>
                       </td>
                       <td className="px-4 py-3 min-w-[13.75rem]">
                         <Link to={pathFor('product-detail', p.id)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{p.nameEn}</Link>
-                        {p.nameAr ? <div dir="rtl" lang="ar" className="text-[0.6875rem] text-gray-500 text-left">{p.nameAr}</div>
-                          : <div className="text-[0.6875rem] text-amber-700">No Arabic name</div>}
+                        {p.nameAr ? <div dir="rtl" lang="ar" className="text-[0.75rem] text-gray-500 text-left">{p.nameAr}</div>
+                          : <div className="text-[0.75rem] text-amber-700">No Arabic name</div>}
                         {showCompare
                           ? <StackedTwoMarketplaces a={p.marketplace} b={p.compareMarketplace} aName={mpName} bName={cmpName} latestA={latestUpload} latestB={latestCompare} />
                           : showMarketplace && <StackedMarketplaceValues m={p.marketplace} name={mpName} latest={latestUpload} />}
@@ -668,7 +710,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                             : <span className="text-gray-400">—</span>}
                         </td>
                       )}
-                      <td className="px-4 py-3 text-right font-mono">{p.erpStock}</td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap"><ErpStockCell erpStock={p.erpStock} erpNegativeStock={p.erpNegativeStock} /></td>
                       <td className="px-4 py-3 text-right whitespace-nowrap"><CatalogueStockCell catalogueStock={p.catalogueStock} source={p.catalogueStockSource} conflict={p.stockConflict} /></td>
                       {showCompare ? (
                         <>
@@ -688,7 +730,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                           <StatusToggle product={p} canEdit={canEditProduct} canActivate={canActivate} />
                           <ProductStatusPill status={p.status} />
                         </span>
-                        {!p.inLatestErpFile && <div className="mt-1 text-[0.6875rem] text-amber-700">Not in latest ERP file</div>}
+                        {!p.inLatestErpFile && <div className="mt-1 text-[0.75rem] text-amber-700">Not in latest ERP file</div>}
                       </td>
                       <td className="px-4 py-3">
                         <CategoryCell product={p} tree={tree.data} names={names} editable={canEditProduct} />

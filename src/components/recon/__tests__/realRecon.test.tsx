@@ -62,7 +62,6 @@ const calls = (pred: (url: string, method: string) => boolean) =>
 const params = (u: string) => Object.fromEntries(new URL(u, 'http://x').searchParams);
 const isSummary = (u: string, m: string) => m === 'GET' && u.startsWith('/api/recon/summary');
 const isRows = (u: string, m: string) => m === 'GET' && u.startsWith('/api/recon/rows');
-const isRecompute = (u: string, m: string) => m === 'POST' && u === '/api/recon/recompute';
 const isActiveOffers = (u: string, m: string) => m === 'GET' && u.startsWith('/api/pricing/active-offers');
 
 const Where = () => { const l = useLocation(); return <output data-testid="where">{l.pathname + l.search}</output>; };
@@ -198,38 +197,13 @@ describe('dashboard (DASH-001)', () => {
     openTab('Talabat');
     expect(card('Talabat').queryByRole('link', { name: 'How Qorloop works' })).toBeNull();
 
-    // The ERP price option is behind a closed Advanced disclosure; opening it shows the switch on Catalogue pricing.
-    expect(screen.queryByRole('button', { name: 'ERP price (advanced)' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
-    expect(screen.getByRole('group', { name: 'Compare prices with' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Catalogue pricing' }).getAttribute('aria-pressed')).toBe('true');
+    // There is no Advanced disclosure on the Dashboard: it always compares with Catalogue pricing.
+    expect(screen.queryByRole('button', { name: 'Advanced' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Compare prices with' })).toBeNull();
     expect(screen.getByText(/Last compared 02 Nov 2026, 11:00/)).toBeTruthy();
     expect(screen.getByText(/Prices are compared with Catalogue pricing\./)).toBeTruthy();
     expect(screen.queryByText(/Marketplace price/)).toBeNull();
     expect(demoUsed).toBe(false);
-  });
-
-  it('defaults the toggle to the store setting and refetches the summary for the other reference', async () => {
-    handler = (u, i) => {
-      if (isSummary(u, method(i))) {
-        const ref = params(u).reference;
-        return ok(ref === 'marketplace'
-          ? summary({ reference: 'marketplace', marketplaces: [{ ...TALABAT, price: 7, total: 10 }] })
-          : summary({ reference: 'erp', marketplaces: [TALABAT] }));
-      }
-      return backend(u, i);
-    };
-    renderAt('/?advanced=1', <DashboardView />);
-    await screen.findByRole('region', { name: 'Talabat' });
-    expect(screen.getByRole('button', { name: 'ERP price (advanced)' }).getAttribute('aria-pressed')).toBe('true');
-    expect(params(calls(isRows)[0][0] as string).reference).toBe('erp');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Catalogue pricing' }));
-    await waitFor(() => expect(card('Talabat').getByTestId('count-price').textContent).toBe('7 products'));
-    expect(card('Talabat').getByTestId('kpi-attention').textContent).toBe('10');
-    expect(params(calls(isSummary).at(-1)![0] as string)).toEqual({ reference: 'marketplace' });
-    expect(screen.getByRole('button', { name: 'Catalogue pricing' }).getAttribute('aria-pressed')).toBe('true');
-    await waitFor(() => expect(params(calls(isRows).at(-1)![0] as string).reference).toBe('marketplace'));
   });
 
   it('shows an empty state when no marketplace has a summary', async () => {
@@ -262,57 +236,6 @@ describe('dashboard (DASH-001)', () => {
     expect(card('Talabat').getByTestId('count-stock').textContent).toBe('3 products');
   });
 
-  it('runs a recompute, shows it in progress and clears when a newer summary arrives', async () => {
-    reconTiming.pollMs = 20;
-    let computedAt = COMPUTED;
-    let polls = 0;
-    handler = (u, i) => {
-      if (isRecompute(u, method(i))) return ok({ queued: true });
-      if (isSummary(u, method(i))) {
-        polls++;
-        return ok(summary({ computedAt, marketplaces: [{ ...TALABAT, stock: computedAt === COMPUTED ? 3 : 1 }, SNOONU] }));
-      }
-      return backend(u, i);
-    };
-    renderAt('/', <DashboardView />);
-    await screen.findByRole('region', { name: 'Talabat' });
-    const button = screen.getByRole('button', { name: 'Run comparison' });
-    fireEvent.click(button);
-
-    expect(await screen.findByText(/Recomputing the comparison/)).toBeTruthy();
-    expect(calls(isRecompute)).toHaveLength(1);
-    expect((screen.getByRole('button', { name: 'Run comparison' }) as HTMLButtonElement).disabled).toBe(true);
-    const before = polls;
-    await waitFor(() => expect(polls).toBeGreaterThan(before + 1)); // polling, still the old computedAt
-    expect(screen.getByText(/Recomputing the comparison/)).toBeTruthy();
-
-    computedAt = '2026-11-02T08:59:00.000Z';
-    await waitFor(() => expect(screen.queryByText(/Recomputing the comparison/)).toBeNull());
-    await waitFor(() => expect(card('Talabat').getByTestId('count-stock').textContent).toBe('1 product'));
-    expect(app.showToast).toHaveBeenCalledWith('The comparison is up to date', 'success');
-    expect((screen.getByRole('button', { name: 'Run comparison' }) as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it('says when a recompute takes too long, and reports a failed request', async () => {
-    reconTiming.pollMs = 20;
-    reconTiming.timeoutMs = -1;
-    let recompute = ok({ queued: true });
-    handler = (u, i) => (isRecompute(u, method(i)) ? recompute : backend(u, i));
-    renderAt('/', <DashboardView />);
-    await screen.findByRole('region', { name: 'Talabat' });
-    fireEvent.click(screen.getByRole('button', { name: 'Run comparison' }));
-    expect(await screen.findByText(/taking longer than usual/)).toBeTruthy();
-    cleanup();
-
-    recompute = fail(403, 'Forbidden');
-    reconTiming.timeoutMs = 120_000;
-    renderAt('/', <DashboardView />);
-    await screen.findByRole('region', { name: 'Talabat' });
-    fireEvent.click(screen.getByRole('button', { name: 'Run comparison' }));
-    await waitFor(() => expect(app.showToast).toHaveBeenCalledWith('We could not start the comparison: You do not have permission to do this.', 'error'));
-    expect(screen.queryByText(/Recomputing the comparison/)).toBeNull();
-  });
-
   it('hides what the permissions do not allow', async () => {
     perms.delete('pricing.edit');
     perms.delete('uploads.upload');
@@ -320,7 +243,6 @@ describe('dashboard (DASH-001)', () => {
     renderAt('/', <DashboardView />);
     const attention = within(await screen.findByRole('region', { name: 'Needs attention on Talabat' }));
     await attention.findAllByTestId('attention-row');
-    expect(screen.queryByRole('button', { name: 'Run comparison' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
     expect(attention.queryByRole('link', { name: 'Product 1' })).toBeNull();
     expect(attention.getByText('Product 1')).toBeTruthy();

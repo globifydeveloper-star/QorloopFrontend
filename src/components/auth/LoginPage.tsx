@@ -52,9 +52,9 @@ export const LoginPage: React.FC = () => {
         <Field label="Work email" icon={Mail} type="email" autoComplete="username" value={email} onChange={setEmail} required autoFocus />
         <Field
           label="Password" icon={Lock} type="password" autoComplete="current-password" value={password} onChange={setPassword} required
-          action={<Link to="/forgot-password" className="text-[0.8125rem] font-semibold text-[#027864] hover:underline">Forgot password?</Link>}
+          action={<Link to="/forgot-password" className="text-[0.875rem] font-semibold text-[#027864] hover:underline">Forgot password?</Link>}
         />
-        <label className="flex items-start gap-2 text-[0.8125rem] text-gray-700">
+        <label className="flex items-start gap-2 text-[0.875rem] text-gray-700">
           <input type="checkbox" checked={shared} onChange={e => setShared(e.target.checked)} className="mt-0.5 rounded" aria-describedby="shared-hint" />
           <span>
             This is a shared computer

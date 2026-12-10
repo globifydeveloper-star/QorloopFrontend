@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, Box, ChevronRight, CircleAlert, CircleCheck, CircleMinus, Clock, Package, RotateCw, ShoppingBag, Slash, Tag,
+  AlertTriangle, ArrowRight, Box, ChevronRight, CircleAlert, CircleCheck, CircleMinus, Clock, Package, PackageMinus, ShoppingBag, Slash, Tag,
   TriangleAlert, Upload,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -9,8 +9,6 @@ import { useAuth } from '../../auth/AuthContext';
 import type { ReconMarketplaceSummary, ReconReference } from '../../api/recon';
 import { pathFor } from '../../routes/paths';
 import { realCatalogueEnabled } from '../../lib/features';
-import { CompareAgainstToggle } from '../common/CompareAgainstToggle';
-import { AdvancedDisclosure, useAdvanced } from '../common/AdvancedDisclosure';
 import { ActiveOffersDashboard } from '../pricing/ActiveOffersDashboard';
 import { EmptyState, ErrorState, LoadingState } from '../common/States';
 import { HOW_IT_WORKS } from '../../content/howItWorks';
@@ -18,7 +16,7 @@ import { QuickEditButton, QuickEditDrawer, rowClickOpens } from './QuickEditDraw
 import { stockFileLink } from './stockFileLink';
 import {
   NoReconAccess, RecomputeBanner, REFERENCE_IN_TEXT, RowValues, STOCK_ISSUE_META, fileNote, freshnessText, marketplaceName, qatarDateTime,
-  reconErrorText, useRecompute, useRecomputeState, useReconRows, useReconSummary,
+  useRecomputeState, useReconRows, useReconSummary,
 } from './shared';
 
 /** Rows shown under "Most urgent stock issues"; the full list is the stock report. */
@@ -37,15 +35,10 @@ export const RealDashboardView: React.FC = () => {
 const Dashboard: React.FC = () => {
   const { openUploadModal, showToast } = useApp();
   const { can } = useAuth();
-  // Without Advanced the Dashboard compares with Catalogue pricing. Inside it, undefined is the store's default (pricing
-  // settings); the server names it in the reply.
-  const [advanced] = useAdvanced();
-  const [chosen, setRequested] = useState<ReconReference | undefined>(undefined);
-  const requested: ReconReference | undefined = advanced ? chosen : 'marketplace';
-  const summary = useReconSummary(requested);
+  // The Dashboard always compares with Catalogue pricing.
+  const reference: ReconReference = 'marketplace';
+  const summary = useReconSummary(reference);
   const recomputeState = useRecomputeState();
-  const recompute = useRecompute(summary.data);
-  const reference = requested ?? summary.data?.reference;
   const [selected, setSelected] = useState<string | undefined>(undefined);
 
   // The pending recompute clears when a newer summary arrives.
@@ -54,10 +47,6 @@ const Dashboard: React.FC = () => {
     if (wasPending.current && !recomputeState) showToast('The comparison is up to date', 'success');
     wasPending.current = Boolean(recomputeState && !recomputeState.timedOut);
   }, [recomputeState, showToast]);
-
-  const runRecompute = () => recompute.mutate(undefined, {
-    onError: e => showToast(`We could not start the comparison: ${reconErrorText(e)}`, 'error'),
-  });
 
   const data = summary.data;
   const connected = data?.marketplaces.filter(m => m.hasData).length ?? 0;
@@ -71,7 +60,7 @@ const Dashboard: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-[1.75rem] leading-tight font-extrabold tracking-tight text-gray-900">{greeting()}</h1>
           <p className="mt-0.5 text-sm sm:text-base text-gray-500">Here&rsquo;s what&rsquo;s happening with your products.</p>
-          <p className="mt-1 text-[0.6875rem] text-gray-400">
+          <p className="mt-1 text-[0.75rem] text-gray-400">
             {data ? <>Last compared {data.computedAt ? qatarDateTime(data.computedAt) : 'never'} (Qatar time). Prices are compared with {REFERENCE_IN_TEXT[data.reference]}.</>
               : 'Your ERP compared with each marketplace.'}
           </p>
@@ -84,18 +73,6 @@ const Dashboard: React.FC = () => {
             </span>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <AdvancedDisclosure id="dashboard-advanced">
-              <CompareAgainstToggle value={reference} onChange={setRequested} disabled={!reference} />
-            </AdvancedDisclosure>
-            {can('pricing.edit') && (
-              <button
-                onClick={runRecompute}
-                disabled={recompute.isPending || Boolean(recomputeState && !recomputeState.timedOut)}
-                className="inline-flex items-center gap-2 h-9 px-3.5 text-xs font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-              >
-                <RotateCw className="w-3.5 h-3.5" aria-hidden /> Run comparison
-              </button>
-            )}
             {can('uploads.upload') && (
               <button onClick={() => openUploadModal()} className="inline-flex items-center gap-2 h-9 px-3.5 text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F] rounded-lg">
                 <Upload className="w-3.5 h-3.5" aria-hidden /> Upload file
@@ -106,6 +83,8 @@ const Dashboard: React.FC = () => {
       </div>
 
       <RecomputeBanner state={recomputeState} />
+
+      {data && <NegativeStockCard count={data.negativeStock ?? 0} />}
 
       {summary.isPending ? (
         <LoadingState label="Loading the comparison…" rows={4} />
@@ -165,6 +144,35 @@ export const greeting = (d = new Date()) => {
 
 const count = (n: number) => n.toLocaleString('en-US');
 const products = (n: number) => `${count(n)} ${n === 1 ? 'product' : 'products'}`;
+
+/**
+ * "Negative inventory" from negativeStock in the recon summary (the store as a whole, not one marketplace), opening the
+ * Negative inventory list. Like the former stock conflicts badge: hidden at 0 (and on a backend without the field), and
+ * without a link when the list is not reachable (no VITE_REAL_CATALOGUE, or no products.view).
+ */
+export const NegativeStockCard: React.FC<{ count: number }> = ({ count: n }) => {
+  const { can } = useAuth();
+  if (n <= 0) return null;
+  const text = products(n);
+  const body = (
+    <>
+      <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 bg-amber-50 text-amber-600"><PackageMinus className="w-5 h-5" aria-hidden /></span>
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-semibold text-gray-600">Negative inventory</div>
+        <div data-testid="negative-stock-count" className="mt-0.5 text-2xl leading-tight font-bold tracking-tight text-amber-700">{count(n)}</div>
+        <div className="text-xs text-gray-500">{n === 1 ? 'product the ERP shows' : 'products the ERP shows'} below 0</div>
+      </div>
+    </>
+  );
+  const cls = 'bg-white border border-amber-200 rounded-2xl shadow-xs p-4 flex items-center gap-3';
+  return realCatalogueEnabled() && can('products.view')
+    ? (
+      <Link to={pathFor('negative-stock')} data-testid="negative-stock-card" aria-label={`Negative inventory: ${text} the ERP shows below 0, review them`} className={`${cls} hover:border-amber-300 hover:bg-amber-50/40`}>
+        {body}<ChevronRight className="w-4 h-4 text-amber-700" aria-hidden />
+      </Link>
+    )
+    : <div role="status" data-testid="negative-stock-card" className={cls}>{body}</div>;
+};
 
 /** Shown in the Dashboard's empty states: the static guide at /how-it-works. */
 const HowItWorksLink: React.FC = () => (
@@ -234,7 +242,7 @@ const MarketplacePanel: React.FC<{ summary: ReconMarketplaceSummary; reference: 
         <p data-testid="freshness" data-stale={s.stale} className={`inline-flex items-center gap-1.5 ${s.stale ? 'text-amber-800 font-semibold' : 'text-gray-500'}`}>
           {s.stale ? <AlertTriangle className="w-3.5 h-3.5 text-amber-600" aria-hidden /> : <Clock className="w-3.5 h-3.5" aria-hidden />}
           {fresh ?? `${name} upload time unknown`}
-          {s.stale && <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[0.625rem]">Out of date</span>}
+          {s.stale && <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[0.6875rem]">Out of date</span>}
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-gray-500">
           {s.lastUploadAt && <span className="whitespace-nowrap">Uploaded {qatarDateTime(s.lastUploadAt)}</span>}
@@ -336,7 +344,7 @@ const NeedsAttention: React.FC<{ summary: ReconMarketplaceSummary; reference: Re
                 className={`py-2.5 flex flex-col sm:flex-row sm:items-start lg:flex-col 2xl:flex-row gap-1.5 sm:gap-3 text-sm ${editable ? 'cursor-pointer hover:bg-gray-50' : ''}`}
               >
                 {meta && (
-                  <span className={`self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[0.6875rem] font-semibold whitespace-nowrap ${meta.tone}`}>
+                  <span className={`self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[0.75rem] font-semibold whitespace-nowrap ${meta.tone}`}>
                     <meta.Icon className="w-3 h-3" aria-hidden /> {meta.label}
                   </span>
                 )}

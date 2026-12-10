@@ -50,6 +50,8 @@ export interface ReconSummary {
   computedAt: string | null;
   /** Open stock conflicts (ADR 017): the dashboard badge "N stock conflicts". Absent on a backend without the migration. */
   stockConflicts?: number;
+  /** Products whose latest ERP stock was below 0: the Dashboard card "Negative inventory". Absent on a backend without it. */
+  negativeStock?: number;
   marketplaces: ReconMarketplaceSummary[];
 }
 

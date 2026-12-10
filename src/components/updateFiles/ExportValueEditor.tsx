@@ -15,17 +15,17 @@ export const ExportStateBadge: React.FC<{ row: ReconRow }> = ({ row }) => {
   const s = rowState(row);
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
-      <span data-testid="export-state" data-state={s.key} className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold border whitespace-nowrap ${s.tone}`}>
+      <span data-testid="export-state" data-state={s.key} className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.75rem] font-semibold border whitespace-nowrap ${s.tone}`}>
         <s.Icon className="w-3 h-3" aria-hidden /> {s.label}
       </span>
-      {s.detail && <span data-testid="export-state-detail" className="text-[0.6875rem] text-gray-700">{s.detail}</span>}
+      {s.detail && <span data-testid="export-state-detail" className="text-[0.75rem] text-gray-700">{s.detail}</span>}
     </span>
   );
 };
 
 /** "Availability and price from the catalogue", "… price from Talabat": where the value to export comes from. */
 export const ExportSource: React.FC<{ item: MarketplaceValueItem }> = ({ item }) => (
-  <span data-testid="export-source" className="block text-[0.6875rem] text-gray-500">{sourceText(item, marketplaceName)}</span>
+  <span data-testid="export-source" className="block text-[0.75rem] text-gray-500">{sourceText(item, marketplaceName)}</span>
 );
 
 /** Which of the two values a row shows: the Adjust table's "Stock and price / Stock only / Price only". */
@@ -33,7 +33,7 @@ export type EditorFields = 'all' | 'stock' | 'price';
 
 /** "Edited": the value to export was changed by hand (or copied), not taken from the catalogue. */
 export const EditedMark: React.FC = () => (
-  <span data-testid="edited-mark" className="inline-flex items-center gap-1 px-1.5 py-px rounded-md bg-blue-50 border border-blue-200 text-[0.625rem] font-semibold text-blue-800">
+  <span data-testid="edited-mark" className="inline-flex items-center gap-1 px-1.5 py-px rounded-md bg-blue-50 border border-blue-200 text-[0.6875rem] font-semibold text-blue-800">
     <Pencil className="w-2.5 h-2.5" aria-hidden /> Edited
   </span>
 );
@@ -74,7 +74,7 @@ export const ExportValueEditor: React.FC<{
   const pinned = item ? isPinned(item) : false;
   useEffect(() => { setKeep(pinned); }, [pinned]);
 
-  if (!item) return <span className="text-[0.6875rem] text-gray-500">Not available on this server yet</span>;
+  if (!item) return <span className="text-[0.75rem] text-gray-500">Not available on this server yet</span>;
   if (!canEdit) return <ExportValueText item={item} fields={fields} />;
 
   const name = marketplaceName(marketplaceId);
@@ -134,7 +134,7 @@ export const ExportValueEditor: React.FC<{
   const priceError = inputError ?? errors.fields.price;
   const message = priceError ?? errors.fields.availability ?? errors.fields.reason ?? errors.general;
   const errorId = `${uid}-err`;
-  const btn = (on: boolean) => `inline-flex items-center gap-1 h-7 px-2.5 text-[0.6875rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] focus-visible:z-10 ${on ? 'bg-[#027864] text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`;
+  const btn = (on: boolean) => `inline-flex items-center gap-1 h-7 px-2.5 text-[0.75rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#027864] focus-visible:z-10 ${on ? 'bg-[#027864] text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`;
   const availabilityEdited = pending(item.overrides.availability);
   const priceEdited = pending(item.overrides.price);
   const showAvailability = fields !== 'price';
@@ -169,13 +169,13 @@ export const ExportValueEditor: React.FC<{
               value={draft} disabled={busy}
               onChange={e => { setDraft(e.target.value); setInputError(null); setSaved(false); }}
               onKeyDown={onPriceKey}
-              className="w-20 h-full pl-2 text-[0.8125rem] font-bold tabular-nums text-gray-900 bg-transparent rounded-l-lg focus:outline-none"
+              className="w-20 h-full pl-2 text-[0.875rem] font-bold tabular-nums text-gray-900 bg-transparent rounded-l-lg focus:outline-none"
             />
-            <span className="pr-2 text-[0.6875rem] text-gray-500">QAR</span>
+            <span className="pr-2 text-[0.75rem] text-gray-500">QAR</span>
           </div>
           {edited && <EditedMark />}
           <span id={`${uid}-hint`} className="sr-only">Press Enter to save, Escape to cancel.</span>
-          <span role="status" aria-live="polite" className="text-[0.6875rem] text-gray-500">
+          <span role="status" aria-live="polite" className="text-[0.75rem] text-gray-500">
             {busy ? <span className="inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" aria-hidden />Saving…</span>
               : dirty ? 'Not saved: press Enter' : saved ? 'Saved' : ''}
           </span>
@@ -185,13 +185,13 @@ export const ExportValueEditor: React.FC<{
       <ExportSource item={item} />
 
       {showPrice && differsFromRule(item) && (
-        <p data-testid="differs-from-rule" className="flex items-center gap-1 text-[0.6875rem] text-amber-800">
+        <p data-testid="differs-from-rule" className="flex items-center gap-1 text-[0.75rem] text-amber-800">
           <AlertTriangle className="w-3 h-3" aria-hidden /> Differs from the rule price{item.rulePrice !== undefined ? ` (${priceText(item.rulePrice)} QAR)` : ''}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <label className="inline-flex items-center gap-1.5 text-[0.6875rem] text-gray-700">
+        <label className="inline-flex items-center gap-1.5 text-[0.75rem] text-gray-700">
           <input type="checkbox" checked={keep} disabled={busy} onChange={e => toggleKeep(e.target.checked)} className="accent-[#027864]" aria-describedby={`${uid}-keep`} />
           Keep until I remove it
         </label>
@@ -199,13 +199,13 @@ export const ExportValueEditor: React.FC<{
           Every export keeps writing this value, even after {name} shows it. Without it, the adjustment clears once {name} shows the value.
         </span>
         {hasAdjustment(item) && (
-          <button type="button" onClick={removeAdjustment} disabled={busy} className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-[#027864] hover:underline disabled:opacity-50">
+          <button type="button" onClick={removeAdjustment} disabled={busy} className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-[#027864] hover:underline disabled:opacity-50">
             <RotateCcw className="w-3 h-3" aria-hidden /> Remove my adjustment
           </button>
         )}
       </div>
 
-      {message && <p id={errorId} role="alert" data-testid="export-error" className="text-[0.6875rem] text-red-700">{message}</p>}
+      {message && <p id={errorId} role="alert" data-testid="export-error" className="text-[0.75rem] text-red-700">{message}</p>}
     </div>
   );
 };

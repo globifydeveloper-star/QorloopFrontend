@@ -151,7 +151,7 @@ export const AdjustStep: React.FC<StepProps> = ({ summary: s, marketplaces, refe
                       </tbody>
                     </table>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[0.6875rem] text-gray-500">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[0.75rem] text-gray-500">
                     <span data-testid="loaded-count">{count(items.length)} {more ? 'loaded, more to load' : items.length === 1 ? 'product' : 'products'}</span>
                     <div className="flex flex-wrap items-center gap-2">
                       <button type="button" onClick={() => void rows.refetch()} disabled={rows.isFetching} title="Rows you change stay in this list with their new state until you refresh it."
@@ -283,7 +283,7 @@ const Menu: React.FC<{
 };
 
 const MenuHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div role="presentation" className="px-3 pt-2 pb-1 text-[0.625rem] font-bold uppercase tracking-wider text-gray-500">{children}</div>
+  <div role="presentation" className="px-3 pt-2 pb-1 text-[0.6875rem] font-bold uppercase tracking-wider text-gray-500">{children}</div>
 );
 
 const MenuItem: React.FC<{ onSelect: () => void; disabled?: boolean; testId?: string; children: React.ReactNode; hint?: React.ReactNode; role?: 'menuitem' | 'menuitemradio'; checked?: boolean }> = ({ onSelect, disabled, testId, children, hint, role = 'menuitem', checked }) => (
@@ -293,7 +293,7 @@ const MenuItem: React.FC<{ onSelect: () => void; disabled?: boolean; testId?: st
     {role === 'menuitemradio' && <Check className={`w-3.5 h-3.5 mt-px shrink-0 ${checked ? 'text-[#027864]' : 'invisible'}`} aria-hidden />}
     <span className="flex-1">
       <span className="block font-semibold">{children}</span>
-      {hint && <span className="block mt-0.5 font-normal text-[0.6875rem] text-gray-500">{hint}</span>}
+      {hint && <span className="block mt-0.5 font-normal text-[0.75rem] text-gray-500">{hint}</span>}
     </span>
   </button>
 );
@@ -312,7 +312,7 @@ const BulkActionsMenu: React.FC<{
       return (
         <>
           <MenuHeading>{selected > 0 ? `Selected products (${count(selected)})` : 'Selected products'}</MenuHeading>
-          {selected === 0 && <p className="px-3 pb-1 text-[0.6875rem] text-gray-500">Select products in the table first.</p>}
+          {selected === 0 && <p className="px-3 pb-1 text-[0.75rem] text-gray-500">Select products in the table first.</p>}
           {(Object.keys(BULK_LABELS) as ToolbarKind[]).map(k => (
             <MenuItem key={k} disabled={selected === 0} onSelect={() => pick({ kind: k, auto: false, scope: 'ticked' })}>{BULK_LABELS[k]}</MenuItem>
           ))}
@@ -429,7 +429,7 @@ const AdjustFooter: React.FC<{
 /** On a phone the cells stack into a card, each with its own label. */
 const Cell: React.FC<{ label: string; children: React.ReactNode; className?: string }> = ({ label, children, className = '' }) => (
   <td className={`block md:table-cell py-1.5 md:py-3 px-3 align-top ${className}`}>
-    <span className="md:hidden block text-[0.625rem] font-bold uppercase tracking-wider text-gray-500 mb-0.5">{label}</span>
+    <span className="md:hidden block text-[0.6875rem] font-bold uppercase tracking-wider text-gray-500 mb-0.5">{label}</span>
     {children}
   </td>
 );
@@ -475,9 +475,9 @@ const AdjustRow: React.FC<{
           </span>
           <div className="min-w-0">
             {can('products.view')
-              ? <Link to={pathFor('product-detail', r.productId)} className="block text-[0.8125rem] leading-snug font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.nameEn}</Link>
-              : <span className="block text-[0.8125rem] leading-snug font-semibold text-gray-900">{r.nameEn}</span>}
-            <div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}</div>
+              ? <Link to={pathFor('product-detail', r.productId)} className="block text-[0.875rem] leading-snug font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.nameEn}</Link>
+              : <span className="block text-[0.875rem] leading-snug font-semibold text-gray-900">{r.nameEn}</span>}
+            <div className="font-mono text-[0.75rem] text-gray-500">{r.barcode}</div>
           </div>
         </div>
       </Cell>
@@ -488,7 +488,7 @@ const AdjustRow: React.FC<{
             {r.actualPrice === null ? <span className="font-normal text-gray-500">{NOT_IN_FILE}</span> : `${priceText(r.actualPrice)} QAR`}
           </Differs>
         )}
-        {source && !source.isLatestFile && <div className="text-[0.6875rem] text-amber-700">From the file of {qatarDateTime(source.uploadedAt)}</div>}
+        {source && !source.isLatestFile && <div className="text-[0.75rem] text-amber-700">From the file of {qatarDateTime(source.uploadedAt)}</div>}
       </Cell>
       <Cell label="Catalogue value">
         {showAvailability && <div data-testid="catalogue-available"><OwnAvailability available={catalogueAvailable} stock={own.stock} /></div>}

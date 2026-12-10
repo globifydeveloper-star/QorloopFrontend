@@ -136,7 +136,7 @@ export const ProductStatusPill: React.FC<{ status: ProductStatus }> = ({ status 
       : status === 'new' ? ['bg-blue-50 text-blue-700 border-blue-200', Sparkles]
         : ['bg-gray-100 text-gray-700 border-gray-300', CircleSlash];
   return (
-    <span data-testid="status-pill" className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold border ${tone}`}>
+    <span data-testid="status-pill" className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.75rem] font-semibold border ${tone}`}>
       <Icon className="w-3 h-3" aria-hidden="true" />
       {STATUS_LABELS[status] ?? status}
     </span>
@@ -181,7 +181,7 @@ export const CategoryOptions: React.FC<{ tree: CategoryNode[] | undefined }> = (
 );
 
 export const FieldError: React.FC<{ id: string; message?: string }> = ({ id, message }) =>
-  message ? <p id={id} role="alert" className="mt-1 text-[0.6875rem] text-red-700">{message}</p> : null;
+  message ? <p id={id} role="alert" className="mt-1 text-[0.75rem] text-red-700">{message}</p> : null;
 
 export const NotAvailableYet: React.FC<{ title: string; hint: string }> = ({ title, hint }) => (
   <section className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm" aria-label={title}>

@@ -144,7 +144,7 @@ const TermList: React.FC<{ terms: readonly Term[] }> = ({ terms }) => (
       <div key={t.term} className="px-5 py-3 flex flex-col sm:flex-row sm:gap-4">
         <dt className="sm:w-56 shrink-0 text-sm font-semibold text-gray-900 flex flex-wrap items-center gap-2">
           {t.term}
-          {t.urgent && <span className="px-2 py-0.5 rounded-full border border-red-200 bg-red-50 text-[0.6875rem] font-semibold text-red-700">{C.urgentBadge}</span>}
+          {t.urgent && <span className="px-2 py-0.5 rounded-full border border-red-200 bg-red-50 text-[0.75rem] font-semibold text-red-700">{C.urgentBadge}</span>}
         </dt>
         <dd className="text-sm text-gray-600">{t.meaning}</dd>
       </div>

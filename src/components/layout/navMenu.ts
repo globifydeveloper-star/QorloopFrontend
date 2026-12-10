@@ -46,7 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Uploads', view: 'uploads', menuPermission: 'uploads.upload', alsoActiveFor: ['upload-review', 'column-mapping'] },
       {
         label: 'Catalogue', view: 'catalogue', menuPermission: 'products.edit',
-        alsoActiveFor: ['product-detail', 'new-product', 'new-products', 'stock-conflicts', 'categories', 'category-detail'],
+        alsoActiveFor: ['product-detail', 'new-product', 'new-products', 'stock-conflicts', 'negative-stock', 'categories', 'category-detail'],
       },
     ],
   },

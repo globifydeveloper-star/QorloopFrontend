@@ -123,7 +123,7 @@ export const StockConflictsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto" aria-busy={q.isFetching}>
             <table className={`w-full text-left text-xs ${q.isPlaceholderData ? 'opacity-60' : ''}`}>
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
                 <tr>
                   {canEdit && (
                     <th className="pl-4 py-3 w-8">
@@ -149,20 +149,20 @@ export const StockConflictsView: React.FC = () => {
                       )}
                       <td className="px-4 py-3 min-w-[12.5rem]">
                         <Link to={pathFor('product-detail', r.productId)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.nameEn}</Link>
-                        <div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}</div>
+                        <div className="font-mono text-[0.75rem] text-gray-500">{r.barcode}</div>
                       </td>
                       <td className="px-4 py-3 text-right font-mono font-semibold text-gray-900" data-testid="owner-stock">{count(r.ownerStock)}</td>
                       <td className="px-4 py-3 text-right font-mono" data-testid="erp-stock">
                         {count(r.erpStock)}
-                        <div className="text-[0.6875rem] text-gray-500 font-sans">was {count(r.erpStockAtEdit)} when you edited</div>
+                        <div className="text-[0.75rem] text-gray-500 font-sans">was {count(r.erpStockAtEdit)} when you edited</div>
                       </td>
                       <td className="px-4 py-3">
                         <div data-testid="set-by">{r.setBy.name}, {qatarDateTime(r.setAt)}</div>
-                        {r.reason && <div className="text-[0.6875rem] text-gray-500">“{r.reason}”</div>}
+                        {r.reason && <div className="text-[0.75rem] text-gray-500">“{r.reason}”</div>}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div>{qatarDateTime(r.conflictAt)}</div>
-                        <Link to={`${pathFor('upload-review')}?upload=${encodeURIComponent(r.conflictUploadId)}`} className="text-[0.6875rem] text-[#027864] hover:underline">From this ERP upload</Link>
+                        <Link to={`${pathFor('upload-review')}?upload=${encodeURIComponent(r.conflictUploadId)}`} className="text-[0.75rem] text-[#027864] hover:underline">From this ERP upload</Link>
                       </td>
                       {canEdit && (
                         <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
@@ -322,13 +322,13 @@ const ResolveDialog: React.FC<{ initialChoice: ConflictChoice; tickedIds: readon
                 {p.rows.length > 0 && (
                   <div className="overflow-x-auto border border-gray-100 rounded-lg">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
+                      <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider">
                         <tr><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Your value</th><th className="px-3 py-2 text-right">ERP value</th><th className="px-3 py-2 text-right">Catalogue stock after</th></tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
                         {p.rows.map(r => (
                           <tr key={r.productId} data-testid="resolve-row">
-                            <td className="px-3 py-2"><div className="font-semibold text-gray-900">{r.nameEn}</div><div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode}</div></td>
+                            <td className="px-3 py-2"><div className="font-semibold text-gray-900">{r.nameEn}</div><div className="font-mono text-[0.75rem] text-gray-500">{r.barcode}</div></td>
                             <td className="px-3 py-2 text-right font-mono">{count(r.ownerStock)}</td>
                             <td className="px-3 py-2 text-right font-mono">{count(r.erpStock)}</td>
                             <td className="px-3 py-2 text-right font-mono font-semibold">{count(r.catalogueStockAfter)}</td>
@@ -389,7 +389,7 @@ const ResolveDialog: React.FC<{ initialChoice: ConflictChoice; tickedIds: readon
 
 export const Stat: React.FC<{ label: string; value: number; testId: string }> = ({ label, value, testId }) => (
   <div className="rounded-xl border border-gray-200 bg-[#F8FBFA] p-3">
-    <div className="text-[0.6875rem] text-gray-500">{label}</div>
+    <div className="text-[0.75rem] text-gray-500">{label}</div>
     <div data-testid={testId} className="mt-0.5 text-xl font-bold text-gray-900">{count(value)}</div>
   </div>
 );

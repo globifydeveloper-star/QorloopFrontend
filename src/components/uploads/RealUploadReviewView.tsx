@@ -18,6 +18,7 @@ import {
 } from './shared';
 import { DownloadErrorsButton } from './DownloadErrors';
 import { UploadChanges } from '../stock/UploadChanges';
+import { recomputeAfterUpload } from '../recon/shared';
 
 const TAB_LABELS: Record<ReviewTab, string> = {
   price: 'Price changes',
@@ -136,7 +137,14 @@ const Detail: React.FC<{ upload: UploadDetail }> = ({ upload }) => {
     }
     if (upload.status !== 'applied' || !appliedHere.current) return;
     appliedHere.current = false;
-    showToast(`Changes from ${upload.fileName} were applied to the catalogue.`);
+    // The catalogue changed, so compare it with the marketplaces again straight away.
+    const comparing = can('pricing.edit');
+    showToast(`Changes from ${upload.fileName} were applied to the catalogue.${comparing ? ' Running the comparison…' : ''}`);
+    if (comparing) {
+      void recomputeAfterUpload(qc).then(ok => {
+        if (!ok) showToast('The changes were applied, but the comparison could not start. Try again later.', 'error');
+      });
+    }
     navigate('/');
     // Only a status change matters here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -501,7 +509,7 @@ const ReviewTable: React.FC<{ tab: ReviewTab; rows: ReviewRow[]; ticks?: Ticks }
                   <td key={c} className="py-2.5 px-3 whitespace-nowrap">
                     <OldNew field={c} change={r.parsed.change[c]} />
                     {c === 'stock' && r.parsed.change.stockConflict && (
-                      <span data-testid="row-conflict" className="block mt-0.5 text-[0.6875rem] font-semibold text-amber-800">Conflict with your edited stock (yours stays)</span>
+                      <span data-testid="row-conflict" className="block mt-0.5 text-[0.75rem] font-semibold text-amber-800">Conflict with your edited stock (yours stays)</span>
                     )}
                   </td>
                 ))}

@@ -32,6 +32,7 @@ export const VIEW_TITLES: Record<ViewType, [Crumb, string]> = {
   'new-product': [CATALOGUE, 'New products'],
   'new-products': [CATALOGUE, 'New products'],
   'stock-conflicts': [CATALOGUE, 'Stock conflicts'],
+  'negative-stock': [CATALOGUE, 'Negative inventory'],
   categories: [CATALOGUE, 'Categories'],
   'category-detail': [CATEGORIES, 'Category'],
   markups: [WORKSPACE, 'Pricing'],
@@ -68,7 +69,7 @@ export const Header: React.FC = () => {
         <Menu className="w-5 h-5" aria-hidden />
       </button>
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[0.8125rem] text-gray-500 min-w-0">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[0.875rem] text-gray-500 min-w-0">
         {linkable ? (
           <button
             type="button"
@@ -87,10 +88,10 @@ export const Header: React.FC = () => {
 
       <div className="flex items-center gap-3">
         {/* Search */}
-        <div className="hidden lg:flex items-center gap-2.5 w-[21.25rem] h-10 px-3 rounded-[0.625rem] border border-gray-200 bg-gray-50 text-[0.8125rem] text-gray-400">
+        <div className="hidden lg:flex items-center gap-2.5 w-[21.25rem] h-10 px-3 rounded-[0.625rem] border border-gray-200 bg-gray-50 text-[0.875rem] text-gray-400">
           <Search className="w-4 h-4" />
           <span className="flex-1 truncate">Search products, barcodes, files…</span>
-          <kbd className="text-[0.6875rem] font-sans px-1.5 rounded-md border border-gray-200 bg-white text-gray-500">⌘K</kbd>
+          <kbd className="text-[0.75rem] font-sans px-1.5 rounded-md border border-gray-200 bg-white text-gray-500">⌘K</kbd>
         </div>
 
         {/* Notifications */}

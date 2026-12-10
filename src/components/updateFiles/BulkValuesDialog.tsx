@@ -225,10 +225,10 @@ export const BulkValuesDialog: React.FC<{
                         </label>
                       ))}
                     </div>
-                    <p className="text-[0.6875rem] text-gray-500">
+                    <p className="text-[0.75rem] text-gray-500">
                       Uses the values in the latest {sourceName} file. Products not on {sourceName} are left as they are, and so are values you pinned on {name}.
                     </p>
-                    {errors.source && <p role="alert" className="text-[0.6875rem] text-red-700">{errors.source}</p>}
+                    {errors.source && <p role="alert" className="text-[0.75rem] text-red-700">{errors.source}</p>}
                   </div>
                 )}
                 {kind === 'price' && (
@@ -238,7 +238,7 @@ export const BulkValuesDialog: React.FC<{
                       onChange={e => { setPrice(e.target.value); setErrors(x => ({ ...x, price: undefined })); }}
                       aria-invalid={Boolean(errors.price)} aria-describedby={errors.price ? `${uid}-price-err` : undefined}
                       className={`mt-1 w-full h-9 px-3 text-sm font-mono border rounded-lg bg-white ${errors.price ? 'border-red-400' : 'border-gray-300'}`} />
-                    {errors.price && <p id={`${uid}-price-err`} role="alert" className="mt-1 text-[0.6875rem] text-red-700">{errors.price}</p>}
+                    {errors.price && <p id={`${uid}-price-err`} role="alert" className="mt-1 text-[0.75rem] text-red-700">{errors.price}</p>}
                   </div>
                 )}
                 {kind === 'remove' && (
@@ -260,7 +260,7 @@ export const BulkValuesDialog: React.FC<{
                   </label>
                 )}
                 {(kind === 'use_catalogue' || kind === 'remove') && (
-                  <p className="ml-6 text-[0.6875rem] text-gray-500">Your adjustments are removed, pinned ones too; the file then writes the catalogue value.</p>
+                  <p className="ml-6 text-[0.75rem] text-gray-500">Your adjustments are removed, pinned ones too; the file then writes the catalogue value.</p>
                 )}
               </fieldset>
 
@@ -433,7 +433,7 @@ const PreviewResult: React.FC<{ preview: BulkPreview; request: BulkRequest; name
           </h3>
           <div className="overflow-x-auto border border-gray-100 rounded-lg">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider">
                 {copy
                   ? <tr><th className="px-3 py-2">Product</th><th className="px-3 py-2">{source} → {target}</th><th className="px-3 py-2">{target} file after</th></tr>
                   : <tr><th className="px-3 py-2">Product</th><th className="px-3 py-2">Exports now</th><th className="px-3 py-2">After</th></tr>}
@@ -454,7 +454,7 @@ const PreviewResult: React.FC<{ preview: BulkPreview; request: BulkRequest; name
 const ProductCell: React.FC<{ row: BulkPreviewRow; named?: ReconRow }> = ({ row: r, named }) => (
   <td className="px-3 py-2 align-top">
     <div className="font-semibold text-gray-900">{r.nameEn ?? named?.nameEn ?? 'Product'}</div>
-    <div className="font-mono text-[0.6875rem] text-gray-500">{r.barcode ?? named?.barcode ?? r.productId}</div>
+    <div className="font-mono text-[0.75rem] text-gray-500">{r.barcode ?? named?.barcode ?? r.productId}</div>
   </td>
 );
 
@@ -472,7 +472,7 @@ const PreviewRow: React.FC<{ row: BulkPreviewRow; named?: ReconRow; clearsToCata
         {r.blockedReason ? <span className="font-semibold text-amber-800">Blocked: {BLOCKED_LABELS[r.blockedReason] ?? r.blockedReason}</span> : (
           <>
             <div className="font-semibold whitespace-nowrap">{after}</div>
-            {afterSource && <div data-testid="values-row-source" className="text-[0.6875rem] text-gray-500">{afterSource}</div>}
+            {afterSource && <div data-testid="values-row-source" className="text-[0.75rem] text-gray-500">{afterSource}</div>}
           </>
         )}
       </td>
@@ -500,7 +500,7 @@ const CopyPreviewRow: React.FC<{ row: BulkPreviewRow; named?: ReconRow; fields: 
             <span className="text-gray-500"> (now {fieldValueText(f, nowOf(f))})</span>
           </div>
         ))}
-        {r.source && !r.source.isLatestFile && <div className="text-[0.6875rem] text-amber-700">From an older {source} file{r.source.fileName ? `, ${r.source.fileName}` : ''}</div>}
+        {r.source && !r.source.isLatestFile && <div className="text-[0.75rem] text-amber-700">From an older {source} file{r.source.fileName ? `, ${r.source.fileName}` : ''}</div>}
       </td>
       <td className="px-3 py-2 align-top">
         {outcome ?? fields.map(f => {
@@ -508,7 +508,7 @@ const CopyPreviewRow: React.FC<{ row: BulkPreviewRow; named?: ReconRow; fields: 
           return (
             <div key={f} data-testid={`after-${f}`} className="whitespace-nowrap">
               <span className="font-semibold">{fieldValueText(f, c ? c.after : nowOf(f))}</span>
-              <span className="text-[0.6875rem] text-gray-500"> {c ? `from ${source}` : 'no change'}</span>
+              <span className="text-[0.75rem] text-gray-500"> {c ? `from ${source}` : 'no change'}</span>
             </div>
           );
         })}

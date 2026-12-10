@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProductItem } from '../../../api/products';
 import {
-  BULK_BARCODES_MAX, fillSelected, lookupBarcode, normalizeBarcode, parseBarcodes, rowState, tally, type BulkRow, type RowContext,
+  BULK_BARCODES_MAX, fillSelected, initialValue, lookupBarcode, normalizeBarcode, parseBarcodes, rowState, tally, type BulkRow, type RowContext,
 } from '../barcodeBulk';
 
 const prod = (id: string, over: Partial<ProductItem> = {}): ProductItem => ({
@@ -59,6 +59,63 @@ describe('parseBarcodes', () => {
     const p = parseBarcodes(Array.from({ length: BULK_BARCODES_MAX + 3 }, (_, i) => String(1000 + i)).join('\n'));
     expect(p.entries).toHaveLength(BULK_BARCODES_MAX);
     expect(p.overLimit).toBe(3);
+  });
+});
+
+describe('parseBarcodes with a values column pasted separately (price, stock, offer)', () => {
+  it('matches the values to the barcodes line by line', () => {
+    const p = parseBarcodes('6686\n6538\n6521\n', '30.00\n121.5\n9\n');
+    expect(p.entries).toEqual([
+      { text: '6686', barcode: '6686', value: '30.00' }, { text: '6538', barcode: '6538', value: '121.5' }, { text: '6521', barcode: '6521', value: '9' },
+    ]);
+    expect(p).toMatchObject({ withValue: 3, barcodeLines: 3, valueLines: 3, invalid: [] });
+  });
+
+  it('keeps empty lines in place, so a blank cell in either column does not shift the rows below', () => {
+    const p = parseBarcodes('6686\n\n6538\n6521', '30\n99\n\n12');
+    expect(p.entries.map(e => [e.barcode, e.value])).toEqual([['6686', '30'], ['6538', undefined], ['6521', '12']]);
+  });
+
+  it('a header line on both columns stays aligned; values read "1,250.00" and "QAR 9"', () => {
+    const p = parseBarcodes('Barcode\n6686\n6538', 'Price\n1,250.00\nQAR 9');
+    expect(p.entries.map(e => [e.barcode, e.value])).toEqual([['6686', '1250.00'], ['6538', '9']]);
+    expect(p.invalid).toEqual(['Barcode']);
+  });
+
+  it('keeps a value that is not a number as typed (its row then shows it as invalid)', () => {
+    expect(parseBarcodes('6686', 'abc').entries[0].value).toBe('abc');
+  });
+
+  it('reports a different number of lines, and fewer values leave the last barcodes without one', () => {
+    const p = parseBarcodes('6686\n6538\n6521', '30\n40');
+    expect(p).toMatchObject({ barcodeLines: 3, valueLines: 2, withValue: 2 });
+    expect(p.entries[2].value).toBeUndefined();
+  });
+
+  it('reads the first column of each line, and a single Excel row of each', () => {
+    expect(parseBarcodes('6686\tRoyal Canin\n6538\tHarness', '30\tx\n40').entries.map(e => e.value)).toEqual(['30', '40']);
+    expect(parseBarcodes('6686\t6538', '30\t40').entries.map(e => [e.barcode, e.value])).toEqual([['6686', '30'], ['6538', '40']]);
+  });
+
+  it('keeps the first value of a barcode pasted twice and counts a different second value', () => {
+    const p = parseBarcodes('6686\n06686\n6538\n6538', '30\n35\n9\n9.00');
+    expect(p.entries.map(e => e.value)).toEqual(['30', '9']);
+    expect(p).toMatchObject({ duplicates: 2, conflicts: 1 });
+  });
+
+  it('with no values pasted, reads barcodes as before', () => {
+    expect(parseBarcodes('6686\n6538').entries.map(e => e.value)).toEqual([undefined, undefined]);
+    expect(parseBarcodes('6686\n6538', '  \n').valueLines).toBe(0);
+  });
+});
+
+describe('initialValue with a pasted value', () => {
+  it('starts the row with the pasted value, except for block', () => {
+    expect(initialValue('price', prod('1'), '25')).toBe('25');
+    expect(initialValue('stock', prod('1'))).toBe('5');
+    expect(initialValue('stock', prod('1'), '12')).toBe('12');
+    expect(initialValue('block', prod('1'), '25')).toBe('');
+    expect(initialValue('price', undefined, '25')).toBe('');
   });
 });
 

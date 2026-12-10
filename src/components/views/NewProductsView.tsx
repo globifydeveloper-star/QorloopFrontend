@@ -150,7 +150,7 @@ const DemoNewProductsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+              <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
                 <tr>
                   <th className="w-10 px-4 py-3.5 text-center">
                     <input
@@ -186,9 +186,9 @@ const DemoNewProductsView: React.FC = () => {
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="font-semibold text-gray-900">{p.nameEn}</div>
-                        <div className="text-[0.6875rem] text-gray-400 font-mono mt-0.5">{p.id}</div>
+                        <div className="text-[0.75rem] text-gray-400 font-mono mt-0.5">{p.id}</div>
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-[0.6875rem] text-gray-600">
+                      <td className="px-4 py-3.5 font-mono text-[0.75rem] text-gray-600">
                         {p.barcode || '—'}
                       </td>
                       <td className="px-4 py-3.5 font-semibold text-gray-900 font-mono">
@@ -217,7 +217,7 @@ const DemoNewProductsView: React.FC = () => {
                                 ...(p.categoryId ? {} : { categoryId: s.cat }),
                               });
                             }}
-                            className="mt-1 text-[0.625rem] text-[#027864] hover:underline flex items-center gap-1 font-medium"
+                            className="mt-1 text-[0.6875rem] text-[#027864] hover:underline flex items-center gap-1 font-medium"
                           >
                             <span>Quick fill: {SAMPLE_ARABIC[p.nameEn].ar}</span>
                           </button>
@@ -248,7 +248,7 @@ const DemoNewProductsView: React.FC = () => {
                             return (
                               <div
                                 key={mp}
-                                className="px-2 py-1 bg-gray-50 border border-gray-100 rounded text-[0.625rem] text-center"
+                                className="px-2 py-1 bg-gray-50 border border-gray-100 rounded text-[0.6875rem] text-center"
                                 title={`${MARKETPLACE_LABELS[mp]}: ${exp.toFixed(2)} QAR`}
                               >
                                 <span className="text-gray-400 block uppercase font-bold text-[0.5rem]">
@@ -264,12 +264,12 @@ const DemoNewProductsView: React.FC = () => {
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         {isReady ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <CheckCircle2 className="w-3 h-3" />
                             Ready
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
                             <AlertCircle className="w-3 h-3" />
                             Needs: {missing.join(', ')}
                           </span>

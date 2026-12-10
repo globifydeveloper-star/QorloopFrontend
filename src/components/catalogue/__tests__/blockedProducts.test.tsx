@@ -104,7 +104,10 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
-const statusTabs = () => within(screen.getByRole('tablist', { name: 'Product status' }));
+const statusTabs = () => {
+  if (!screen.queryByRole('tablist', { name: 'Product status' })) fireEvent.click(screen.getByRole('button', { name: /^Status:/ }));
+  return within(screen.getByRole('tablist', { name: 'Product status' }));
+};
 const dialogNamed = (name: string | RegExp) => within(screen.getByRole('dialog', { name }));
 
 describe('catalogue tabs', () => {

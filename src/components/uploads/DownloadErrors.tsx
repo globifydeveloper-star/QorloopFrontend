@@ -82,10 +82,10 @@ export const DownloadErrorsButton: React.FC<{
         <Download className="w-3.5 h-3.5 shrink-0" />
         {label}
       </button>
-      {capped && <p className="text-[0.6875rem] text-gray-500">The file lists up to {ERRORS_XLSX_LIMIT.toLocaleString('en-US')} errors</p>}
+      {capped && <p className="text-[0.75rem] text-gray-500">The file lists up to {ERRORS_XLSX_LIMIT.toLocaleString('en-US')} errors</p>}
       {failure && (
         <div role="alert" className="max-w-[17.5rem] whitespace-normal space-y-0.5">
-          <p className="text-[0.6875rem] text-red-600">{failure.message}</p>
+          <p className="text-[0.75rem] text-red-600">{failure.message}</p>
           {failure.requestId && <RequestId id={failure.requestId} />}
         </div>
       )}

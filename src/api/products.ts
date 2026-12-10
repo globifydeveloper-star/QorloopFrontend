@@ -36,6 +36,11 @@ export interface ProductItem {
   /** Present only for roles that may change prices. */
   costPrice?: number | null;
   erpStock: number;
+  /**
+   * What the ERP reported when its stock was below 0 (e.g. -256); erpStock is then 0, which availability and the files use.
+   * null (or absent on an older backend) otherwise. Shown in place of erpStock wherever the ERP stock is displayed.
+   */
+  erpNegativeStock?: number | null;
   /** ADR 017: the stock recon and the generated files use (the owner value while an edit exists, else erpStock). */
   catalogueStock?: number;
   /** owner = a manual stock edit is in place. */
@@ -117,9 +122,12 @@ export type MarketplacesDiffer = 'any' | 'price' | 'availability';
 export const MARKETPLACES_DIFFER: readonly MarketplacesDiffer[] = ['any', 'price', 'availability'];
 
 export type MarketplaceComparison = 'in_sync' | 'mismatch' | 'not_in_file' | 'not_applicable';
-/** The list filter: every comparison except not_applicable. */
-export type MarketplaceStatusFilter = 'mismatch' | 'in_sync' | 'not_in_file';
-export const MARKETPLACE_STATUS_FILTERS: readonly MarketplaceStatusFilter[] = ['mismatch', 'in_sync', 'not_in_file'];
+/**
+ * The list filter: every comparison except not_applicable, plus `not_listed`: exactly the Dashboard's "Missing products"
+ * (not in the file although active, ERP-active and in the latest ERP file), a subset of not_in_file.
+ */
+export type MarketplaceStatusFilter = 'mismatch' | 'in_sync' | 'not_in_file' | 'not_listed';
+export const MARKETPLACE_STATUS_FILTERS: readonly MarketplaceStatusFilter[] = ['mismatch', 'in_sync', 'not_in_file', 'not_listed'];
 export type MarketplaceStockIssue = 'available_but_out_of_stock' | 'unavailable_but_in_stock';
 export type MarketplacePriceIssue = 'marketplace_price_higher' | 'marketplace_price_lower';
 

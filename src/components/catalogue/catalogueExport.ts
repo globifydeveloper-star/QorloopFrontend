@@ -1,5 +1,6 @@
 import type { Category } from '../../api/categories';
 import type { ProductItem, ProductListQuery, ProductPage } from '../../api/products';
+import { erpStockShown } from '../stock/StockCell';
 
 /** Export the complete filtered list, rather than only the pages currently displayed. */
 export async function collectCatalogue(
@@ -42,7 +43,7 @@ export async function catalogueWorkbook(products: ProductItem[], categories: Map
   const category = (id: string | null) => id ? categories.get(id)?.nameEn ?? id : '';
   const rows = products.map(p => [p.barcode, p.sku ?? '', p.nameEn, p.nameAr ?? '', p.brand ?? '', p.erpCategory ?? '', category(p.categoryId), category(p.subcategoryId),
     p.erpPrice, ...(prices ? [p.marketplacePrice?.price ?? null] : []), ...(costs ? [p.costPrice ?? null] : []),
-    p.erpStock, p.catalogueStock ?? p.erpStock, p.catalogueStockSource ?? 'erp', p.status, p.inLatestErpFile, p.updatedAt]);
+    erpStockShown(p), p.catalogueStock ?? p.erpStock, p.catalogueStockSource ?? 'erp', p.status, p.inLatestErpFile, p.updatedAt]);
   const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
   sheet['!cols'] = headers.map(header => ({ wch: /name|category|Updated/.test(header) ? 30 : /price/.test(header) ? 22 : 20 }));
   sheet['!autofilter'] = { ref: sheet['!ref']! };

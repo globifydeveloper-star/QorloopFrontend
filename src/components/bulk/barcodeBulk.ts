@@ -37,6 +37,8 @@ export interface PastedBarcode {
   text: string;
   /** Normalised: what is matched and de-duplicated. */
   barcode: string;
+  /** The new value pasted on the same line of the values column (price, stock or offer price); undefined when none. */
+  value?: string;
 }
 
 export interface ParsedBarcodes {
@@ -52,6 +54,41 @@ export interface ParsedBarcodes {
   overLimit: number;
   /** Several columns were copied: only the first one was read. */
   firstColumnOnly: boolean;
+  /** Barcodes that got a value from the pasted values column. */
+  withValue: number;
+  /** A barcode pasted again with a different value: the first value is kept. */
+  conflicts: number;
+  /** Lines in each pasted column (values: 0 when none pasted); they are matched line by line. */
+  barcodeLines: number;
+  valueLines: number;
+}
+
+/**
+ * A pasted cell read as a number for the value column: "25", "25.50", "1,250.00", "QAR 30" (currency and spaces
+ * dropped). undefined when the cell is not a number (a product name, a header).
+ */
+export function readPastedValue(cell: string): string | undefined {
+  const t = cell.trim().replace(/^(qar|qr)\.?\s*/i, '').replace(/\s*(qar|qr)\.?$/i, '').replace(/\s/g, '');
+  if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return t.replace(/,/g, '');
+  if (/^[-+]?(\d+(\.\d*)?|\.\d+)$/.test(t)) return t;
+  return undefined;
+}
+
+/** Lines of a pasted column, trailing empty lines dropped; empty lines inside are kept so the lines stay aligned. */
+function columnLines(text: string): string[] {
+  const lines = text.split(/\r\n|\r|\n/);
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines;
+}
+
+/**
+ * The cells of one pasted column, in order: one per line (the first cell of a line copied with several columns, '' for
+ * an empty line), or, when a single line was pasted (an Excel row), each cell of it.
+ */
+function columnCells(text: string, split: RegExp): string[] {
+  const lines = columnLines(text);
+  if (lines.length === 1) return lines[0].split(split).map(c => c.trim()).filter(Boolean);
+  return lines.map(l => l.split('\t').map(c => c.trim()).find(Boolean) ?? '');
 }
 
 /**
@@ -59,30 +96,60 @@ export interface ParsedBarcodes {
  * spaces or tabs. When several rows of several columns are pasted, only the first filled cell of each row is read
  * (the barcode column), so a copied name or price column never turns into barcodes. Empty values are skipped,
  * spaces trimmed, repeats removed and text that is not a barcode listed.
+ *
+ * values (price, stock, offer): a second column pasted on its own, matched to the barcodes line by line: the value on
+ * line 3 goes to the barcode on line 3. A value that is not a number is kept as typed, so its row shows it as invalid;
+ * an empty line leaves that barcode at today's value.
  */
-export function parseBarcodes(text: string): ParsedBarcodes {
+export function parseBarcodes(text: string, values = ''): ParsedBarcodes {
   const lines = text.split(/\r\n|\r|\n/).filter(l => l.trim());
   const cellsOf = (l: string) => l.split('\t').map(c => c.trim()).filter(Boolean);
   const firstColumnOnly = lines.length > 1 && lines.some(l => cellsOf(l).length > 1);
-  const tokens = firstColumnOnly
-    ? lines.map(l => cellsOf(l)[0]).filter((c): c is string => Boolean(c))
-    : text.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+  const withValues = values.trim() !== '';
 
-  const seen = new Set<string>();
+  let rows: { cell: string; value?: string }[];
+  let barcodeLines: number;
+  let valueLines = 0;
+  if (withValues) {
+    // Line by line, so each value lands on the barcode pasted on the same line.
+    const barcodes = columnCells(text, /[\t,;]+|\s+/);
+    const vals = columnCells(values, /[\t;]+|\s+/);
+    barcodeLines = barcodes.length;
+    valueLines = vals.length;
+    rows = barcodes.map((cell, i) => {
+      const v = vals[i]?.trim();
+      return { cell, value: v ? readPastedValue(v) ?? v : undefined };
+    }).filter(r => r.cell);
+  } else {
+    rows = (firstColumnOnly
+      ? lines.map(l => cellsOf(l)[0]).filter((c): c is string => Boolean(c))
+      : text.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean)
+    ).map(cell => ({ cell }));
+    barcodeLines = rows.length;
+  }
+
+  const seen = new Map<string, string | undefined>();
   const entries: PastedBarcode[] = [];
   const invalid: string[] = [];
   let duplicates = 0;
+  let conflicts = 0;
   let overLimit = 0;
-  for (const t of tokens) {
+  for (const { cell: t, value } of rows) {
     // The backend reads a search as a barcode only when it holds digits, spaces, dashes and dots ("06281 000.0").
     const barcode = /^[\d\s.-]+$/.test(t) ? normalizeBarcode(t) : '';
     if (!barcode || barcode.length > BARCODE_DIGITS_MAX) { invalid.push(t); continue; }
-    if (seen.has(barcode)) { duplicates++; continue; }
-    seen.add(barcode);
+    if (seen.has(barcode)) {
+      duplicates++;
+      const kept = seen.get(barcode);
+      if (value !== undefined && kept !== undefined && value !== kept && Number(value) !== Number(kept)) conflicts++;
+      continue;
+    }
+    seen.set(barcode, value);
     if (entries.length >= BULK_BARCODES_MAX) { overLimit++; continue; }
-    entries.push({ text: t, barcode });
+    entries.push(value === undefined ? { text: t, barcode } : { text: t, barcode, value });
   }
-  return { entries, detected: tokens.length, duplicates, invalid, overLimit, firstColumnOnly };
+  const withValue = entries.filter(e => e.value !== undefined).length;
+  return { entries, detected: rows.length, duplicates, invalid, overLimit, firstColumnOnly, withValue, conflicts, barcodeLines, valueLines };
 }
 
 // ───────── Lookup in the catalogue ─────────
@@ -138,6 +205,8 @@ export interface BulkRow {
   selected: boolean;
   /** The new value as typed (price, stock or promo price); unused for block / unblock. */
   value: string;
+  /** The value pasted next to the barcode, if any: the row starts with it instead of today's value. */
+  pasted?: string;
 }
 
 export type BlockMode = 'block' | 'unblock';
@@ -185,8 +254,9 @@ export function currentOf(op: BulkOp, p: ProductItem): { text: string; value: nu
 }
 
 /** The value a row starts with: today's price or stock (so a row nobody edits is "No change"), else empty. */
-export function initialValue(op: BulkOp, p: ProductItem | undefined): string {
+export function initialValue(op: BulkOp, p: ProductItem | undefined, pasted?: string): string {
   if (!p) return '';
+  if (op !== 'block' && pasted !== undefined) return pasted;
   if (op === 'price' && p.marketplacePrice) return priceText(p.marketplacePrice.price);
   if (op === 'stock') return String(currentStock(p));
   return '';

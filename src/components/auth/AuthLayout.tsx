@@ -14,7 +14,7 @@ export const AuthLayout: React.FC<{ title: string; subtitle?: React.ReactNode; c
     <div className="q-hero hidden lg:flex w-[46%] flex-col justify-between p-12 text-white relative overflow-hidden">
       <img src={logo} alt="Qorloop" className="h-16 w-auto self-start" />
       <div className="max-w-md">
-        <div className="text-[0.6875rem] font-bold tracking-[1.6px] uppercase text-[#8CFFE7]">Marketplace & catalogue operations</div>
+        <div className="text-[0.75rem] font-bold tracking-[1.6px] uppercase text-[#8CFFE7]">Marketplace & catalogue operations</div>
         <h1 className="mt-3 text-[2.375rem] leading-[1.1] font-bold tracking-tight">One catalogue. Every marketplace. Always in sync.</h1>
         <p className="mt-4 text-[0.9375rem] text-[#A9D9CF] leading-relaxed">
           Qorloop keeps your ERP prices, marketplace prices and stock aligned across Talabat, Snoonu, Rafeeq and more.
@@ -27,7 +27,7 @@ export const AuthLayout: React.FC<{ title: string; subtitle?: React.ReactNode; c
               </div>
               <div>
                 <div className="text-sm font-semibold">{f.title}</div>
-                <div className="text-[0.8125rem] text-[#A9D9CF]">{f.text}</div>
+                <div className="text-[0.875rem] text-[#A9D9CF]">{f.text}</div>
               </div>
             </div>
           ))}

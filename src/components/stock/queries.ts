@@ -5,6 +5,8 @@ import { expectRecompute } from '../recon/shared';
 /** Open conflicts (list and count). */
 export const STOCK_KEY = ['stock'] as const;
 export const stockConflictsKey = (page: number) => ['stock', 'conflicts', page] as const;
+/** Under ['stock'], so a stock write refreshes the negative inventory list too. */
+export const negativeStockKey = (page: number) => ['stock', 'negative', page] as const;
 /** Under ['products'], so every product invalidation refreshes it too. */
 export const productStockKey = (id: string) => ['products', 'stock', id] as const;
 

@@ -106,7 +106,7 @@ const DemoSettingsView: React.FC = () => {
                 value={`${state.settings.priceTolerance.toFixed(2)} QAR`}
                 className="w-full border border-gray-200 rounded-lg p-2.5 bg-gray-50 font-mono font-medium text-gray-800"
               />
-              <span className="text-[0.625rem] text-gray-400 mt-1 block">
+              <span className="text-[0.6875rem] text-gray-400 mt-1 block">
                 Prices differing by more than this trigger a mismatch.
               </span>
             </div>
@@ -121,7 +121,7 @@ const DemoSettingsView: React.FC = () => {
                 value={`${state.settings.roundingStep.toFixed(2)} QAR`}
                 className="w-full border border-gray-200 rounded-lg p-2.5 bg-gray-50 font-mono font-medium text-gray-800"
               />
-              <span className="text-[0.625rem] text-gray-400 mt-1 block">
+              <span className="text-[0.6875rem] text-gray-400 mt-1 block">
                 Rounding applied to computed expected prices.
               </span>
             </div>
@@ -136,7 +136,7 @@ const DemoSettingsView: React.FC = () => {
                 value={`${state.settings.staleHours} hours`}
                 className="w-full border border-gray-200 rounded-lg p-2.5 bg-gray-50 font-mono font-medium text-gray-800"
               />
-              <span className="text-[0.625rem] text-gray-400 mt-1 block">
+              <span className="text-[0.6875rem] text-gray-400 mt-1 block">
                 Uploads older than this display as stale on dashboard.
               </span>
             </div>

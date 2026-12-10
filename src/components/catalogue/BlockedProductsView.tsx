@@ -87,7 +87,7 @@ export const BlockedProductsView: React.FC<{ embedded?: boolean }> = ({ embedded
       ) : (
         <div className="overflow-x-auto" aria-busy={list.isFetching}>
           <table aria-label="Blocked products" className={`w-full text-left text-xs ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
-            <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.625rem] tracking-wider border-b border-gray-100">
+            <thead className="bg-[#F2F7F6] text-gray-500 uppercase font-semibold text-[0.6875rem] tracking-wider border-b border-gray-100">
               <tr>
                 {canUnblock && (
                   <th className="pl-4 py-3 w-8">
@@ -112,9 +112,9 @@ export const BlockedProductsView: React.FC<{ embedded?: boolean }> = ({ embedded
                   )}
                   <td className="px-4 py-3 min-w-[12.5rem]">
                     <Link to={pathFor('product-detail', p.id)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{p.nameEn}</Link>
-                    {p.nameAr && <div dir="rtl" lang="ar" className="text-[0.6875rem] text-gray-500 text-left">{p.nameAr}</div>}
+                    {p.nameAr && <div dir="rtl" lang="ar" className="text-[0.75rem] text-gray-500 text-left">{p.nameAr}</div>}
                   </td>
-                  <td className="px-4 py-3 font-mono text-[0.6875rem] text-gray-900 whitespace-nowrap">{p.barcode}</td>
+                  <td className="px-4 py-3 font-mono text-[0.75rem] text-gray-900 whitespace-nowrap">{p.barcode}</td>
                   <td className="px-4 py-3 whitespace-nowrap" data-testid="blocked-reason">{p.blockedReason ? PRODUCT_BLOCK_REASON_LABELS[p.blockedReason] ?? p.blockedReason : '—'}</td>
                   <td className="px-4 py-3 whitespace-nowrap" data-testid="blocked-at">{qatarDateTime(p.blockedAt)}</td>
                   <td className="px-4 py-3 whitespace-nowrap" data-testid="blocked-by">{p.blockedBy?.name ?? '—'}</td>
@@ -131,7 +131,7 @@ export const BlockedProductsView: React.FC<{ embedded?: boolean }> = ({ embedded
       )}
 
       {list.data && total !== undefined && (
-        <div role="status" className="border-t border-gray-100 px-4 py-3 text-[0.6875rem] text-gray-500">{`${items.length.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} blocked products loaded`}</div>
+        <div role="status" className="border-t border-gray-100 px-4 py-3 text-[0.75rem] text-gray-500">{`${items.length.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} blocked products loaded`}</div>
       )}
       {list.isFetchNextPageError && (
         <div role="alert" className="px-4 py-3 text-xs text-red-700 border-t border-gray-100 flex items-center gap-3">

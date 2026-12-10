@@ -89,14 +89,22 @@ async function open(item: string, title: string) {
   fireEvent.click(screen.getByRole('button', { name: item }));
   return within(screen.getByRole('dialog', { name: title }));
 }
-const paste = (d: ReturnType<typeof within>, text: string) =>
+const pasteBarcodes = (d: ReturnType<typeof within>, text: string) =>
   fireEvent.paste(d.getByRole('textbox', { name: 'Barcodes' }), { clipboardData: { getData: () => text } });
+const valuesBox = (d: ReturnType<typeof within>) => d.queryByRole('textbox', { name: /\(optional\)/ });
+const pasteValues = (d: ReturnType<typeof within>, text: string) =>
+  fireEvent.paste(valuesBox(d)!, { clipboardData: { getData: () => text } });
+/** Barcodes only: block / unblock looks them up at once; price, stock and offer wait for the values, so Find products. */
+const paste = (d: ReturnType<typeof within>, text: string) => {
+  pasteBarcodes(d, text);
+  if (valuesBox(d)) fireEvent.click(d.getByRole('button', { name: /Find products/ }));
+};
 const rowOf = (d: ReturnType<typeof within>, text: string) => within(d.getAllByText(text)[0].closest('tr')!);
 
 describe('barcode bulk update: paste and match', () => {
   it('a paste is looked up at once: exact matches in pasted order, duplicates removed, unmatched barcodes shown as "Product not found"', async () => {
     const d = await open('Bulk price change…', 'Bulk price change');
-    expect(d.getByRole('textbox', { name: 'Barcodes' }).getAttribute('placeholder')).toBe('Paste barcodes here (one barcode per line)');
+    expect(d.getByRole('textbox', { name: 'Barcodes' }).getAttribute('placeholder')).toContain('Paste barcodes here (one barcode per line)');
     paste(d, '6538\n\n 6686 \n6538\n9999\nBarcode');
 
     expect(await d.findByTestId('match-summary')).toBeTruthy();
@@ -117,6 +125,40 @@ describe('barcode bulk update: paste and match', () => {
     expect(within(rows[0]).getByTestId('row-status').textContent).toBe('No change');
     expect((d.getByRole('button', { name: 'Review changes (0)' }) as HTMLButtonElement).disabled).toBe(true);
     expect(d.getByTestId('price-impact').textContent).toContain('every marketplace you sell on: Talabat and Snoonu');
+  });
+
+  it('barcodes first, then the price column pasted on its own: matched line by line, each row starts at its own price', async () => {
+    const d = await open('Bulk price change…', 'Bulk price change');
+    pasteBarcodes(d, 'Barcode\n6538\n6686\n');
+    // Nothing is looked up yet: the price column is next.
+    expect(calls(isLookup)).toHaveLength(0);
+    expect(document.activeElement).toBe(valuesBox(d));
+    expect(d.getByTestId('paste-values-next').textContent).toContain('Now paste the new prices');
+    pasteValues(d, 'Price\n77.77\n88.5\n');
+
+    expect(await d.findByTestId('match-summary')).toBeTruthy();
+    expect(d.getByTestId('pasted-values').textContent).toContain('2 products got the value pasted on the same line');
+    expect(d.queryByTestId('line-mismatch')).toBeNull();
+    const rows = d.getAllByTestId('bulk-row');
+    expect(rows.map(r => (r.querySelector('input[data-cell]') as HTMLInputElement).value)).toEqual(['77.77', '88.5']);
+    expect(rows.map(r => within(r).getByTestId('row-status').textContent)).toEqual(['Ready', 'Ready']);
+    expect((d.getByRole('button', { name: 'Review changes (2)' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('warns when the two columns have a different number of lines', async () => {
+    const d = await open('Bulk price change…', 'Bulk price change');
+    pasteBarcodes(d, '6538\n6686');
+    pasteValues(d, '77.77');
+    expect((await d.findByTestId('line-mismatch')).textContent).toContain('2 barcode lines but 1 value line');
+    const rows = d.getAllByTestId('bulk-row');
+    expect((rows[1].querySelector('input[data-cell]') as HTMLInputElement).value).not.toBe('77.77');
+  });
+
+  it('block / unblock has no values column', async () => {
+    const d = await open('Block or unblock…', 'Block or unblock products');
+    expect(d.queryByTestId('paste-columns-hint')).toBeNull();
+    expect(valuesBox(d)).toBeNull();
+    expect(d.getByRole('textbox', { name: 'Barcodes' }).getAttribute('placeholder')).toBe('Paste barcodes here (one barcode per line)');
   });
 
   it('"Paste Again" goes back to the barcodes; the rows ticked in the catalogue can be used instead of pasting', async () => {

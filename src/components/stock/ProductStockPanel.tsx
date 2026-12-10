@@ -135,14 +135,14 @@ const StockBody: React.FC<{
 
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-gray-200 bg-[#F8FBFA] p-3">
-          <dt className="text-[0.6875rem] text-gray-500">ERP stock</dt>
+          <dt className="text-[0.75rem] text-gray-500">ERP stock</dt>
           <dd data-testid="erp-stock" className="mt-0.5 text-xl font-bold text-gray-900 font-mono">{count(s.erpStock)}</dd>
-          <dd className="text-[0.6875rem] text-gray-500">From the latest ERP file</dd>
+          <dd className="text-[0.75rem] text-gray-500">From the latest ERP file</dd>
         </div>
         <div className="rounded-xl border border-gray-200 bg-[#F8FBFA] p-3">
-          <dt className="text-[0.6875rem] text-gray-500">Catalogue stock (in use)</dt>
+          <dt className="text-[0.75rem] text-gray-500">Catalogue stock (in use)</dt>
           <dd data-testid="catalogue-stock" className="mt-0.5 text-xl font-bold text-gray-900 font-mono">{count(s.catalogueStock)}</dd>
-          <dd data-testid="stock-source" className="text-[0.6875rem] text-gray-500">{s.source === 'owner' ? 'Your own value (manual edit)' : 'Follows the ERP'}</dd>
+          <dd data-testid="stock-source" className="text-[0.75rem] text-gray-500">{s.source === 'owner' ? 'Your own value (manual edit)' : 'Follows the ERP'}</dd>
         </div>
       </dl>
 
@@ -172,8 +172,8 @@ const StockBody: React.FC<{
               aria-invalid={Boolean(stockError)} aria-describedby={stockError ? `${uid}-stock-err` : `${uid}-stock-hint`}
               className={`mt-1 w-full h-9 px-3 text-sm font-mono border rounded-lg bg-white ${stockError ? 'border-red-400' : 'border-gray-300'}`}
             />
-            {stockError ? <p id={`${uid}-stock-err`} role="alert" className="mt-1 text-[0.6875rem] text-red-700">{stockError}</p>
-              : <p id={`${uid}-stock-hint`} className="mt-1 text-[0.6875rem] text-gray-500">Entering the ERP stock ({count(s.erpStock)}) removes your edit.</p>}
+            {stockError ? <p id={`${uid}-stock-err`} role="alert" className="mt-1 text-[0.75rem] text-red-700">{stockError}</p>
+              : <p id={`${uid}-stock-hint`} className="mt-1 text-[0.75rem] text-gray-500">Entering the ERP stock ({count(s.erpStock)}) removes your edit.</p>}
           </div>
           <div className="sm:col-span-2">
             <label htmlFor={`${uid}-reason`} className="block text-xs font-semibold text-gray-700">Reason (optional)</label>
@@ -183,7 +183,7 @@ const StockBody: React.FC<{
               aria-invalid={Boolean(reasonError)} aria-describedby={reasonError ? `${uid}-reason-err` : undefined}
               className={`mt-1 w-full h-9 px-3 text-sm border rounded-lg bg-white ${reasonError ? 'border-red-400' : 'border-gray-300'}`}
             />
-            {reasonError && <p id={`${uid}-reason-err`} role="alert" className="mt-1 text-[0.6875rem] text-red-700">{reasonError}</p>}
+            {reasonError && <p id={`${uid}-reason-err`} role="alert" className="mt-1 text-[0.75rem] text-red-700">{reasonError}</p>}
           </div>
           <div className="sm:col-span-3 flex flex-wrap justify-end gap-2">
             {s.source === 'owner' && (

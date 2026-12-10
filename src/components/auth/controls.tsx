@@ -10,7 +10,7 @@ export const FormError: React.FC<{ error: unknown; message?: string }> = ({ erro
   const friendly = !override && e && (e.status === 0 || e.status >= 500 || e.status === 403 || e.status === 404);
   const message = override ?? (e?.status === 429 ? 'Too many attempts. Please wait a minute and try again.' : friendly ? friendlyError(e).message : e?.message ?? 'Something went wrong. Please try again.');
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-[0.625rem] border border-red-200 bg-red-50 p-3 text-[0.8125rem] text-red-700">
+    <div role="alert" className="flex items-start gap-2 rounded-[0.625rem] border border-red-200 bg-red-50 p-3 text-[0.875rem] text-red-700">
       <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
       <div>
         {message}
@@ -22,7 +22,7 @@ export const FormError: React.FC<{ error: unknown; message?: string }> = ({ erro
 };
 
 export const FormNotice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div role="status" className="flex items-start gap-2 rounded-[0.625rem] border border-emerald-200 bg-emerald-50 p-3 text-[0.8125rem] text-emerald-800">
+  <div role="status" className="flex items-start gap-2 rounded-[0.625rem] border border-emerald-200 bg-emerald-50 p-3 text-[0.875rem] text-emerald-800">
     <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
     <div>{children}</div>
   </div>
@@ -43,7 +43,7 @@ export const Field: React.FC<FieldProps> = ({ label, icon: Icon, error, hint, on
   return (
     <div>
       <div className="flex justify-between">
-        <label htmlFor={inputId} className="text-[0.8125rem] font-semibold text-gray-700">{label}</label>
+        <label htmlFor={inputId} className="text-[0.875rem] font-semibold text-gray-700">{label}</label>
         {action}
       </div>
       <div className={`mt-1.5 flex items-center gap-2 h-11 px-3 rounded-[0.625rem] border bg-white focus-within:ring-4 ${error ? 'border-red-400 focus-within:ring-red-100' : 'border-gray-300 focus-within:border-[#00B894] focus-within:ring-[#00D9A9]/15'}`}>

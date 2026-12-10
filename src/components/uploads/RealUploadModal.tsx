@@ -11,6 +11,7 @@ import type { UploadContains, UploadDetail, UploadSource } from '../../api/types
 import { invalidateOnboarding } from '../onboarding/shared';
 import { SOURCE_LABELS, StatusProgress, UPLOADS_LIST_KEY, errorText, failureCopy, formatBytes, uploadKey, uploadPath, useUploadStatus } from './shared';
 import { useOnboardingProgress } from '../onboarding/OnboardingChecklist';
+import { recomputeAfterUpload } from '../recon/shared';
 import { qatarDateTime } from '../../lib/format';
 
 type Phase =
@@ -86,6 +87,7 @@ export const RealUploadModal: React.FC = () => {
       invalidateOnboarding(qc);
       closeUploadModal();
       showToast('Your ERP file was uploaded. Your products are now in Qorloop.', 'success');
+      if (can('pricing.edit')) void recomputeAfterUpload(qc);
       navigate('/');
       return;
     }
@@ -202,7 +204,7 @@ export const RealUploadModal: React.FC = () => {
                   <input type="radio" name="contains" checked={contains === value} onChange={() => setContains(value)} className="mt-0.5 accent-[#027864]" />
                   <div>
                     <div className="text-xs font-semibold text-gray-900">{title}</div>
-                    <div className="text-[0.6875rem] text-gray-500">{hint}</div>
+                    <div className="text-[0.75rem] text-gray-500">{hint}</div>
                   </div>
                 </label>
               ))}
@@ -222,14 +224,14 @@ export const RealUploadModal: React.FC = () => {
             >
               <Upload className="w-5 h-5 mx-auto mb-2 text-gray-500" />
               <p className="text-xs font-medium text-gray-700">Drag and drop your file here</p>
-              <p className="text-[0.6875rem] text-[#027864] mt-0.5 font-medium">or click to browse</p>
-              <p className="text-[0.625rem] text-gray-400 mt-1">.xlsx, .xls or .csv up to 25 MB</p>
+              <p className="text-[0.75rem] text-[#027864] mt-0.5 font-medium">or click to browse</p>
+              <p className="text-[0.6875rem] text-gray-400 mt-1">.xlsx, .xls or .csv up to 25 MB</p>
             </div>
             <input ref={inputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" data-testid="upload-input" onChange={e => pick(e.target.files)} />
             {file && (
               <div className="mt-3 flex items-center justify-between p-2.5 bg-gray-50 rounded-lg border border-gray-200 text-xs">
                 <span className="font-medium text-gray-900 truncate">{file.name}</span>
-                <span className="text-[0.625rem] text-gray-500 shrink-0 ml-2">{formatBytes(file.size)}</span>
+                <span className="text-[0.6875rem] text-gray-500 shrink-0 ml-2">{formatBytes(file.size)}</span>
               </div>
             )}
           </div>

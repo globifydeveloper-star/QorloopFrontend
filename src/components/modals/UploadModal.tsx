@@ -173,7 +173,7 @@ const DemoUploadModal: React.FC = () => {
                   <div className="text-xs font-semibold text-gray-900">
                     All products (full list)
                   </div>
-                  <div className="text-[0.6875rem] text-gray-500">
+                  <div className="text-[0.75rem] text-gray-500">
                     Products not in the file will be flagged as missing.
                   </div>
                 </div>
@@ -196,7 +196,7 @@ const DemoUploadModal: React.FC = () => {
                   <div className="text-xs font-semibold text-gray-900">
                     Only some products (partial update)
                   </div>
-                  <div className="text-[0.6875rem] text-gray-500">
+                  <div className="text-[0.75rem] text-gray-500">
                     Only the products in this file will be updated.
                   </div>
                 </div>
@@ -225,10 +225,10 @@ const DemoUploadModal: React.FC = () => {
               <p className="text-xs font-medium text-gray-700">
                 Drag and drop your file here
               </p>
-              <p className="text-[0.6875rem] text-[#027864] hover:underline mt-0.5 font-medium">
+              <p className="text-[0.75rem] text-[#027864] hover:underline mt-0.5 font-medium">
                 or click to browse
               </p>
-              <p className="text-[0.625rem] text-gray-400 mt-1">
+              <p className="text-[0.6875rem] text-gray-400 mt-1">
                 .xlsx, .xls or .csv up to 25 MB
               </p>
             </div>
@@ -264,7 +264,7 @@ const DemoUploadModal: React.FC = () => {
                     <div className="text-xs font-medium text-gray-900">
                       {selectedFile.name}
                     </div>
-                    <div className="text-[0.625rem] text-gray-500">
+                    <div className="text-[0.6875rem] text-gray-500">
                       {(selectedFile.size / 1024).toFixed(0)} KB
                     </div>
                   </div>

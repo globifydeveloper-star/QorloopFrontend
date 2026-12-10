@@ -23,7 +23,7 @@ import { money2 } from '../../lib/format';
 import { EXPECTED_PRICE_HINT, PriceSourceChip } from '../pricing/shared';
 import { RowPriceEditor } from '../pricing/InlinePriceEditor';
 import { BulkPriceChangeDialog } from '../pricing/BulkPriceChangeDialog';
-import { CatalogueStockCell } from '../stock/StockCell';
+import { CatalogueStockCell, ErpStockCell } from '../stock/StockCell';
 import { BulkStockDialog } from '../stock/BulkStockDialog';
 import { CatalogueExportButton } from './CatalogueExportButton';
 import { BlockedProductsView } from './BlockedProductsView';
@@ -710,7 +710,7 @@ const CatalogueList: React.FC<{ showBlocked: boolean; onShowBlocked: (on: boolea
                             : <span className="text-gray-400">—</span>}
                         </td>
                       )}
-                      <td className="px-4 py-3 text-right font-mono">{p.erpStock}</td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap"><ErpStockCell erpStock={p.erpStock} erpNegativeStock={p.erpNegativeStock} /></td>
                       <td className="px-4 py-3 text-right whitespace-nowrap"><CatalogueStockCell catalogueStock={p.catalogueStock} source={p.catalogueStockSource} conflict={p.stockConflict} /></td>
                       {showCompare ? (
                         <>

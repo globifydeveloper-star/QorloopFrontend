@@ -36,6 +36,11 @@ export interface ProductItem {
   /** Present only for roles that may change prices. */
   costPrice?: number | null;
   erpStock: number;
+  /**
+   * What the ERP reported when its stock was below 0 (e.g. -256); erpStock is then 0, which availability and the files use.
+   * null (or absent on an older backend) otherwise. Shown in place of erpStock wherever the ERP stock is displayed.
+   */
+  erpNegativeStock?: number | null;
   /** ADR 017: the stock recon and the generated files use (the owner value while an edit exists, else erpStock). */
   catalogueStock?: number;
   /** owner = a manual stock edit is in place. */

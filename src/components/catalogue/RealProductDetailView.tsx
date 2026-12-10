@@ -14,6 +14,7 @@ import { realPricingEnabled, realSettingsEnabled } from '../../lib/features';
 import { ProductPricingPanel } from '../pricing/ProductPricingPanel';
 import { ProductHistory } from '../activity/ActivityView';
 import { ProductStockPanel } from '../stock/ProductStockPanel';
+import { ErpStockCell } from '../stock/StockCell';
 import { qatarDateTime } from '../../lib/format';
 import {
   CATEGORIES_KEY, CONFLICT_TEXT, CategoryOptions, FieldError, NotAvailableYet, ProductStatusPill, isConflict, productErrors,
@@ -268,7 +269,7 @@ const ErpData: React.FC<{ product: ProductDetail }> = ({ product: p }) => (
       <Row label="ERP category">{p.erpCategory ?? '—'}</Row>
       <Row label="ERP price"><span className="font-mono">{qar(p.erpPrice)}</span></Row>
       {p.costPrice !== undefined && <Row label="Cost price"><span className="font-mono">{qar(p.costPrice)}</span></Row>}
-      <Row label="ERP stock"><span className="font-mono">{p.erpStock}</span></Row>
+      <Row label="ERP stock"><ErpStockCell erpStock={p.erpStock} erpNegativeStock={p.erpNegativeStock} /></Row>
       <Row label="Active in ERP"><YesNo value={p.erpActive} /></Row>
       <Row label="In latest ERP file"><YesNo value={p.inLatestErpFile} /></Row>
       <Row label="Updated">{qatarDateTime(p.updatedAt)} (Qatar time)</Row>

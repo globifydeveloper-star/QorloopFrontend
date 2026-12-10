@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, LoadingState } from '../common/States';
 import { HOW_IT_WORKS } from '../../content/howItWorks';
 import { QuickEditButton, QuickEditDrawer, rowClickOpens } from './QuickEditDrawer';
 import { stockFileLink } from './stockFileLink';
+import { MarketplaceComparisonCard } from './MarketplaceComparisonCard';
 import {
   NoReconAccess, RecomputeBanner, REFERENCE_IN_TEXT, RowValues, STOCK_ISSUE_META, fileNote, freshnessText, marketplaceName, qatarDateTime,
   useRecomputeState, useReconRows, useReconSummary,
@@ -130,8 +131,21 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Below: the running offers. */}
-      {can('pricing.view') ? <ActiveOffersDashboard /> : null}
+      {/* Below: the two marketplaces compared with each other (needs the real catalogue: GET /api/products),
+          with the running offers in a side panel next to it. */}
+      {(() => {
+        // The comparison card shows only with two marketplaces that have a file; otherwise the offers take the row.
+        const compare = data && realCatalogueEnabled() && can('products.view') && data.marketplaces.filter(m => m.hasData).length >= 2
+          ? <MarketplaceComparisonCard marketplaces={data.marketplaces} /> : null;
+        const offers = can('pricing.view') ? <ActiveOffersDashboard /> : null;
+        if (!compare || !offers) return <>{compare}{offers}</>;
+        return (
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+            <div className="xl:col-span-2 min-w-0">{compare}</div>
+            <aside className="min-w-0">{offers}</aside>
+          </div>
+        );
+      })()}
     </div>
   );
 };

@@ -135,6 +135,39 @@ export interface StockConflictsPage {
   rows: StockConflictRow[];
 }
 
+// ── Negative inventory ──
+
+/**
+ * A product whose latest ERP stock was below 0 (GET /api/catalogue/stock/negative). The product's ERP stock is still
+ * stored as 0; erpNegativeStock is what the ERP reported (e.g. -30), kept only for this list and the Dashboard card.
+ */
+export interface NegativeStockRow {
+  productId: string;
+  barcode: string;
+  sku: string | null;
+  nameEn: string;
+  nameAr: string | null;
+  status: string;
+  /** What the ERP reported, below 0. */
+  erpNegativeStock: number;
+  /** Always 0 here. */
+  erpStock: number;
+  /** The stock the catalogue uses. */
+  catalogueStock: number;
+  /** 'owner': someone set the catalogue stock by hand. */
+  source: StockSource;
+  conflict: object | null;
+  updatedAt: string;
+}
+
+export interface NegativeStockPage {
+  page: number;
+  pageSize: number;
+  total: number;
+  /** Furthest below 0 first. */
+  rows: NegativeStockRow[];
+}
+
 // ── Bulk ──
 
 /** Applied answer of every bulk apply. operationId = the audit event id. */
@@ -246,6 +279,11 @@ export const stockApi = {
     api<StockConflictsPage>('/api/catalogue/stock/conflicts', { signal, query: { page, pageSize } }),
   /** products.view. Same number as stockConflicts on GET /api/recon/summary. */
   conflictCount: (signal?: AbortSignal) => api<{ count: number }>('/api/catalogue/stock/conflicts/count', { signal }),
+  /** products.view. Products whose latest ERP stock was below 0, furthest below 0 first. pageSize 1..200 (default 50). */
+  negative: (page = 1, pageSize = STOCK_PAGE_SIZE, signal?: AbortSignal) =>
+    api<NegativeStockPage>('/api/catalogue/stock/negative', { signal, query: { page, pageSize } }),
+  /** products.view. Same number as negativeStock on GET /api/recon/summary. */
+  negativeCount: (signal?: AbortSignal) => api<{ count: number }>('/api/catalogue/stock/negative/count', { signal }),
 
   get: (id: string, signal?: AbortSignal) => api<ProductStock>(`/api/products/${enc(id)}/stock`, { signal }),
   /** catalogue.stock_edit. expected = the stock as last shown: 409 when either value moved. */

@@ -32,6 +32,7 @@ export const VIEW_TITLES: Record<ViewType, [Crumb, string]> = {
   'new-product': [CATALOGUE, 'New products'],
   'new-products': [CATALOGUE, 'New products'],
   'stock-conflicts': [CATALOGUE, 'Stock conflicts'],
+  'negative-stock': [CATALOGUE, 'Negative inventory'],
   categories: [CATALOGUE, 'Categories'],
   'category-detail': [CATEGORIES, 'Category'],
   markups: [WORKSPACE, 'Pricing'],

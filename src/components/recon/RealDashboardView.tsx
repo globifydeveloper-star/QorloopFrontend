@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, Box, ChevronRight, CircleAlert, CircleCheck, CircleMinus, Clock, Package, RotateCw, ShoppingBag, Slash, Tag,
+  AlertTriangle, ArrowRight, Box, ChevronRight, CircleAlert, CircleCheck, CircleMinus, Clock, Package, PackageMinus, RotateCw, ShoppingBag, Slash, Tag,
   TriangleAlert, Upload,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -107,6 +107,8 @@ const Dashboard: React.FC = () => {
 
       <RecomputeBanner state={recomputeState} />
 
+      {data && <NegativeStockCard count={data.negativeStock ?? 0} />}
+
       {summary.isPending ? (
         <LoadingState label="Loading the comparison…" rows={4} />
       ) : summary.isError && !data ? (
@@ -165,6 +167,35 @@ export const greeting = (d = new Date()) => {
 
 const count = (n: number) => n.toLocaleString('en-US');
 const products = (n: number) => `${count(n)} ${n === 1 ? 'product' : 'products'}`;
+
+/**
+ * "Negative inventory" from negativeStock in the recon summary (the store as a whole, not one marketplace), opening the
+ * Negative inventory list. Like the former stock conflicts badge: hidden at 0 (and on a backend without the field), and
+ * without a link when the list is not reachable (no VITE_REAL_CATALOGUE, or no products.view).
+ */
+export const NegativeStockCard: React.FC<{ count: number }> = ({ count: n }) => {
+  const { can } = useAuth();
+  if (n <= 0) return null;
+  const text = products(n);
+  const body = (
+    <>
+      <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 bg-amber-50 text-amber-600"><PackageMinus className="w-5 h-5" aria-hidden /></span>
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-semibold text-gray-600">Negative inventory</div>
+        <div data-testid="negative-stock-count" className="mt-0.5 text-2xl leading-tight font-bold tracking-tight text-amber-700">{count(n)}</div>
+        <div className="text-xs text-gray-500">{n === 1 ? 'product the ERP shows' : 'products the ERP shows'} below 0</div>
+      </div>
+    </>
+  );
+  const cls = 'bg-white border border-amber-200 rounded-2xl shadow-xs p-4 flex items-center gap-3';
+  return realCatalogueEnabled() && can('products.view')
+    ? (
+      <Link to={pathFor('negative-stock')} data-testid="negative-stock-card" aria-label={`Negative inventory: ${text} the ERP shows below 0, review them`} className={`${cls} hover:border-amber-300 hover:bg-amber-50/40`}>
+        {body}<ChevronRight className="w-4 h-4 text-amber-700" aria-hidden />
+      </Link>
+    )
+    : <div role="status" data-testid="negative-stock-card" className={cls}>{body}</div>;
+};
 
 /** Shown in the Dashboard's empty states: the static guide at /how-it-works. */
 const HowItWorksLink: React.FC = () => (

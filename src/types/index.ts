@@ -20,6 +20,7 @@ export type ViewType =
   | 'column-mapping'
   | 'new-products'
   | 'stock-conflicts'
+  | 'negative-stock'
   | 'team'
   | 'how-it-works'
   | 'update-files';

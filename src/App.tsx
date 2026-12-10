@@ -38,6 +38,7 @@ import { UploadsHistoryView } from './components/views/UploadsHistoryView';
 import { CategoriesView } from './components/views/CategoriesView';
 import { CategoryDetailView } from './components/views/CategoryDetailView';
 import { StockConflictsView } from './components/stock/StockConflictsView';
+import { NegativeStockView } from './components/stock/NegativeStockView';
 import { UpdateFilesView } from './components/updateFiles/UpdateFilesView';
 import { realCatalogueEnabled, realMarketplaceValuesEnabled, realOnboardingEnabled } from './lib/features';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
@@ -95,6 +96,9 @@ const MainContent: React.FC = () => {
       // Real catalogue only: there is no demo version of the stock conflicts page.
       case 'stock-conflicts':
         return realCatalogueEnabled() ? <StockConflictsView /> : <DashboardView />;
+      // Real catalogue only, like the stock conflicts page.
+      case 'negative-stock':
+        return realCatalogueEnabled() ? <NegativeStockView /> : <DashboardView />;
       case 'reports':
       case 'reports-stock':
         return <StockMismatchesView />;

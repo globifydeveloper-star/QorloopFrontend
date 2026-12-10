@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { ProductStock, StockConflictsPage, UploadChangeRow, UploadChangesPage } from '../../../api/stock';
+import type { NegativeStockPage, NegativeStockRow, ProductStock, StockConflictsPage, UploadChangeRow, UploadChangesPage } from '../../../api/stock';
 
 const perms = new Set<string>();
 vi.mock('../../../auth/AuthContext', () => ({ useAuth: () => ({ can: (p: string) => perms.has(p) }) }));
@@ -13,6 +13,7 @@ vi.mock('../../../context/AppContext', () => ({ useApp: () => app }));
 
 import { UploadChanges } from '../UploadChanges';
 import { StockConflictsView } from '../StockConflictsView';
+import { NegativeStockView } from '../NegativeStockView';
 import { ProductStockPanel } from '../ProductStockPanel';
 import { DashboardView } from '../../views/DashboardView';
 
@@ -348,5 +349,119 @@ describe('dashboard', () => {
     renderUi(<DashboardView />);
     await screen.findByText('No comparison yet');
     expect(screen.queryByText(/stock conflict/)).toBeNull();
+  });
+
+  const summaryWith = (extra: object) => (u: string) =>
+    (u.startsWith('/api/recon/summary') ? ok({ reference: 'marketplace', computedAt: '2026-11-06T05:00:00.000Z', marketplaces: [], ...extra }) : undefined);
+
+  it('hides the negative inventory card at 0 and on a backend without the field', async () => {
+    for (const extra of [{ negativeStock: 0 }, {}]) {
+      handler = summaryWith(extra);
+      renderUi(<DashboardView />);
+      await screen.findByText('No comparison yet');
+      expect(screen.queryByTestId('negative-stock-card')).toBeNull();
+      expect(screen.queryByText('Negative inventory')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('shows the negative inventory count in a warning style, linking to the list with products.view', async () => {
+    handler = summaryWith({ negativeStock: 1234 });
+    renderUi(<DashboardView />);
+    const link = await screen.findByRole('link', { name: 'Negative inventory: 1,234 products the ERP shows below 0, review them' });
+    expect(link.getAttribute('href')).toBe('/catalogue/negative-stock');
+    expect(screen.getByTestId('negative-stock-count').textContent).toBe('1,234');
+    expect(screen.getByTestId('negative-stock-count').className).toContain('text-amber-700');
+    expect(link.textContent).toContain('products the ERP shows below 0');
+    // The number comes from the summary call the Dashboard already makes: no second request.
+    expect(calls(u => u.startsWith('/api/catalogue/stock/negative'))).toHaveLength(0);
+  });
+
+  it('shows the card without a link when the role lacks products.view', async () => {
+    perms.delete('products.view');
+    handler = summaryWith({ negativeStock: 1 });
+    renderUi(<DashboardView />);
+    const card = await screen.findByTestId('negative-stock-card');
+    expect(card.tagName).not.toBe('A');
+    expect(card.textContent).toContain('product the ERP shows below 0');
+    expect(screen.queryByRole('link', { name: /Negative inventory/ })).toBeNull();
+  });
+});
+
+// ───────── Negative inventory page ─────────
+
+const negativeRow = (id: string, over: Partial<NegativeStockRow> = {}): NegativeStockRow => ({
+  productId: id, barcode: `628${id}`, sku: null, nameEn: `Product ${id}`, nameAr: null, status: 'active',
+  erpNegativeStock: -30, erpStock: 0, catalogueStock: 0, source: 'erp', conflict: null, updatedAt: '2026-11-05T07:00:00.000Z', ...over,
+});
+const negativePage = (rows: NegativeStockRow[], over: Partial<NegativeStockPage> = {}): NegativeStockPage =>
+  ({ page: 1, pageSize: 50, total: rows.length, rows, ...over });
+const isNegative = (u: string, m: string) => m === 'GET' && u.startsWith('/api/catalogue/stock/negative?');
+
+describe('negative inventory page', () => {
+  it('lists the ERP value below 0, the catalogue stock (marked when set by owner), when, and links each product', async () => {
+    handler = (u, i) => (isNegative(u, method(i)) ? ok(negativePage([
+      negativeRow('1', { erpNegativeStock: -30, nameAr: 'حليب' }),
+      negativeRow('2', { erpNegativeStock: -4, catalogueStock: 6, source: 'owner' }),
+    ])) : undefined);
+    renderUi(<NegativeStockView />);
+    const rows = await screen.findAllByTestId('negative-row');
+    expect(rows).toHaveLength(2);
+    const first = within(rows[0]);
+    expect(first.getByRole('link', { name: 'Product 1' }).getAttribute('href')).toBe('/catalogue/1');
+    expect(first.getByText('حليب').getAttribute('dir')).toBe('rtl');
+    expect(rows[0].textContent).toContain('6281');
+    expect(first.getByTestId('erp-negative-stock').textContent).toBe('-30');
+    expect(first.getByTestId('erp-negative-stock').className).toContain('text-amber-700');
+    expect(first.getByTestId('catalogue-stock').textContent).toBe('0');
+    expect(first.queryByTestId('set-by-owner')).toBeNull();
+    expect(first.getByTestId('updated-at').textContent).toBe('05 Nov 2026, 10:00');
+    const second = within(rows[1]);
+    expect(second.getByTestId('catalogue-stock').textContent).toContain('6');
+    expect(second.getByTestId('set-by-owner').textContent).toBe('Set by owner');
+    expect(screen.getByTestId('negative-total').textContent).toBe('2 products below 0');
+    expect(params(String(calls(isNegative)[0][0]))).toEqual({ page: '1', pageSize: '50' });
+  });
+
+  it('pages with page and pageSize', async () => {
+    handler = (u, i) => {
+      if (!isNegative(u, method(i))) return undefined;
+      const page = Number(params(u).page);
+      return ok(negativePage([negativeRow(String(page))], { page, total: 120 }));
+    };
+    renderUi(<NegativeStockView />);
+    await screen.findByRole('link', { name: 'Product 1' });
+    expect(screen.getByText('Page 1 of 3')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Previous' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('link', { name: 'Product 2' });
+    expect(screen.getByText('Page 2 of 3')).toBeTruthy();
+    expect(params(String(calls(isNegative).at(-1)![0]))).toEqual({ page: '2', pageSize: '50' });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('link', { name: 'Product 3' });
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('says so when no product is below 0', async () => {
+    handler = (u, i) => (isNegative(u, method(i)) ? ok(negativePage([])) : undefined);
+    renderUi(<NegativeStockView />);
+    expect(await screen.findByText('No negative inventory')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByTestId('negative-total')).toBeNull();
+  });
+
+  it('a 403 shows the no access page; another error offers Try again', async () => {
+    handler = (u, i) => (isNegative(u, method(i)) ? fail(403, 'Forbidden') : undefined);
+    renderUi(<NegativeStockView />);
+    expect(await screen.findByText('You do not have access to this page')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    cleanup();
+
+    let n = 0;
+    handler = (u, i) => (isNegative(u, method(i)) ? (++n === 1 ? fail(500, 'boom') : ok(negativePage([negativeRow('1')]))) : undefined);
+    renderUi(<NegativeStockView />);
+    expect(await screen.findByText('We could not load the negative inventory')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
+    expect(await screen.findByRole('link', { name: 'Product 1' })).toBeTruthy();
   });
 });

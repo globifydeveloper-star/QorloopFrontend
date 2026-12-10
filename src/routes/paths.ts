@@ -19,6 +19,7 @@ const PATHS: Record<ViewType, string> = {
   'new-product': '/catalogue/new',
   'new-products': '/catalogue/new',
   'stock-conflicts': '/catalogue/stock-conflicts',
+  'negative-stock': '/catalogue/negative-stock',
   categories: '/categories',
   'category-detail': '/categories/:id',
   markups: '/pricing',
@@ -44,7 +45,7 @@ export const RETIRED_PATHS: readonly string[] = ['/settings/category-mapping'];
 const STATIC: [string, ViewType][] = [
   ['/', 'dashboard'], ['/uploads', 'uploads'], ['/uploads/review', 'upload-review'], ['/uploads/mapping', 'column-mapping'],
   ['/reports/stock', 'reports-stock'], ['/reports/price', 'reports-price-discrepancies'],
-  ['/catalogue', 'catalogue'], ['/catalogue/new', 'new-products'], ['/catalogue/stock-conflicts', 'stock-conflicts'], ['/categories', 'categories'],
+  ['/catalogue', 'catalogue'], ['/catalogue/new', 'new-products'], ['/catalogue/stock-conflicts', 'stock-conflicts'], ['/catalogue/negative-stock', 'negative-stock'], ['/categories', 'categories'],
   ['/pricing', 'markups'], ['/settings/file-mappings', 'templates'],
   ['/files', 'outputs-generate'], ['/onboarding', 'onboarding'], ['/settings', 'settings'], ['/settings/team', 'team'],
   ['/activity', 'activity'], ['/how-it-works', 'how-it-works'], ['/update-files', 'update-files'],
@@ -68,7 +69,7 @@ export function matchView(pathname: string): { view: ViewType; id?: string } | n
 export const CONNECTED_VIEWS: ReadonlySet<ViewType> = new Set<ViewType>([
   'team',
   ...(realUploadsEnabled() ? (['uploads', 'upload-review', 'column-mapping', 'templates'] as const) : []),
-  ...(realCatalogueEnabled() ? (['catalogue', 'product-detail', 'new-products', 'stock-conflicts', 'categories', 'category-detail'] as const) : []),
+  ...(realCatalogueEnabled() ? (['catalogue', 'product-detail', 'new-products', 'stock-conflicts', 'negative-stock', 'categories', 'category-detail'] as const) : []),
   ...(realReconEnabled() ? (['dashboard', 'reports', 'reports-stock', 'reports-price-discrepancies'] as const) : []),
   ...(realPricingEnabled() ? (['markups'] as const) : []),
   ...(realFilesEnabled() ? (['outputs-generate'] as const) : []),
@@ -89,6 +90,7 @@ export const VIEW_PERMISSION: Partial<Record<ViewType, string>> = {
   'reports-stock': 'reports.view', 'reports-price-discrepancies': 'reports.view',
   catalogue: 'products.view', 'product-detail': 'products.view', 'new-products': 'products.view',
   categories: 'products.view', 'category-detail': 'products.view', 'stock-conflicts': 'products.view',
+  'negative-stock': 'products.view',
   markups: 'pricing.view', templates: 'uploads.view',
   'outputs-generate': 'files.view', settings: 'settings.view', team: 'team.view',
   activity: 'activity.view',

@@ -35,6 +35,7 @@ const OPS: Record<BulkOp, { title: string; icon: React.ComponentType<{ className
 const DESCRIPTION = 'Paste product barcodes copied from your ERP Excel sheet to quickly find and update multiple products.';
 /** What the second pasted column holds, per operation. */
 const VALUE_NAME: Record<Exclude<BulkOp, 'block'>, string> = { price: 'new price', stock: 'new stock', offer: 'offer price' };
+const VALUE_LABEL: Record<Exclude<BulkOp, 'block'>, string> = { price: 'New prices (QAR)', stock: 'New stock', offer: 'Offer prices (QAR)' };
 const VALUE_NAMES: Record<Exclude<BulkOp, 'block'>, string> = { price: 'new prices', stock: 'new stock values', offer: 'offer prices' };
 const STEPS = ['Paste Barcodes', 'Review Products', 'Apply Changes'] as const;
 
@@ -72,6 +73,9 @@ export const BarcodeBulkDialog: React.FC<{
 
   const [step, setStep] = useState<Step>('paste');
   const [text, setText] = useState('');
+  /** The values column (price, stock, offer), pasted on its own and matched to the barcodes line by line. */
+  const [values, setValues] = useState('');
+  const valuesRef = useRef<HTMLTextAreaElement>(null);
   const [parsed, setParsed] = useState<ParsedBarcodes | null>(null);
   const [lookup, setLookup] = useState<{ done: number; total: number } | null>(null);
   const [lookupFailed, setLookupFailed] = useState<string>();
@@ -113,7 +117,7 @@ export const BarcodeBulkDialog: React.FC<{
   // ── Step 1: paste and find ──
 
   const withValues = op !== 'block';
-  const parse = (from: string) => parseBarcodes(from, { withValues });
+  const parse = (from: string, vals = values) => parseBarcodes(from, withValues ? vals : '');
 
   const toRows = (entries: { key: string; text: string; result: BulkRow['lookup']; pasted?: string }[]): BulkRow[] =>
     entries.map(e => {
@@ -145,15 +149,33 @@ export const BarcodeBulkDialog: React.FC<{
     }
   };
 
-  /** A paste is read at once: the pasted text goes where the cursor is, and the products are looked up. */
-  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+  /** The pasted text where the cursor is. */
+  const pastedInto = (e: React.ClipboardEvent<HTMLTextAreaElement>, current: string): string | undefined => {
     const pasted = e.clipboardData.getData('text');
-    if (!pasted) return;
+    if (!pasted) return undefined;
     e.preventDefault();
     const el = e.currentTarget;
-    const next = `${text.slice(0, el.selectionStart ?? text.length)}${pasted}${text.slice(el.selectionEnd ?? text.length)}`;
+    return `${current.slice(0, el.selectionStart ?? current.length)}${pasted}${current.slice(el.selectionEnd ?? current.length)}`;
+  };
+
+  /**
+   * Barcodes pasted. Block / unblock: the products are looked up at once. Price, stock, offer: the values column is
+   * next (focused), unless it is already filled, then the products are looked up.
+   */
+  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const next = pastedInto(e, text);
+    if (next === undefined) return;
     setText(next);
-    void find(parse(next));
+    if (!withValues || values.trim()) void find(parse(next));
+    else valuesRef.current?.focus();
+  };
+
+  /** Values pasted: matched line by line to the barcodes already pasted, and the products are looked up. */
+  const onPasteValues = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const next = pastedInto(e, values);
+    if (next === undefined) return;
+    setValues(next);
+    if (text.trim()) void find(parse(text, next));
   };
 
   const takeTicked = () => {
@@ -318,6 +340,7 @@ export const BarcodeBulkDialog: React.FC<{
           {step === 'paste' && (
             <PasteStep
               text={text} onText={setText} onPaste={onPaste} parsed={text.trim() ? parse(text) : null} op={op}
+              values={values} onValues={setValues} onPasteValues={onPasteValues} valuesRef={valuesRef}
               lookup={lookup} failed={lookupFailed} ticked={ticked.length} onUseTicked={takeTicked} uid={uid}
             />
           )}
@@ -375,7 +398,7 @@ export const BarcodeBulkDialog: React.FC<{
             <span data-testid="bulk-footer-note">
               {step === 'paste' ? (op === 'block'
                 ? 'Copy the barcode column from Excel and paste it here. Products are found automatically.'
-                : `Copy the barcode column, or the barcode and ${VALUE_NAME[op]} columns together, from Excel and paste here. Products are found automatically.`)
+                : `Paste the barcode column, then the ${VALUE_NAME[op]} column next to it. They are matched line by line.`)
                 : step === 'review' ? `${plural(t.ready, 'product')} ready${t.excluded > 0 ? ` · ${count(t.excluded)} left out` : ''}. Select products or change values one by one.`
                   : step === 'confirm' ? 'Nothing has been changed yet. Check the summary, then apply.'
                     : 'Done. The catalogue shows the new values now.'}
@@ -424,45 +447,107 @@ const count = (n: number) => n.toLocaleString('en-US');
 
 // ───────── Step 1 ─────────
 
+/** Paste table: row height in px (the line height of both columns and the line numbers), and rows shown at once. */
+const ROW_PX = 36;
+const ROWS_SHOWN = 8;
+/** A thin line under every row, scrolling with the text. */
+const ROW_LINES: React.CSSProperties = {
+  backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${ROW_PX - 1}px, #EEF2F1 ${ROW_PX - 1}px, #EEF2F1 ${ROW_PX}px)`,
+  backgroundAttachment: 'local',
+};
+
+const lineMismatchText = (p: ParsedBarcodes) =>
+  `${plural(p.barcodeLines, 'barcode line')} but ${plural(p.valueLines, 'value line')}: values are matched by line, so check the two columns start on the same row.`;
+
 const PasteStep: React.FC<{
   uid: string; text: string; onText: (t: string) => void; onPaste: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   parsed: ParsedBarcodes | null; lookup: { done: number; total: number } | null; failed?: string; ticked: number; onUseTicked: () => void; op: BulkOp;
-}> = ({ uid, text, onText, onPaste, parsed, lookup, failed, ticked, onUseTicked, op }) => (
-  <div className="space-y-3">
-    <label htmlFor={`${uid}-paste`} className="block text-sm font-semibold text-gray-900">Barcodes</label>
-    {op !== 'block' && (
-      <p data-testid="paste-columns-hint" className="text-xs text-gray-600">
-        {`Paste the barcode column alone, or the barcode with its ${VALUE_NAME[op]} next to it (two columns from Excel, or "barcode, ${op === 'stock' ? '20' : '25.00'}" per line). Each product then starts with its own pasted ${VALUE_NAME[op]}; you can still edit it in the next step.`}
-      </p>
-    )}
-    <textarea
-      id={`${uid}-paste`} autoFocus value={text} onChange={e => onText(e.target.value)} onPaste={onPaste} disabled={Boolean(lookup)} rows={10} spellCheck={false}
-      placeholder={op === 'block' ? 'Paste barcodes here (one barcode per line)' : `Paste barcodes here, one per line, optionally with the ${VALUE_NAME[op]} next to each:\n6281000000123\t${op === 'stock' ? '20' : '25.00'}\n6281000000456\t${op === 'stock' ? '8' : '12.50'}`}
-      className="w-full rounded-2xl border-2 border-dashed border-gray-300 bg-[#FAFCFB] px-4 py-3 font-mono text-sm focus:outline-none focus:border-[#027864] focus:bg-white disabled:opacity-60"
-    />
-    {lookup ? (
-      <div role="status" className="space-y-1.5">
-        <p className="flex items-center gap-2 text-xs text-gray-700"><Loader2 className="w-3.5 h-3.5 animate-spin text-[#027864]" aria-hidden="true" />{`Finding products… ${count(lookup.done)} of ${count(lookup.total)}`}</p>
-        <div className="h-1.5 rounded-full bg-gray-100"><div className="h-1.5 rounded-full bg-[#027864] transition-all" style={{ width: `${lookup.total ? (lookup.done / lookup.total) * 100 : 0}%` }} /></div>
+  values: string; onValues: (t: string) => void; onPasteValues: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
+  valuesRef: React.RefObject<HTMLTextAreaElement | null>;
+}> = ({ uid, text, onText, onPaste, parsed, lookup, failed, ticked, onUseTicked, op, values, onValues, onPasteValues, valuesRef }) => {
+  const barcodesRef = useRef<HTMLTextAreaElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
+  const withValues = op !== 'block';
+  // The columns and the line numbers scroll together, so line 12 of the barcodes sits next to line 12 of the values.
+  const syncScroll = (from: HTMLElement) => {
+    for (const el of [barcodesRef.current, valuesRef.current, gutterRef.current]) if (el && el !== from && el.scrollTop !== from.scrollTop) el.scrollTop = from.scrollTop;
+  };
+  const barcodeLines = text.split(/\r\n|\r|\n/);
+  const valueLines = values.split(/\r\n|\r|\n/);
+  const lineCount = Math.max(ROWS_SHOWN, barcodeLines.length, withValues ? valueLines.length : 0);
+  /** A line with a barcode but no value, or a value but no barcode, once both columns hold something. */
+  const unmatched = (i: number) => withValues && Boolean(text.trim()) && Boolean(values.trim()) && Boolean(barcodeLines[i]?.trim()) !== Boolean(valueLines[i]?.trim());
+  const cell = 'block w-full min-w-0 resize-none border-0 bg-transparent px-4 font-mono text-sm text-gray-900 whitespace-pre overflow-x-hidden overflow-y-auto focus:outline-none focus:bg-[#F2FAF7]/60 disabled:opacity-60 placeholder:text-gray-400';
+  const sample = op === 'stock' ? ['20', '8'] : ['25.00', '12.50'];
+  const cols = withValues ? 'grid-cols-[3rem_minmax(0,1.4fr)_minmax(0,1fr)]' : 'grid-cols-[3rem_minmax(0,1fr)]';
+  return (
+    <div className="space-y-3">
+      {withValues && (
+        <p data-testid="paste-columns-hint" className="text-xs text-gray-600">
+          {`Paste the barcode column first, then the ${VALUE_NAME[op]} column next to it, in the same order: the ${VALUE_NAME[op]} on each row goes to the barcode on that row. Leave it empty to keep today's values and type them in the next step.`}
+        </p>
+      )}
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white focus-within:border-[#027864] focus-within:ring-2 focus-within:ring-[#027864]/15">
+        <div className={`grid ${cols} border-b border-gray-200 bg-[#F5F8F7] text-xs font-semibold uppercase tracking-wider text-gray-600`}>
+          <span className="px-3 py-2.5 text-right">#</span>
+          <label htmlFor={`${uid}-paste`} className="px-4 py-2.5 border-l border-gray-200">Barcode</label>
+          {withValues && (
+            <label htmlFor={`${uid}-values`} className="px-4 py-2.5 border-l border-gray-200">
+              {VALUE_LABEL[op]} <span className="font-normal normal-case tracking-normal text-gray-400">optional</span>
+            </label>
+          )}
+        </div>
+        <div className={`grid ${cols}`} style={{ height: ROW_PX * ROWS_SHOWN }}>
+          <div ref={gutterRef} aria-hidden="true" className="overflow-hidden bg-[#FAFCFB] font-mono text-xs text-gray-400 select-none" style={{ ...ROW_LINES, lineHeight: `${ROW_PX}px` }}>
+            {Array.from({ length: lineCount }, (_, i) => (
+              <div key={i} className={`px-3 text-right ${unmatched(i) ? 'bg-amber-50 font-semibold text-amber-700' : ''}`}>{i + 1}</div>
+            ))}
+          </div>
+          <textarea
+            ref={barcodesRef} id={`${uid}-paste`} aria-label="Barcodes" autoFocus value={text} onChange={e => onText(e.target.value)} onPaste={onPaste} disabled={Boolean(lookup)} spellCheck={false} wrap="off"
+            onScroll={e => syncScroll(e.currentTarget)}
+            placeholder="Paste barcodes here (one barcode per line)"
+            className={`${cell} border-l border-gray-200`} style={{ ...ROW_LINES, lineHeight: `${ROW_PX}px` }}
+          />
+          {withValues && (
+            <textarea
+              ref={valuesRef} id={`${uid}-values`} aria-label={`${VALUE_LABEL[op]} (optional)`} value={values} onChange={e => onValues(e.target.value)} onPaste={onPasteValues} disabled={Boolean(lookup)} spellCheck={false} wrap="off"
+              onScroll={e => syncScroll(e.currentTarget)}
+              placeholder={`Then paste the ${VALUE_NAMES[op]}\n${sample[0]}\n${sample[1]}`}
+              className={`${cell} border-l border-gray-200`} style={{ ...ROW_LINES, lineHeight: `${ROW_PX}px` }}
+            />
+          )}
+        </div>
       </div>
-    ) : parsed && (
-      <p data-testid="paste-detected" className="text-xs text-gray-600">
-        {`${plural(parsed.entries.length + parsed.overLimit, 'barcode')} detected`}
-        {parsed.withValue > 0 && op !== 'block' && ` · ${plural(parsed.withValue, VALUE_NAME[op], VALUE_NAMES[op])} read`}
-        {parsed.duplicates > 0 && ` · ${plural(parsed.duplicates, 'duplicate')} removed`}
-        {parsed.invalid.length > 0 && ` · ${plural(parsed.invalid.length, 'value')} not a barcode`}
-      </p>
-    )}
-    {failed && <p role="alert" className="text-xs text-red-700">{`We could not look up the barcodes: ${failed}`}</p>}
-    {ticked > 0 && !lookup && (
-      <p className="text-xs text-gray-600">
-        {'Or '}
-        <button type="button" onClick={onUseTicked} className="font-semibold text-[#027864] hover:underline">{`use the ${plural(ticked, 'row')} you ticked in the catalogue`}</button>
-        {ticked > BULK_BARCODES_MAX ? ` (the first ${BULK_BARCODES_MAX})` : ''}.
-      </p>
-    )}
-  </div>
-);
+      {lookup ? (
+        <div role="status" className="space-y-1.5">
+          <p className="flex items-center gap-2 text-xs text-gray-700"><Loader2 className="w-3.5 h-3.5 animate-spin text-[#027864]" aria-hidden="true" />{`Finding products… ${count(lookup.done)} of ${count(lookup.total)}`}</p>
+          <div className="h-1.5 rounded-full bg-gray-100"><div className="h-1.5 rounded-full bg-[#027864] transition-all" style={{ width: `${lookup.total ? (lookup.done / lookup.total) * 100 : 0}%` }} /></div>
+        </div>
+      ) : parsed && (
+        <>
+          <p data-testid="paste-detected" className="text-xs text-gray-600">
+            {`${plural(parsed.entries.length + parsed.overLimit, 'barcode')} detected`}
+            {parsed.withValue > 0 && op !== 'block' && ` · ${plural(parsed.withValue, VALUE_NAME[op], VALUE_NAMES[op])} matched`}
+            {parsed.duplicates > 0 && ` · ${plural(parsed.duplicates, 'duplicate')} removed`}
+            {parsed.invalid.length > 0 && ` · ${plural(parsed.invalid.length, 'value')} not a barcode`}
+          </p>
+          {op !== 'block' && !values.trim() && <p data-testid="paste-values-next" className="text-xs font-semibold text-[#027864]">{`Now paste the ${VALUE_NAMES[op]} on the right, or press Find products to type them one by one.`}</p>}
+          {parsed.valueLines > 0 && parsed.valueLines !== parsed.barcodeLines && <p role="alert" data-testid="paste-line-mismatch" className="text-xs text-amber-900">{lineMismatchText(parsed)}</p>}
+        </>
+      )}
+      {failed && <p role="alert" className="text-xs text-red-700">{`We could not look up the barcodes: ${failed}`}</p>}
+      {ticked > 0 && !lookup && (
+        <p className="text-xs text-gray-600">
+          {'Or '}
+          <button type="button" onClick={onUseTicked} className="font-semibold text-[#027864] hover:underline">{`use the ${plural(ticked, 'row')} you ticked in the catalogue`}</button>
+          {ticked > BULK_BARCODES_MAX ? ` (the first ${BULK_BARCODES_MAX})` : ''}.
+        </p>
+      )}
+    </div>
+  );
+};
+
 
 // ───────── Step 2 ─────────
 
@@ -494,7 +579,8 @@ const MatchSummary: React.FC<{ parsed: ParsedBarcodes | null; t: ReturnType<type
         <p role="alert" className="mt-2 text-xs text-amber-900">{`At most ${count(BULK_BARCODES_MAX)} barcodes at once: ${plural(parsed.overLimit, 'barcode')} after the first ${count(BULK_BARCODES_MAX)} ${parsed.overLimit === 1 ? 'was' : 'were'} not loaded. Paste them in a second batch.`}</p>
       )}
       {parsed?.firstColumnOnly && <p className="mt-2 text-xs text-gray-600">Several columns were pasted: only the first column was read as barcodes.</p>}
-      {parsed && parsed.withValue > 0 && <p data-testid="pasted-values" className="mt-2 text-xs text-gray-600">{`${plural(parsed.withValue, 'barcode')} came with a pasted value: those rows start with it. Check them before applying.`}</p>}
+      {parsed && parsed.withValue > 0 && <p data-testid="pasted-values" className="mt-2 text-xs text-gray-600">{`${plural(parsed.withValue, 'product')} got the value pasted on the same line: those rows start with it. Check them before applying.`}</p>}
+      {parsed && parsed.valueLines > 0 && parsed.valueLines !== parsed.barcodeLines && <p role="alert" data-testid="line-mismatch" className="mt-2 text-xs text-amber-900">{lineMismatchText(parsed)}</p>}
       {parsed && parsed.conflicts > 0 && <p role="alert" className="mt-2 text-xs text-amber-900">{`${plural(parsed.conflicts, 'barcode')} ${parsed.conflicts === 1 ? 'was' : 'were'} pasted twice with different values: the first value was kept.`}</p>}
     </div>
   );

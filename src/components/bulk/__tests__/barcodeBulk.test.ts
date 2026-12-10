@@ -62,41 +62,50 @@ describe('parseBarcodes', () => {
   });
 });
 
-describe('parseBarcodes with values (price, stock, offer)', () => {
-  const W = { withValues: true };
-
-  it('reads "barcode ⇥ value" rows copied from Excel', () => {
-    const p = parseBarcodes('6686\t30.00\n6538\t121.5\n', W);
-    expect(p.entries).toEqual([{ text: '6686', barcode: '6686', value: '30.00' }, { text: '6538', barcode: '6538', value: '121.5' }]);
-    expect(p).toMatchObject({ withValue: 2, firstColumnOnly: false, invalid: [] });
+describe('parseBarcodes with a values column pasted separately (price, stock, offer)', () => {
+  it('matches the values to the barcodes line by line', () => {
+    const p = parseBarcodes('6686\n6538\n6521\n', '30.00\n121.5\n9\n');
+    expect(p.entries).toEqual([
+      { text: '6686', barcode: '6686', value: '30.00' }, { text: '6538', barcode: '6538', value: '121.5' }, { text: '6521', barcode: '6521', value: '9' },
+    ]);
+    expect(p).toMatchObject({ withValue: 3, barcodeLines: 3, valueLines: 3, invalid: [] });
   });
 
-  it('takes the first number after the barcode, skipping a name column', () => {
-    const p = parseBarcodes('6686\tRoyal Canin 400g\t30.00\n6538\tCat Harness\t1,250.00\n', W);
-    expect(p.entries.map(e => e.value)).toEqual(['30.00', '1250.00']);
+  it('keeps empty lines in place, so a blank cell in either column does not shift the rows below', () => {
+    const p = parseBarcodes('6686\n\n6538\n6521', '30\n99\n\n12');
+    expect(p.entries.map(e => [e.barcode, e.value])).toEqual([['6686', '30'], ['6538', undefined], ['6521', '12']]);
   });
 
-  it('reads "barcode, value" and "barcode value" typed per line, and a currency before the value', () => {
-    expect(parseBarcodes('6686, 30\n6538 12.5\n6521;QAR 9', W).entries.map(e => [e.barcode, e.value]))
-      .toEqual([['6686', '30'], ['6538', '12.5'], ['6521', '9']]);
-  });
-
-  it('mixes rows with and without a value; a header row is listed as not a barcode', () => {
-    const p = parseBarcodes('Barcode\tPrice\n6686\t30\n6538\n', W);
-    expect(p.entries).toEqual([{ text: '6686', barcode: '6686', value: '30' }, { text: '6538', barcode: '6538' }]);
+  it('a header line on both columns stays aligned; values read "1,250.00" and "QAR 9"', () => {
+    const p = parseBarcodes('Barcode\n6686\n6538', 'Price\n1,250.00\nQAR 9');
+    expect(p.entries.map(e => [e.barcode, e.value])).toEqual([['6686', '1250.00'], ['6538', '9']]);
     expect(p.invalid).toEqual(['Barcode']);
-    expect(p.withValue).toBe(1);
+  });
+
+  it('keeps a value that is not a number as typed (its row then shows it as invalid)', () => {
+    expect(parseBarcodes('6686', 'abc').entries[0].value).toBe('abc');
+  });
+
+  it('reports a different number of lines, and fewer values leave the last barcodes without one', () => {
+    const p = parseBarcodes('6686\n6538\n6521', '30\n40');
+    expect(p).toMatchObject({ barcodeLines: 3, valueLines: 2, withValue: 2 });
+    expect(p.entries[2].value).toBeUndefined();
+  });
+
+  it('reads the first column of each line, and a single Excel row of each', () => {
+    expect(parseBarcodes('6686\tRoyal Canin\n6538\tHarness', '30\tx\n40').entries.map(e => e.value)).toEqual(['30', '40']);
+    expect(parseBarcodes('6686\t6538', '30\t40').entries.map(e => [e.barcode, e.value])).toEqual([['6686', '30'], ['6538', '40']]);
   });
 
   it('keeps the first value of a barcode pasted twice and counts a different second value', () => {
-    const p = parseBarcodes('6686\t30\n06686\t35\n6538\t9\n6538\t9.00', W);
+    const p = parseBarcodes('6686\n06686\n6538\n6538', '30\n35\n9\n9.00');
     expect(p.entries.map(e => e.value)).toEqual(['30', '9']);
     expect(p).toMatchObject({ duplicates: 2, conflicts: 1 });
   });
 
-  it('still reads a single column, or a single Excel row of barcodes, as barcodes only', () => {
-    expect(parseBarcodes('6686\n6538', W).entries.map(e => e.value)).toEqual([undefined, undefined]);
-    expect(parseBarcodes('6686\t6538\t6521', W).entries.map(e => e.barcode)).toEqual(['6686', '6538', '6521']);
+  it('with no values pasted, reads barcodes as before', () => {
+    expect(parseBarcodes('6686\n6538').entries.map(e => e.value)).toEqual([undefined, undefined]);
+    expect(parseBarcodes('6686\n6538', '  \n').valueLines).toBe(0);
   });
 });
 

@@ -37,7 +37,7 @@ export interface PastedBarcode {
   text: string;
   /** Normalised: what is matched and de-duplicated. */
   barcode: string;
-  /** The new value pasted next to the barcode (price, stock or offer price), cleaned; undefined when none was pasted. */
+  /** The new value pasted on the same line of the values column (price, stock or offer price); undefined when none. */
   value?: string;
 }
 
@@ -52,12 +52,15 @@ export interface ParsedBarcodes {
   invalid: string[];
   /** Unique valid barcodes beyond BULK_BARCODES_MAX, not loaded. */
   overLimit: number;
-  /** Several columns were copied: only the first one was read (barcodes only, no values read). */
+  /** Several columns were copied: only the first one was read. */
   firstColumnOnly: boolean;
-  /** Barcodes pasted with a new value next to them (values read only when asked for). */
+  /** Barcodes that got a value from the pasted values column. */
   withValue: number;
   /** A barcode pasted again with a different value: the first value is kept. */
   conflicts: number;
+  /** Lines in each pasted column (values: 0 when none pasted); they are matched line by line. */
+  barcodeLines: number;
+  valueLines: number;
 }
 
 /**
@@ -71,39 +74,58 @@ export function readPastedValue(cell: string): string | undefined {
   return undefined;
 }
 
+/** Lines of a pasted column, trailing empty lines dropped; empty lines inside are kept so the lines stay aligned. */
+function columnLines(text: string): string[] {
+  const lines = text.split(/\r\n|\r|\n/);
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines;
+}
+
+/**
+ * The cells of one pasted column, in order: one per line (the first cell of a line copied with several columns, '' for
+ * an empty line), or, when a single line was pasted (an Excel row), each cell of it.
+ */
+function columnCells(text: string, split: RegExp): string[] {
+  const lines = columnLines(text);
+  if (lines.length === 1) return lines[0].split(split).map(c => c.trim()).filter(Boolean);
+  return lines.map(l => l.split('\t').map(c => c.trim()).find(Boolean) ?? '');
+}
+
 /**
  * Barcodes from pasted text: Excel cells (one column or one row), lines, or values separated by commas, semicolons,
- * spaces or tabs. Empty values are skipped, spaces trimmed, repeats removed and text that is not a barcode listed.
+ * spaces or tabs. When several rows of several columns are pasted, only the first filled cell of each row is read
+ * (the barcode column), so a copied name or price column never turns into barcodes. Empty values are skipped,
+ * spaces trimmed, repeats removed and text that is not a barcode listed.
  *
- * Several columns pasted:
- *   - withValues off (block / unblock): only the first filled cell of each row is read (the barcode column), so a
- *     copied name or price column never turns into barcodes.
- *   - withValues on (price, stock, offer): each row is "barcode, then its new value": the first cell is the barcode
- *     and the first number after it is the value ("6686 ⇥ 30.00", "6686 ⇥ Royal Canin ⇥ 30.00", "6686, 30").
- *     A single line of three or more cells is still read as a row of barcodes.
+ * values (price, stock, offer): a second column pasted on its own, matched to the barcodes line by line: the value on
+ * line 3 goes to the barcode on line 3. A value that is not a number is kept as typed, so its row shows it as invalid;
+ * an empty line leaves that barcode at today's value.
  */
-export function parseBarcodes(text: string, opts: { withValues?: boolean } = {}): ParsedBarcodes {
+export function parseBarcodes(text: string, values = ''): ParsedBarcodes {
   const lines = text.split(/\r\n|\r|\n/).filter(l => l.trim());
-  const tabCells = (l: string) => l.split('\t').map(c => c.trim()).filter(Boolean);
-  // Without a tab, "6686, 30" or "6686 30" also pairs a barcode with its value.
-  const pairCells = (l: string) => (l.includes('\t') ? tabCells(l) : l.split(/\s*[,;]\s*|\s+/).map(c => c.trim()).filter(Boolean));
+  const cellsOf = (l: string) => l.split('\t').map(c => c.trim()).filter(Boolean);
+  const firstColumnOnly = lines.length > 1 && lines.some(l => cellsOf(l).length > 1);
+  const withValues = values.trim() !== '';
 
   let rows: { cell: string; value?: string }[];
-  let firstColumnOnly = false;
-  const paired = opts.withValues
-    && lines.some(l => pairCells(l).length > 1)
-    && !(lines.length === 1 && pairCells(lines[0]).length > 2);
-  if (paired) {
-    rows = lines.map(l => {
-      const [first, ...rest] = pairCells(l);
-      return { cell: first, value: rest.map(readPastedValue).find((v): v is string => v !== undefined) };
-    });
+  let barcodeLines: number;
+  let valueLines = 0;
+  if (withValues) {
+    // Line by line, so each value lands on the barcode pasted on the same line.
+    const barcodes = columnCells(text, /[\t,;]+|\s+/);
+    const vals = columnCells(values, /[\t;]+|\s+/);
+    barcodeLines = barcodes.length;
+    valueLines = vals.length;
+    rows = barcodes.map((cell, i) => {
+      const v = vals[i]?.trim();
+      return { cell, value: v ? readPastedValue(v) ?? v : undefined };
+    }).filter(r => r.cell);
   } else {
-    firstColumnOnly = lines.length > 1 && lines.some(l => tabCells(l).length > 1);
     rows = (firstColumnOnly
-      ? lines.map(l => tabCells(l)[0]).filter((c): c is string => Boolean(c))
+      ? lines.map(l => cellsOf(l)[0]).filter((c): c is string => Boolean(c))
       : text.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean)
     ).map(cell => ({ cell }));
+    barcodeLines = rows.length;
   }
 
   const seen = new Map<string, string | undefined>();
@@ -119,7 +141,7 @@ export function parseBarcodes(text: string, opts: { withValues?: boolean } = {})
     if (seen.has(barcode)) {
       duplicates++;
       const kept = seen.get(barcode);
-      if (value !== undefined && kept !== undefined && Number(value) !== Number(kept)) conflicts++;
+      if (value !== undefined && kept !== undefined && value !== kept && Number(value) !== Number(kept)) conflicts++;
       continue;
     }
     seen.set(barcode, value);
@@ -127,7 +149,7 @@ export function parseBarcodes(text: string, opts: { withValues?: boolean } = {})
     entries.push(value === undefined ? { text: t, barcode } : { text: t, barcode, value });
   }
   const withValue = entries.filter(e => e.value !== undefined).length;
-  return { entries, detected: rows.length, duplicates, invalid, overLimit, firstColumnOnly, withValue, conflicts };
+  return { entries, detected: rows.length, duplicates, invalid, overLimit, firstColumnOnly, withValue, conflicts, barcodeLines, valueLines };
 }
 
 // ───────── Lookup in the catalogue ─────────

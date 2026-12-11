@@ -32,6 +32,8 @@ export interface PricingSettings {
   rounding: RoundingOption;
   perMarketplaceEnabled: boolean;
   compareReferenceDefault: CompareReferenceDefault;
+  /** Bulk price changes flag a move above this percent, up or down; null = no warning. Absent from older servers. */
+  bulkWarnPercent?: number | null;
   marketplaceRules: MarketplaceRule[];
   /** The rule order, first wins. */
   order: PriceSource[];
@@ -43,6 +45,8 @@ export interface UpdatePricingSettings {
   rounding?: RoundingOption;
   perMarketplaceEnabled?: boolean;
   compareReferenceDefault?: CompareReferenceDefault;
+  /** (0, BULK_WARN_PERCENT_MAX], at most 3 decimals; null = no warning. */
+  bulkWarnPercent?: number | null;
   /** The full set: a marketplace left out loses its rule. */
   marketplaceRules?: MarketplaceRule[];
 }
@@ -282,6 +286,8 @@ export interface BulkPriceRow {
   newSource: PriceSource;
   /** newPrice - oldPrice. */
   difference: number;
+  /** difference as a percent of oldPrice, 2 decimals; null when oldPrice is not above 0. Absent from older servers. */
+  percentChange?: number | null;
   previousRule: PriceRule | null;
   /** null = the product rule is removed (match_erp). */
   rule: PriceRule | null;
@@ -298,9 +304,25 @@ export interface BulkPreview extends BulkCounts {
   largestDecrease: BulkPriceRow | null;
   /** The first changes (at most 10), in product list order. */
   rows: BulkPriceRow[];
+  /** Only when the preview was asked with warnAbovePercent: the changes that move a price by more than that, up or down. */
+  threshold?: BulkThreshold;
   /** Send it with apply. */
   previewToken: string;
 }
+
+export interface BulkThreshold {
+  percent: number;
+  /** Every flagged change; increases + decreases = count. */
+  count: number;
+  increases: number;
+  decreases: number;
+  /** The largest moves first, at most BULK_THRESHOLD_ROWS. */
+  rows: BulkPriceRow[];
+}
+
+/** The preview's price-change warning: (0, BULK_WARN_PERCENT_MAX], at most 3 decimals; rows listed at most. */
+export const BULK_WARN_PERCENT_MAX = 1000;
+export const BULK_THRESHOLD_ROWS = 50;
 
 export interface BulkApplyResult extends BulkCounts {
   /** The 'pricing.bulk_applied' audit event. */
@@ -393,7 +415,12 @@ export const pricingApi = {
       method: 'DELETE', query: { marketplaceId: q.marketplaceId, expectedRuleUpdatedAt: q.expectedRuleUpdatedAt },
     }),
   /** pricing.bulk. Writes nothing. */
-  bulkPreview: (body: BulkPriceRequest) => api<BulkPreview>('/api/pricing/bulk/preview', { method: 'POST', body }),
+  /**
+   * warnAbovePercent: flag the changes that move a price by more than this percent (preview only: never part of the
+   * request that apply sends).
+   */
+  bulkPreview: (body: BulkPriceRequest, warnAbovePercent?: number) =>
+    api<BulkPreview>('/api/pricing/bulk/preview', { method: 'POST', body: warnAbovePercent === undefined ? body : { ...body, warnAbovePercent } }),
   /** pricing.bulk. Re-planned from current data; a replay of the same key and body answers replayed: true. */
   bulkApply: (body: BulkApplyRequest) => api<BulkApplyResult>('/api/pricing/bulk/apply', { method: 'POST', body }),
   /** pricing.edit. Writes nothing. The raw answer: read it with readBulkOfferPreview. */

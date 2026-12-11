@@ -3,16 +3,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import {
   BULK_ACTION_TYPES, BULK_PRICE_LIMIT, BULK_ROUNDINGS, pricingApi,
-  type BulkActionType, type BulkApplyResult, type BulkPreview, type BulkPriceRequest, type BulkPriceRow, type BulkRounding, type PricingMarketplaceId,
+  type BulkActionType, type BulkApplyResult, type BulkPreview, type BulkPriceRequest, type BulkPriceRow, type BulkRounding, type BulkThreshold,
+  type PricingMarketplaceId,
 } from '../../api/pricing';
 import { reconApi, type ReconReference } from '../../api/recon';
 import { ConfirmDialog } from '../uploads/shared';
 import { REFERENCE_IN_TEXT, expectRecompute, marketplaceName } from '../recon/shared';
-import { FieldError, PriceSourceChip, inputCls, invalidatePriced, ruleText } from './shared';
+import { FieldError, PriceSourceChip, inputCls, invalidatePriced, ruleText, useStoreWarnText } from './shared';
 import { changeErrors, count, priceText, signedPrice } from './priceChange';
 import {
-  BULK_ACTION_LABELS, BULK_ROUNDING_LABELS, BULK_START, actionPhrase, actionText, bulkReducer, bulkValueKind, buildBulkRequest, newIdempotencyKey,
-  productsText, selectionCount, selectionCountText, selectionProblem, type BulkForm, type MismatchCount, type SelectionCount,
+  BULK_ACTION_LABELS, BULK_ROUNDING_LABELS, BULK_START, actionPhrase, actionText, bulkReducer, bulkValueKind, buildBulkRequest,
+  movesMoreThan, newIdempotencyKey, percentText, productsText, readWarnPercent, selectionCount, selectionCountText, selectionProblem, type BulkForm, type MismatchCount, type SelectionCount,
 } from './bulkChange';
 import { namesText, usePricingMarketplaces } from './InlinePriceEditor';
 
@@ -51,6 +52,14 @@ export const BulkPriceChangeDialog: React.FC<{
   const [value, setValue] = useState('');
   const [rounding, setRounding] = useState<BulkRounding>('none');
   const [valueError, setValueError] = useState<string>();
+  // The price-change warning: flag every product whose price would move by more than this percent. Starts from the
+  // store's setting (Pricing page); a change here is for this change only.
+  const storeWarn = useStoreWarnText();
+  const [warnEdit, setWarnText] = useState<string>();
+  const warnText = warnEdit ?? storeWarn;
+  const [warnError, setWarnError] = useState<string>();
+  // The threshold the shown preview was asked with (also used by "Preview again").
+  const [previewWarn, setPreviewWarn] = useState<number>();
   // Part of the filter option: only products listed on the marketplace with a price mismatch there.
   const [onlyMismatches, setOnlyMismatches] = useState(false);
   const mismatchCount = useMismatchCount(marketplaceId, onlyMismatches);
@@ -68,12 +77,13 @@ export const BulkPriceChangeDialog: React.FC<{
   const applying = state.phase === 'applying';
   const close = () => { if (!applying) onClose(); };
 
-  const runPreview = async (request: BulkPriceRequest) => {
+  const runPreview = async (request: BulkPriceRequest, warnAbovePercent: number | undefined) => {
     if (inFlight.current) return;
     inFlight.current = true;
     dispatch({ type: 'preview', request });
     try {
-      dispatch({ type: 'previewed', preview: await pricingApi.bulkPreview(request) });
+      // The threshold goes with the preview only: state.request, which apply sends, never carries it.
+      dispatch({ type: 'previewed', preview: await pricingApi.bulkPreview(request, warnAbovePercent) });
     } catch (error) {
       dispatch({ type: 'previewFailed', error });
     } finally {
@@ -85,8 +95,12 @@ export const BulkPriceChangeDialog: React.FC<{
     e.preventDefault();
     if (!form || state.phase !== 'choose') return;
     const built = buildBulkRequest(form);
+    const warn = readWarnPercent(warnText);
     setValueError(built.errors?.value);
-    if (built.request) void runPreview(built.request);
+    setWarnError(warn.error);
+    if (!built.request || warn.error) return;
+    setPreviewWarn(warn.value);
+    void runPreview(built.request, warn.value);
   };
 
   const runApply = async () => {
@@ -208,6 +222,18 @@ export const BulkPriceChangeDialog: React.FC<{
                     <p id={`${uid}-rounding-hint`} className="mt-1 text-[0.75rem] text-gray-500">The new price is rounded once, halves up. No rounding keeps up to 3 decimals.</p>
                   </div>
                 )}
+                <div>
+                  <label htmlFor={`${uid}-warn`} className="block text-xs font-semibold text-gray-700">Warn when a price changes by more than (%)</label>
+                  <input
+                    id={`${uid}-warn`} type="number" inputMode="decimal" step="any" min="0" value={warnText} placeholder="No warning"
+                    onChange={e => { setWarnText(e.target.value); setWarnError(undefined); }}
+                    aria-invalid={Boolean(warnError)} aria-describedby={warnError ? `${uid}-warn-err` : `${uid}-warn-hint`}
+                    className={`${inputCls(warnError)} mt-1 font-mono`}
+                  />
+                  {warnError
+                    ? <FieldError id={`${uid}-warn-err`} message={warnError} />
+                    : <p id={`${uid}-warn-hint`} className="mt-1 text-[0.75rem] text-gray-500">The preview flags every product whose price would go up or down by more than this. Starts from the store setting (Pricing page); a change here is for this change only. Empty: no warning.</p>}
+                </div>
               </fieldset>
 
               <div role="note" className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
@@ -240,7 +266,7 @@ export const BulkPriceChangeDialog: React.FC<{
               <div className="flex justify-between gap-2">
                 <button type="button" disabled={applying} onClick={() => dispatch({ type: 'edit' })} className="h-9 px-4 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50">Back</button>
                 {state.stale ? (
-                  <button type="button" onClick={() => state.request && void runPreview(state.request)} className="h-9 px-4 rounded-lg text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F]">Preview again</button>
+                  <button type="button" onClick={() => state.request && void runPreview(state.request, previewWarn)} className="h-9 px-4 rounded-lg text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F]">Preview again</button>
                 ) : state.preview.willChange > 0 && (
                   <button type="button" disabled={applying} onClick={() => dispatch({ type: 'confirm' })} className="h-9 px-4 rounded-lg text-xs font-semibold text-white bg-[#027864] hover:bg-[#02604F] disabled:opacity-50">
                     Change {productsText(state.preview.willChange)}…
@@ -267,6 +293,12 @@ export const BulkPriceChangeDialog: React.FC<{
             This changes the price of <b data-testid="confirm-count">{productsText(state.preview.willChange)}</b>: {actionPhrase(state.preview.action, marketplaceName(state.preview.marketplaceId))}, priced on {marketplaceName(state.preview.marketplaceId)}.
           </p>
           <p className="mt-2">The new prices apply on every marketplace. {state.preview.unchanged + state.preview.blocked > 0 && `${productsText(state.preview.unchanged + state.preview.blocked)} stay as they are.`}</p>
+          {state.preview.threshold && state.preview.threshold.count > 0 && (
+            <p role="alert" data-testid="confirm-threshold" className="mt-2 flex items-start gap-2 p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-red-600 mt-0.5" aria-hidden />
+              <span><b>{productsText(state.preview.threshold.count)}</b> {state.preview.threshold.count === 1 ? 'changes' : 'change'} by more than {state.preview.threshold.percent}%. Check them in the preview before you go on.</span>
+            </p>
+          )}
           {applying && <p role="status" className="mt-2 text-xs text-gray-700">Applying… This can take up to a minute. Keep this window open.</p>}
           {state.error !== undefined && !applying && (
             <p role="alert" className="mt-2 p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
@@ -359,6 +391,8 @@ const PreviewResult: React.FC<{ preview: BulkPreview; faded?: boolean }> = ({ pr
         <p role="status" className="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-700">Nothing to change: no selected product would get a new price.</p>
       )}
 
+      {p.threshold && <ThresholdResult threshold={p.threshold} />}
+
       {p.blockedReasons.length > 0 && (
         <section aria-label="Blocked products">
           <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">Blocked: left as they are</h3>
@@ -401,22 +435,30 @@ const PreviewResult: React.FC<{ preview: BulkPreview; faded?: boolean }> = ({ pr
                   <th className="px-3 py-2 text-right">Old price (QAR)</th>
                   <th className="px-3 py-2 text-right">New price (QAR)</th>
                   <th className="px-3 py-2 text-right">Change (QAR)</th>
+                  <th className="px-3 py-2 text-right">Change (%)</th>
                   <th className="px-3 py-2">New rule</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-gray-700">
-                {p.rows.map(r => (
-                  <tr key={r.productId} data-testid="bulk-row">
+                {p.rows.map(r => {
+                  const over = p.threshold !== undefined && movesMoreThan(r, p.threshold.percent);
+                  return (
+                  <tr key={r.productId} data-testid="bulk-row" data-over-threshold={over || undefined} className={over ? 'bg-red-50' : undefined}>
                     <td className="px-3 py-2"><div className="font-semibold text-gray-900">{r.nameEn || '—'}</div><div className="font-mono text-[0.75rem] text-gray-500">{r.barcode}</div></td>
                     <td className="px-3 py-2 text-right whitespace-nowrap"><span className="font-mono">{priceText(r.oldPrice)}</span> <PriceSourceChip source={r.oldSource} /></td>
                     <td className="px-3 py-2 text-right whitespace-nowrap"><span className="font-mono">{priceText(r.newPrice)}</span> <PriceSourceChip source={r.newSource} /></td>
                     <td className="px-3 py-2 text-right font-mono">{signedPrice(r.difference)}</td>
+                    <td className={`px-3 py-2 text-right font-mono whitespace-nowrap ${over ? 'font-bold text-red-700' : ''}`}>
+                      {over && <AlertTriangle className="inline w-3 h-3 mr-1 -mt-0.5 text-red-600" aria-label="Over the warning threshold" />}
+                      {percentText(r.percentChange)}
+                    </td>
                     <td className="px-3 py-2">
                       {r.rule ? ruleText(r.rule) : 'Product price rule removed'}
                       <span className="block text-[0.75rem] text-gray-500">{r.previousRule ? `Was: ${ruleText(r.previousRule)}` : 'Had no product price rule'}</span>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -426,8 +468,52 @@ const PreviewResult: React.FC<{ preview: BulkPreview; faded?: boolean }> = ({ pr
   );
 };
 
+/** The products whose price moves by more than the chosen percent: the count, up and down, and the largest of them. */
+const ThresholdResult: React.FC<{ threshold: BulkThreshold }> = ({ threshold: t }) => {
+  if (t.count === 0) {
+    return (
+      <p role="status" data-testid="threshold-none" className="flex items-start gap-2 p-3 rounded-lg bg-[#F2F7F6] border border-[#CFE3DF] text-xs text-gray-700">
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#027864] mt-0.5" aria-hidden />
+        <span>No price changes by more than {t.percent}%.</span>
+      </p>
+    );
+  }
+  const split = [t.increases > 0 && `${count(t.increases)} up`, t.decreases > 0 && `${count(t.decreases)} down`].filter(Boolean).join(', ');
+  return (
+    <section aria-label="Over the warning threshold" className="space-y-2 p-3 rounded-lg bg-red-50 border border-red-200">
+      <p role="alert" data-testid="threshold-count" className="flex items-start gap-2 text-xs text-red-800">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-red-600 mt-0.5" aria-hidden />
+        <span><b>{productsText(t.count)}</b> {t.count === 1 ? 'changes' : 'change'} by more than {t.percent}% ({split}). Check that this is what you mean.</span>
+      </p>
+      <div className="overflow-x-auto max-h-72 overflow-y-auto border border-red-100 rounded-lg bg-white">
+        <table className="w-full text-left text-xs">
+          <thead className="sticky top-0 bg-red-50 text-red-900/70 uppercase font-semibold text-[0.6875rem] tracking-wider">
+            <tr>
+              <th className="px-3 py-2">Product</th>
+              <th className="px-3 py-2 text-right">Old price (QAR)</th>
+              <th className="px-3 py-2 text-right">New price (QAR)</th>
+              <th className="px-3 py-2 text-right">Change (%)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100 text-gray-700">
+            {t.rows.map(r => (
+              <tr key={r.productId} data-testid="threshold-row">
+                <td className="px-3 py-2"><div className="font-semibold text-gray-900">{r.nameEn || '—'}</div><div className="font-mono text-[0.75rem] text-gray-500">{r.barcode}</div></td>
+                <td className="px-3 py-2 text-right font-mono">{priceText(r.oldPrice)}</td>
+                <td className="px-3 py-2 text-right font-mono">{priceText(r.newPrice)}</td>
+                <td className="px-3 py-2 text-right font-mono font-bold text-red-700">{r.percentChange === null || r.percentChange === undefined ? 'from 0' : percentText(r.percentChange)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {t.count > t.rows.length && <p className="text-[0.75rem] text-red-800">The {count(t.rows.length)} largest changes are shown, of {count(t.count)}.</p>}
+    </section>
+  );
+};
+
 const Move: React.FC<{ row: BulkPriceRow }> = ({ row: r }) => (
-  <span>{r.nameEn || r.barcode} <span className="font-mono">{priceText(r.oldPrice)} → {priceText(r.newPrice)}</span> QAR ({signedPrice(r.difference)})</span>
+  <span>{r.nameEn || r.barcode} <span className="font-mono">{priceText(r.oldPrice)} → {priceText(r.newPrice)}</span> QAR ({signedPrice(r.difference)}{r.percentChange !== undefined && r.percentChange !== null ? `, ${percentText(r.percentChange)}` : ''})</span>
 );
 
 const Done: React.FC<{ result: BulkApplyResult; marketplace: string; onClose: () => void }> = ({ result: r, marketplace, onClose }) => (

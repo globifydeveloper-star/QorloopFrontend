@@ -170,6 +170,38 @@ describe('Pricing settings (PRC-001)', () => {
     expect(bodyOf(calls(is('PUT', '/api/pricing/settings'))[2])).toEqual({ defaultRule: { mode: 'same' } });
   });
 
+  it('the bulk price change warning: changed, checked before saving, turned off with an empty field; no comparison refresh', async () => {
+    let current: PricingSettings = { ...SETTINGS, bulkWarnPercent: 20 };
+    handler = (u, i) => {
+      if (is('PUT', '/api/pricing/settings')(u, method(i))) { current = { ...current, ...bodyOf([u, i]) }; return ok(current); }
+      if (is('GET', '/api/pricing/settings')(u, method(i))) return ok(current);
+      return backend(u, i);
+    };
+    renderAt('/pricing', <MarkupsView />);
+    const field = await screen.findByLabelText('Warn when a price changes by more than (%)') as HTMLInputElement;
+    expect(field.value).toBe('20');
+    const save = () => screen.getByRole('button', { name: 'Save pricing' }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+
+    fireEvent.change(field, { target: { value: '1001' } });
+    expect(screen.getByText('Enter a percent above 0 and at most 1,000, or leave it empty for no warning')).toBeTruthy();
+    fireEvent.click(save());
+    expect(calls(is('PUT', '/api/pricing/settings'))).toHaveLength(0);
+
+    fireEvent.change(field, { target: { value: '35' } });
+    fireEvent.click(save());
+    await waitFor(() => expect(calls(is('PUT', '/api/pricing/settings'))).toHaveLength(1));
+    expect(bodyOf(calls(is('PUT', '/api/pricing/settings'))[0])).toEqual({ bulkWarnPercent: 35 });
+    await waitFor(() => expect(app.showToast).toHaveBeenCalledWith('Pricing saved.', 'success'));
+    await waitFor(() => expect(save().disabled).toBe(true));
+
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.click(save());
+    await waitFor(() => expect(calls(is('PUT', '/api/pricing/settings'))).toHaveLength(2));
+    expect(bodyOf(calls(is('PUT', '/api/pricing/settings'))[1])).toEqual({ bulkWarnPercent: null });
+    await waitFor(() => expect(field.value).toBe(''));
+  });
+
   it('shows API field errors under the field, and a missing value without calling the API', async () => {
     handler = (u, i) => (is('PUT', '/api/pricing/settings')(u, method(i))
       ? fail(400, 'Validation failed', [{ path: 'defaultRule.value', message: 'Too big: expected number to be <=1000' }])

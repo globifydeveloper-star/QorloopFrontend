@@ -1,14 +1,24 @@
 import React from 'react';
-import type { QueryClient } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import {
   CalendarClock, CalendarX, CheckCircle2, CircleSlash, Folder, FolderTree, Layers, MinusCircle, Package, Settings2, Store, Tag,
 } from 'lucide-react';
 import { ApiError, STEP_UP_CANCELLED, isStepUpRequired } from '../../api/client';
 import { invalidateOnboarding } from '../onboarding/shared';
-import type { ChainStatus, OfferState, PriceChainStep, PriceRule, PriceSource, RoundingOption, RuleMode } from '../../api/pricing';
+import { pricingApi, type ChainStatus, type OfferState, type PriceChainStep, type PriceRule, type PriceSource, type RoundingOption, type RuleMode } from '../../api/pricing';
+import { storeWarnText } from './bulkChange';
 import { money2, qatarDateTime } from '../../lib/format';
 
 export const PRICING_SETTINGS_KEY = ['pricing', 'settings'] as const;
+
+/**
+ * The text a bulk screen's price-change warning starts with: the store's setting (PricingSettings.bulkWarnPercent), the
+ * default until it is known. Read with the Pricing page's own query, so saving there updates every open bulk screen.
+ */
+export function useStoreWarnText(): string {
+  const settings = useQuery({ queryKey: PRICING_SETTINGS_KEY, queryFn: ({ signal }) => pricingApi.settings(signal), retry: false, staleTime: 60_000 });
+  return storeWarnText(settings.data);
+}
 export const CATEGORY_RULES_KEY = ['pricing', 'category-rules'] as const;
 
 /** One line under "Expected price (QAR)" in the catalogue list and on the product page. */

@@ -437,7 +437,7 @@ describe('bulk price change', () => {
 
     const preview = within(await dialog.findByRole('region', { name: 'Preview' }));
     expect(bodyOf(calls(is('POST', '/api/pricing/bulk/preview'))[0])).toEqual({
-      marketplaceId: 'talabat', selection: { productIds: ['p1', '2'] }, action: { type: 'increase_percent', percent: 5, rounding: '0.05' },
+      marketplaceId: 'talabat', selection: { productIds: ['p1', '2'] }, action: { type: 'increase_percent', percent: 5, rounding: '0.05' }, warnAbovePercent: 20,
     });
     // The heading names the action in plain words; the warnings below it stay.
     expect(preview.getByRole('heading', { name: 'Increase by 5%, rounded to 0.05' })).toBeTruthy();
@@ -480,6 +480,7 @@ describe('bulk price change', () => {
     const [first, second] = calls(is('POST', '/api/pricing/bulk/apply')).map(bodyOf);
     expect(first.idempotencyKey).toMatch(/^[A-Za-z0-9_-]{8,100}$/);
     expect(second.idempotencyKey).toBe(first.idempotencyKey);
+    // The warning threshold went with the preview only: apply sends the change itself.
     expect(second).toEqual({
       marketplaceId: 'talabat', selection: { productIds: ['p1', '2'] }, action: { type: 'increase_percent', percent: 5, rounding: '0.05' },
       idempotencyKey: first.idempotencyKey, previewToken: PREVIEW.previewToken,
@@ -577,7 +578,7 @@ describe('bulk price change', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Preview' }));
     await dialog.findByRole('region', { name: 'Preview' });
     expect(bodyOf(calls(is('POST', '/api/pricing/bulk/preview'))[0])).toEqual({
-      marketplaceId: 'keeta', selection: { filter: { q: 'milk' } }, action: { type: 'set_fixed', price: 7.25 },
+      marketplaceId: 'keeta', selection: { filter: { q: 'milk' } }, action: { type: 'set_fixed', price: 7.25 }, warnAbovePercent: 20,
     });
   });
 
@@ -592,6 +593,66 @@ describe('bulk price change', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Preview' }));
     await waitFor(() => expect(dialog.getByRole('alert').textContent).toBe('We could not run the preview: This selection has 6,200 products; one change can price at most 5,000. Narrow the filter.'));
     expect((dialog.getByLabelText('Percent (%)') as HTMLInputElement).value).toBe('5');
+  });
+
+  it('the warning threshold: starts from the store setting, changed for one change only, sent with the preview only; flagged products are shown and repeated on the confirmation', async () => {
+    let storeWarn: number | null = 35;
+    const big = { ...ROW, productId: 'p9', nameEn: 'Product p9', barcode: '62810000p9', oldPrice: 4, newPrice: 6, difference: 2, percentChange: 50 };
+    const drop = { ...ROW, productId: 'p8', nameEn: 'Product p8', barcode: '62810000p8', oldPrice: 10, newPrice: 6, difference: -4, percentChange: -40 };
+    handler = bulkBackend((u, i) => {
+      if (is('GET', '/api/pricing/settings')(u, method(i))) return ok({ bulkWarnPercent: storeWarn });
+      if (!is('POST', '/api/pricing/bulk/preview')(u, method(i))) return undefined;
+      const warn = (JSON.parse(String(i.body)) as { warnAbovePercent?: number }).warnAbovePercent;
+      return ok({
+        ...PREVIEW, willChange: 3, rows: [{ ...ROW, percentChange: 4.55 }, big, drop],
+        ...(warn === undefined ? {} : { threshold: { percent: warn, count: 3, increases: 1, decreases: 2, rows: [big, drop] } }),
+      });
+    });
+    renderAt('/catalogue', <CatalogueView />);
+    let dialog = await openBulk();
+    await waitFor(() => expect((dialog.getByLabelText('Marketplace') as HTMLSelectElement).value).toBe('talabat'));
+    const warnField = () => dialog.getByLabelText('Warn when a price changes by more than (%)') as HTMLInputElement;
+    await waitFor(() => expect(warnField().value).toBe('35')); // the store's setting
+    fireEvent.change(dialog.getByLabelText('Percent (%)'), { target: { value: '5' } });
+
+    // Out of range: shown on the field, nothing sent.
+    fireEvent.change(warnField(), { target: { value: '0' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    expect(await dialog.findByText(/Enter a percent above 0 and at most 1,000, or leave it empty for no warning/)).toBeTruthy();
+    expect(calls(is('POST', '/api/pricing/bulk/preview'))).toHaveLength(0);
+
+    fireEvent.change(warnField(), { target: { value: '30' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    const preview = within(await dialog.findByRole('region', { name: 'Preview' }));
+    expect(bodyOf(calls(is('POST', '/api/pricing/bulk/preview'))[0]).warnAbovePercent).toBe(30);
+    expect(preview.getByTestId('threshold-count').textContent).toBe('3 products change by more than 30% (1 up, 2 down). Check that this is what you mean.');
+    expect(preview.getAllByTestId('threshold-row').map(r => r.textContent)).toEqual([
+      'Product p962810000p94.006.00+50%', 'Product p862810000p810.006.00−40%',
+    ]);
+    expect(preview.getByText('The 2 largest changes are shown, of 3.')).toBeTruthy();
+    // In the first rows, the ones over the threshold are marked.
+    expect(preview.getAllByTestId('bulk-row').map(r => [r.getAttribute('data-over-threshold'), r.textContent?.match(/[+−][\d.]+%/)?.[0]])).toEqual([
+      [null, '+4.55%'], ['true', '+50%'], ['true', '−40%'],
+    ]);
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Change 3 products…' }));
+    const confirm = within(screen.getByRole('dialog', { name: 'Change prices' }));
+    expect(confirm.getByTestId('confirm-threshold').textContent).toBe('3 products change by more than 30%. Check them in the preview before you go on.');
+
+    // The 30 was for that change only: a new one starts from the store setting again. A store with the warning off
+    // starts empty: nothing is sent and nothing is flagged.
+    cleanup();
+    storeWarn = null;
+    renderAt('/catalogue', <CatalogueView />);
+    dialog = await openBulk();
+    await waitFor(() => expect((dialog.getByLabelText('Marketplace') as HTMLSelectElement).value).toBe('talabat'));
+    await waitFor(() => expect(warnField().value).toBe(''));
+    fireEvent.change(dialog.getByLabelText('Percent (%)'), { target: { value: '5' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    const again = within(await dialog.findByRole('region', { name: 'Preview' }));
+    expect('warnAbovePercent' in bodyOf(calls(is('POST', '/api/pricing/bulk/preview')).at(-1)!)).toBe(false);
+    expect(again.queryByRole('region', { name: 'Over the warning threshold' })).toBeNull();
+    expect(again.getAllByTestId('bulk-row').every(r => r.getAttribute('data-over-threshold') === null)).toBe(true);
   });
 
   it('a preview with nothing to change offers no apply', async () => {
@@ -692,7 +753,7 @@ describe('bulk price change: only price mismatches', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Preview' }));
     const preview = within(await dialog.findByRole('region', { name: 'Preview' }));
     expect(bodyOf(calls(is('POST', '/api/pricing/bulk/preview'))[0])).toEqual({
-      marketplaceId: 'keeta', selection: { filter: { listed: true, reconStatus: 'price_mismatch', reference: 'erp' } }, action: { type: 'match_marketplace' },
+      marketplaceId: 'keeta', selection: { filter: { listed: true, reconStatus: 'price_mismatch', reference: 'erp' } }, action: { type: 'match_marketplace' }, warnAbovePercent: 20,
     });
     expect(preview.getByRole('heading', { name: 'Match the Keeta price' })).toBeTruthy();
     expect(preview.getByTestId('preview-mismatch-only').textContent).toBe('Only products listed on Keeta with a price mismatch against the ERP price, as of the last comparison.');

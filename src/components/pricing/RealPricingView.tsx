@@ -14,6 +14,7 @@ import { useCategoryTree } from '../catalogue/shared';
 import { ConfirmDialog } from '../uploads/shared';
 import { EmptyState, ErrorState, LoadingState } from '../common/States';
 import { AdoptPricesWizard } from './AdoptPricesWizard';
+import { readWarnPercent, storeWarnText } from './bulkChange';
 import { DEFAULT_RULE_ANCHOR, PriceSourceGuide } from './PriceSourceGuide';
 import {
   CATEGORY_RULES_KEY, FieldError, PRICING_SETTINGS_KEY, ROUNDING_LABELS, RuleFields, draftOf, fieldErrors, inputCls,
@@ -78,6 +79,9 @@ export const PricingSettingsForm: React.FC<{
   const [rounding, setRounding] = useState<RoundingOption>(s.rounding);
   const [perMarketplace, setPerMarketplace] = useState(s.perMarketplaceEnabled);
   const [compare, setCompare] = useState<CompareReferenceDefault>(s.compareReferenceDefault);
+  // The bulk screens' price-change warning (%); '' = no warning. Not sent when the server does not know it (older one).
+  const [warnText, setWarnText] = useState(storeWarnText(s));
+  const warn = readWarnPercent(warnText);
   const [localError, setLocalError] = useState<string>();
 
   const parsed = ruleFromDraft(rule);
@@ -87,29 +91,36 @@ export const PricingSettingsForm: React.FC<{
   if (rounding !== s.rounding) changes.rounding = rounding;
   if (perMarketplace !== s.perMarketplaceEnabled) changes.perMarketplaceEnabled = perMarketplace;
   if (compare !== s.compareReferenceDefault) changes.compareReferenceDefault = compare;
-  const dirty = ruleDirty || Object.keys(changes).length > 0;
+  const warnDirty = s.bulkWarnPercent !== undefined && warnText.trim() !== storeWarnText(s);
+  if (warnDirty && !warn.error && (warn.value ?? null) !== s.bulkWarnPercent) changes.bulkWarnPercent = warn.value ?? null;
+  const dirty = ruleDirty || warnDirty || Object.keys(changes).length > 0;
 
   const save = useMutation({
     mutationFn: saveSettings,
-    onSuccess: next => {
+    onSuccess: (next, sent) => {
       qc.setQueryData(PRICING_SETTINGS_KEY, next);
-      invalidatePriced(qc);
-      showToast('Pricing saved. The comparison will refresh shortly.', 'success');
+      setWarnText(storeWarnText(next));
+      // The warning threshold alone changes no price: nothing to refresh.
+      if (Object.keys(sent).some(k => k !== 'bulkWarnPercent')) {
+        invalidatePriced(qc);
+        showToast('Pricing saved. The comparison will refresh shortly.', 'success');
+      } else showToast('Pricing saved.', 'success');
     },
   });
   const errors = fieldErrors(save.error, ['value', 'mode'], 'defaultRule.');
-  const other = fieldErrors(save.error, ['rounding', 'perMarketplaceEnabled', 'compareReferenceDefault']);
+  const other = fieldErrors(save.error, ['rounding', 'perMarketplaceEnabled', 'compareReferenceDefault', 'bulkWarnPercent']);
   const screenError = save.error instanceof ApiError && (save.error.status === 0 || save.error.status >= 500 || save.error.status === 403 || save.error.status === 404);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editable || !dirty || save.isPending) return;
     if (ruleDirty && !parsed.rule) { setLocalError(parsed.error); return; }
+    if (warnDirty && warn.error) return;
     setLocalError(undefined);
     if (Object.keys(changes).length) save.mutate(changes);
   };
   const reset = () => {
-    setRule(draftOf(s.defaultRule)); setRounding(s.rounding); setPerMarketplace(s.perMarketplaceEnabled); setCompare(s.compareReferenceDefault);
+    setRule(draftOf(s.defaultRule)); setRounding(s.rounding); setPerMarketplace(s.perMarketplaceEnabled); setCompare(s.compareReferenceDefault); setWarnText(storeWarnText(s));
     setLocalError(undefined); save.reset();
   };
 
@@ -151,6 +162,28 @@ export const PricingSettingsForm: React.FC<{
         </fieldset>
         <FieldError id="pricing-compare-err" message={other.fields.compareReferenceDefault} />
       </section>
+
+      {s.bulkWarnPercent !== undefined && (
+        <section aria-label="Bulk price change warning" className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div>
+            <h2 className="text-sm font-bold text-gray-900">Bulk price change warning</h2>
+            <p className="text-xs text-gray-500">
+              In a bulk price change, products whose new price goes up or down by more than this percent are flagged, so a slip
+              such as 500 instead of 50.0 is caught before it is applied. It only warns; nothing is refused.
+            </p>
+          </div>
+          <div className="sm:w-1/2 sm:pr-1.5">
+            <label htmlFor="pricing-bulk-warn" className="block text-xs font-semibold text-gray-700">Warn when a price changes by more than (%)</label>
+            <input
+              id="pricing-bulk-warn" type="number" inputMode="decimal" step="any" min="0" value={warnText} placeholder="No warning" disabled={!editable}
+              onChange={e => setWarnText(e.target.value)} aria-invalid={Boolean(warn.error || other.fields.bulkWarnPercent)}
+              aria-describedby="pricing-bulk-warn-hint" className={`${inputCls(warn.error ?? other.fields.bulkWarnPercent)} mt-1 font-mono`}
+            />
+            <p id="pricing-bulk-warn-hint" className="mt-1 text-[0.75rem] text-gray-500">Every bulk price screen starts from this value; it can be changed there for one change. Leave it empty for no warning.</p>
+            <FieldError id="pricing-bulk-warn-err" message={warn.error ?? other.fields.bulkWarnPercent} />
+          </div>
+        </section>
+      )}
 
       <section aria-label="Different price per marketplace" className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
         <label className="flex items-start justify-between gap-4">

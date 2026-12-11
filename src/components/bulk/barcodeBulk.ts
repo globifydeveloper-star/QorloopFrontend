@@ -2,6 +2,7 @@ import { productsApi, type ProductItem } from '../../api/products';
 import { readStock } from '../stock/stockLogic';
 import { PRICE, count, priceText, readNumber } from '../pricing/priceChange';
 import { normalPriceOf, rowProblems, type OfferRow } from '../pricing/offerTable';
+import { movesMoreThan, percentText } from '../pricing/bulkChange';
 
 /**
  * Pure helpers of the barcode bulk update ("Copy → Paste → Review → Edit → Apply"): barcodes pasted from an ERP sheet
@@ -220,6 +221,8 @@ export interface RowContext {
   offerEnd?: string;
   today?: string;
   blockMode?: BlockMode;
+  /** Price: flag a ready row whose new price moves by more than this percent of today's price (undefined = no flag). */
+  warnAbovePercent?: number;
 }
 
 const filsOf = (n: number) => Math.round(n * 1000);
@@ -276,6 +279,17 @@ export interface RowState {
   message: string;
   /** The value to send (ready rows only). */
   value?: number;
+  /**
+   * Price, ready rows: the change as a percent of today's price ("+1,011.11%"), set only when it is over the warning
+   * threshold. The row is still sent; the screen asks the user to check it.
+   */
+  warning?: string;
+}
+
+/** The change in percent of today's price, 2 decimals; null without a price above 0 today. */
+export function pricePercentChange(from: number | undefined, to: number): number | null {
+  if (from === undefined || !(filsOf(from) > 0)) return null;
+  return Math.round(((filsOf(to) - filsOf(from)) / filsOf(from)) * 10_000) / 100;
 }
 
 const EMPTY: Record<Exclude<BulkOp, 'block'>, string> = { price: 'Enter a new price', stock: 'Enter a new stock', offer: 'Enter a promo price' };
@@ -303,7 +317,14 @@ export function rowState(op: BulkOp, r: BulkRow, ctx: RowContext): RowState {
     const read = readNumber(t, PRICE);
     if (read.error !== undefined) return { kind: 'invalid', message: read.error };
     if (p.marketplacePrice && filsOf(read.value) === filsOf(p.marketplacePrice.price)) return { kind: 'unchanged', message: 'No change' };
-    return { kind: 'ready', message: 'Ready', value: filsOf(read.value) / 1000 };
+    const value = filsOf(read.value) / 1000;
+    const from = p.marketplacePrice?.price;
+    if (ctx.warnAbovePercent !== undefined && from !== undefined && movesMoreThan({ oldPrice: from, newPrice: value }, ctx.warnAbovePercent)) {
+      const pct = pricePercentChange(from, value);
+      const warning = pct === null ? 'from 0' : percentText(pct);
+      return { kind: 'ready', message: `Check: ${warning}`, value, warning };
+    }
+    return { kind: 'ready', message: 'Ready', value };
   }
   if (op === 'stock') {
     const read = readStock(t);
@@ -332,6 +353,8 @@ export function tally(states: readonly RowState[]) {
     invalid: by('invalid'),
     unchanged: by('unchanged'),
     ready,
+    /** Ready rows over the price-change warning threshold (still sent). */
+    warned: states.filter(s => s.kind === 'ready' && s.warning !== undefined).length,
     /** Everything that will not be sent. */
     excluded: states.length - ready,
   };

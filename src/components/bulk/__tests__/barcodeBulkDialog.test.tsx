@@ -141,7 +141,7 @@ describe('barcode bulk update: paste and match', () => {
     expect(d.queryByTestId('line-mismatch')).toBeNull();
     const rows = d.getAllByTestId('bulk-row');
     expect(rows.map(r => (r.querySelector('input[data-cell]') as HTMLInputElement).value)).toEqual(['77.77', '88.5']);
-    expect(rows.map(r => within(r).getByTestId('row-status').textContent)).toEqual(['Ready', 'Ready']);
+    expect(rows.map(r => within(r).getByTestId('row-status').textContent)).toEqual(['Check: −35.73%', 'Check: +195%']); // both move by more than the default 20 %
     expect((d.getByRole('button', { name: 'Review changes (2)' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -239,6 +239,72 @@ describe('barcode bulk update: price', () => {
     expect(failed.getByText(/price changed to 119\.00 QAR since you loaded it/)).toBeTruthy();
     expect(calls((u, m) => m === 'PUT' && u === '/api/pricing/products/b')).toHaveLength(0);
     expect(app.showToast).toHaveBeenCalledWith('1 product updated, 1 failed', 'warning');
+  });
+});
+
+describe('barcode bulk update: price-change warning', () => {
+  it('rows over the chosen percent are marked "Check" as you type, counted, and repeated before applying; they are still applied', async () => {
+    handler = (u, i) => {
+      if (method(i) === 'GET' && u === '/api/products/a') return ok(detail(CATALOGUE[0]));
+      if (method(i) === 'PUT' && u === '/api/pricing/products/a') return ok(inline('a', 500));
+      return undefined;
+    };
+    const d = await open('Bulk price change…', 'Bulk price change');
+    paste(d, '6686\n6538');
+    await d.findByTestId('match-summary');
+    const warnField = d.getByRole('textbox', { name: 'Warn when a price changes by more than (%)' }) as HTMLInputElement;
+    expect(warnField.value).toBe('20');
+
+    // 30.00 -> 500 is +1,566.67 %: flagged; 121.00 -> 125 is +3.31 %: not.
+    fireEvent.change(d.getByRole('textbox', { name: 'New price (QAR) for Royal Canin Cat Food 400g' }), { target: { value: '500' } });
+    fireEvent.change(d.getByRole('textbox', { name: 'New price (QAR) for Breathable Cat Harness' }), { target: { value: '125' } });
+    const status = (name: string) => rowOf(d, name).getByTestId('row-status');
+    expect(status('Royal Canin Cat Food 400g').textContent).toBe('Check: +1,566.67%');
+    expect(status('Royal Canin Cat Food 400g').getAttribute('data-warning')).toBe('true');
+    expect(status('Breathable Cat Harness').textContent).toBe('Ready');
+    expect(d.getByTestId('price-warning').textContent).toContain('1 product changes price by more than 20%.');
+
+    // A higher threshold clears the flag; an invalid one flags nothing and says why; empty is no warning.
+    fireEvent.change(warnField, { target: { value: '2000' } });
+    expect(d.getByText('Enter a percent above 0 and at most 1,000, or leave it empty for no warning')).toBeTruthy();
+    expect(status('Royal Canin Cat Food 400g').textContent).toBe('Ready');
+    fireEvent.change(warnField, { target: { value: '' } });
+    expect(d.queryByTestId('price-warning')).toBeNull();
+    fireEvent.change(warnField, { target: { value: '3' } });
+    expect(status('Breathable Cat Harness').textContent).toBe('Check: +3.31%');
+    expect(d.getByTestId('price-warning').textContent).toContain('2 products change price by more than 3%.');
+    fireEvent.change(warnField, { target: { value: '50' } });
+
+    // Apply step: the warning again, the flagged row marked with its percent; still applied.
+    fireEvent.click(d.getByRole('button', { name: 'Review changes (2)' }));
+    expect(d.getByTestId('price-warning').textContent).toContain('1 product changes price by more than 50%.');
+    const changes = d.getAllByTestId('change-row');
+    expect(changes.map(r => [r.getAttribute('data-warning'), r.querySelector('td:last-child')!.textContent])).toEqual([['true', '+1,566.67%'], [null, '+3.31%']]);
+    expect(d.getByRole('button', { name: 'Apply Changes (2 products)' })).toBeTruthy();
+  });
+});
+
+describe('barcode bulk update: the store setting', () => {
+  it('the warning starts from the store setting (Pricing page); a store with it off flags nothing', async () => {
+    let storeWarn: number | null = 1000;
+    handler = (u, i) => (method(i) === 'GET' && u === '/api/pricing/settings' ? ok({ bulkWarnPercent: storeWarn }) : undefined);
+    let d = await open('Bulk price change…', 'Bulk price change');
+    paste(d, '6686');
+    await d.findByTestId('match-summary');
+    const warnField = () => d.getByRole('textbox', { name: 'Warn when a price changes by more than (%)' }) as HTMLInputElement;
+    await waitFor(() => expect(warnField().value).toBe('1000'));
+    fireEvent.change(d.getByRole('textbox', { name: 'New price (QAR) for Royal Canin Cat Food 400g' }), { target: { value: '500' } });
+    expect(rowOf(d, 'Royal Canin Cat Food 400g').getByTestId('row-status').textContent).toBe('Check: +1,566.67%');
+
+    cleanup();
+    storeWarn = null;
+    d = await open('Bulk price change…', 'Bulk price change');
+    paste(d, '6686');
+    await d.findByTestId('match-summary');
+    await waitFor(() => expect(warnField().value).toBe(''));
+    fireEvent.change(d.getByRole('textbox', { name: 'New price (QAR) for Royal Canin Cat Food 400g' }), { target: { value: '500' } });
+    expect(rowOf(d, 'Royal Canin Cat Food 400g').getByTestId('row-status').textContent).toBe('Ready');
+    expect(d.queryByTestId('price-warning')).toBeNull();
   });
 });
 

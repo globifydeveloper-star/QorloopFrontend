@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../api/client';
 import type { BulkApplyResult, BulkPreview, BulkPriceRequest } from '../../../api/pricing';
 import {
-  BULK_START, actionPhrase, actionText, buildBulkRequest, bulkReducer, newIdempotencyKey, selectionCount, selectionCountText, selectionProblem, type BulkForm, type BulkState,
+  BULK_START, actionPhrase, actionText, buildBulkRequest, bulkReducer, movesMoreThan, newIdempotencyKey, percentText, readWarnPercent, selectionCount, selectionCountText,
+  selectionProblem, type BulkForm, type BulkState,
 } from '../bulkChange';
 import { changeErrors, priceText, readInlineValue, signedPrice } from '../priceChange';
 
@@ -253,5 +254,33 @@ describe('inline value and error text', () => {
     expect(changeErrors(stale).general).toBe('Prices or rules changed since the preview; preview again before applying');
     expect(changeErrors(new Error('boom')).general).toBe('Something went wrong. Please try again.');
     expect(changeErrors(undefined)).toEqual({ fields: {} });
+  });
+});
+
+describe('price-change warning threshold', () => {
+  it('reads the field: empty is no warning; otherwise above 0, at most 1,000, 3 decimals', () => {
+    expect(readWarnPercent('')).toEqual({});
+    expect(readWarnPercent('  ')).toEqual({});
+    expect(readWarnPercent('20')).toEqual({ value: 20 });
+    expect(readWarnPercent('12.5')).toEqual({ value: 12.5 });
+    expect(readWarnPercent('1000')).toEqual({ value: 1000 });
+    for (const bad of ['0', '-5', '1000.5']) expect(readWarnPercent(bad).error).toBe('Enter a percent above 0 and at most 1,000, or leave it empty for no warning');
+    expect(readWarnPercent('1.2345').error).toBe('Use at most 3 decimal places');
+    expect(readWarnPercent('abc').error).toBe('Enter a number');
+  });
+
+  it('more than the threshold, up or down, in whole fils (the server rule): exactly the threshold is not over it', () => {
+    expect(movesMoreThan({ oldPrice: 10, newPrice: 12 }, 20)).toBe(false);
+    expect(movesMoreThan({ oldPrice: 10, newPrice: 12.001 }, 20)).toBe(true);
+    expect(movesMoreThan({ oldPrice: 10, newPrice: 7.999 }, 20)).toBe(true);
+    expect(movesMoreThan({ oldPrice: 4.4, newPrice: 6 }, 36.363)).toBe(true);
+    expect(movesMoreThan({ oldPrice: 4.4, newPrice: 6 }, 36.364)).toBe(false);
+    expect(movesMoreThan({ oldPrice: 0, newPrice: 1 }, 1000)).toBe(true);
+    expect(movesMoreThan({ oldPrice: 0, newPrice: 0 }, 1)).toBe(false);
+  });
+
+  it('shows the percent signed', () => {
+    expect([percentText(25), percentText(-12.5), percentText(0), percentText(166.67), percentText(null), percentText(undefined)])
+      .toEqual(['+25%', '−12.5%', '0%', '+166.67%', '—', '—']);
   });
 });

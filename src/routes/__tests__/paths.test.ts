@@ -30,8 +30,8 @@ describe('real URLs for every screen', () => {
     try { return [...(await import('../paths')).CONNECTED_VIEWS]; } finally { vi.unstubAllEnvs(); vi.resetModules(); }
   };
   it('only the screens wired to the real backend are marked connected', async () => {
-    expect(await connectedWith('')).toEqual(['team']);
-    expect(await connectedWith('true')).toEqual(['team', 'uploads', 'upload-review', 'column-mapping', 'templates']);
+    expect(await connectedWith('')).toEqual(['team', 'account']);
+    expect(await connectedWith('true')).toEqual(['team', 'account', 'uploads', 'upload-review', 'column-mapping', 'templates']);
     expect(CONNECTED_VIEWS.has('team')).toBe(true);
     expect(VIEW_PERMISSION.team).toBe('team.view');
   });
@@ -41,33 +41,33 @@ describe('real URLs for every screen', () => {
       vi.resetModules();
       try { return [...(await import('../paths')).CONNECTED_VIEWS]; } finally { vi.unstubAllEnvs(); vi.resetModules(); }
     };
-    expect(await connected('')).toEqual(['team']);
-    expect(await connected('true')).toEqual(['team', 'dashboard', 'reports', 'reports-stock', 'reports-price-discrepancies']);
+    expect(await connected('')).toEqual(['team', 'account']);
+    expect(await connected('true')).toEqual(['team', 'account', 'dashboard', 'reports', 'reports-stock', 'reports-price-discrepancies']);
   });
   it('VITE_REAL_PRICING marks the Marketplace Price screen connected', async () => {
     onlyFlags({ VITE_REAL_PRICING: 'true' });
     vi.resetModules();
     try {
-      expect([...(await import('../paths')).CONNECTED_VIEWS]).toEqual(['team', 'markups']);
+      expect([...(await import('../paths')).CONNECTED_VIEWS]).toEqual(['team', 'account', 'markups']);
     } finally { vi.unstubAllEnvs(); vi.resetModules(); }
   });
   it('VITE_REAL_FILES marks the Generate files screen connected', async () => {
     onlyFlags({ VITE_REAL_FILES: 'true' });
     vi.resetModules();
     try {
-      expect([...(await import('../paths')).CONNECTED_VIEWS]).toEqual(['team', 'outputs-generate']);
+      expect([...(await import('../paths')).CONNECTED_VIEWS]).toEqual(['team', 'account', 'outputs-generate']);
     } finally { vi.unstubAllEnvs(); vi.resetModules(); }
   });
   it('VITE_REAL_SETTINGS marks Settings and Activity connected', async () => {
     onlyFlags({ VITE_REAL_SETTINGS: 'true' }); vi.resetModules();
-    try { expect([...(await import('../paths')).CONNECTED_VIEWS]).toEqual(['team', 'settings', 'activity']); }
+    try { expect([...(await import('../paths')).CONNECTED_VIEWS]).toEqual(['team', 'account', 'settings', 'activity']); }
     finally { vi.unstubAllEnvs(); vi.resetModules(); }
   });
   it('VITE_REAL_ONBOARDING connects Help & onboarding behind settings.view', async () => {
     onlyFlags({ VITE_REAL_ONBOARDING: 'true' }); vi.resetModules();
     try {
       const paths = await import('../paths');
-      expect([...paths.CONNECTED_VIEWS]).toEqual(['team', 'onboarding']);
+      expect([...paths.CONNECTED_VIEWS]).toEqual(['team', 'account', 'onboarding']);
       expect(paths.VIEW_PERMISSION.onboarding).toBe('settings.view');
     } finally { vi.unstubAllEnvs(); vi.resetModules(); }
   });

@@ -8,6 +8,8 @@ import { HowItWorksView } from './components/help/HowItWorksView';
 import { AcceptInvitationPage } from './components/auth/AcceptInvitationPage';
 import { LoginPage } from './components/auth/LoginPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './components/auth/PasswordResetPages';
+import { ConfirmEmailPage } from './components/auth/ConfirmEmailPage';
+import { AccountView } from './components/account/AccountView';
 import { StepUpDialog } from './components/auth/StepUpDialog';
 import { NoAccessPage, NotFoundPage, SessionExpiredPage } from './components/auth/SystemPages';
 import { RequireAuth, Guest } from './components/auth/AuthGate';
@@ -116,6 +118,8 @@ const MainContent: React.FC = () => {
         return <ActivityView />;
       case 'team':
         return <TeamView />;
+      case 'account':
+        return <AccountView />;
       case 'how-it-works':
         return <HowItWorksView />;
       // Real backend only (the proposed ADR 018 endpoints): there is no demo version of this screen.
@@ -196,6 +200,8 @@ export default function App() {
       <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
       <Route path="/forgot-password" element={<Guest><ForgotPasswordPage /></Guest>} />
       <Route path="/password/reset" element={<ResetPasswordPage />} />
+      {/* The link emailed to a new sign-in address: public, opened signed in or not. */}
+      <Route path="/account/email/confirm" element={<ConfirmEmailPage />} />
       <Route path="/session-expired" element={<SessionExpiredPage />} />
       {RETIRED_PATHS.map((path) => <Route key={path} path={path} element={<Navigate to={pathFor('dashboard')} replace />} />)}
       <Route

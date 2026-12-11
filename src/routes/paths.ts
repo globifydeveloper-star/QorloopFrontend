@@ -29,6 +29,7 @@ const PATHS: Record<ViewType, string> = {
   settings: '/settings',
   activity: '/activity',
   team: '/settings/team',
+  account: '/account',
   'how-it-works': '/how-it-works',
   'update-files': '/update-files',
 };
@@ -48,6 +49,7 @@ const STATIC: [string, ViewType][] = [
   ['/catalogue', 'catalogue'], ['/catalogue/new', 'new-products'], ['/catalogue/stock-conflicts', 'stock-conflicts'], ['/catalogue/negative-stock', 'negative-stock'], ['/categories', 'categories'],
   ['/pricing', 'markups'], ['/settings/file-mappings', 'templates'],
   ['/files', 'outputs-generate'], ['/onboarding', 'onboarding'], ['/settings', 'settings'], ['/settings/team', 'team'],
+  ['/account', 'account'],
   ['/activity', 'activity'], ['/how-it-works', 'how-it-works'], ['/update-files', 'update-files'],
 ];
 
@@ -68,6 +70,8 @@ export function matchView(pathname: string): { view: ViewType; id?: string } | n
  */
 export const CONNECTED_VIEWS: ReadonlySet<ViewType> = new Set<ViewType>([
   'team',
+  // The signed-in user's own account: always the real backend, open to every role (not in VIEW_PERMISSION).
+  'account',
   ...(realUploadsEnabled() ? (['uploads', 'upload-review', 'column-mapping', 'templates'] as const) : []),
   ...(realCatalogueEnabled() ? (['catalogue', 'product-detail', 'new-products', 'stock-conflicts', 'negative-stock', 'categories', 'category-detail'] as const) : []),
   ...(realReconEnabled() ? (['dashboard', 'reports', 'reports-stock', 'reports-price-discrepancies'] as const) : []),

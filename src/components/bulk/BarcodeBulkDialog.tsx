@@ -10,13 +10,14 @@ import { ConfirmDialog } from '../uploads/shared';
 import { catalogueErrorText } from '../catalogue/shared';
 import { BLOCK_EXPLAINED, ENDED_OFFERS_NOT_RESTORED, invalidateAfterBlock, offersText } from '../catalogue/blocking';
 import { expectRecompute } from '../recon/shared';
-import { invalidatePriced } from '../pricing/shared';
+import { invalidatePriced, useStoreWarnText } from '../pricing/shared';
 import { isStale } from '../pricing/priceChange';
 import { namesText, usePricingMarketplaces } from '../pricing/InlinePriceEditor';
 import { qatarToday } from '../pricing/offerTable';
+import { percentText, readWarnPercent } from '../pricing/bulkChange';
 import { invalidateStock } from '../stock/queries';
 import {
-  BULK_BARCODES_MAX, currentOf, fillSelected, initialValue, lookupBarcode, lookupBarcodes, parseBarcodes, plural, productOf, rowState, tally, valueText,
+  BULK_BARCODES_MAX, currentOf, fillSelected, initialValue, lookupBarcode, lookupBarcodes, parseBarcodes, plural, pricePercentChange, productOf, rowState, tally, valueText,
   type BlockMode, type BulkOp, type BulkRow, type ParsedBarcodes, type RowContext, type RowState,
 } from './barcodeBulk';
 import {
@@ -86,6 +87,13 @@ export const BarcodeBulkDialog: React.FC<{
   const [blockReason, setBlockReason] = useState<ProductBlockReason | ''>('');
   const [offerStart, setOfferStart] = useState(today);
   const [offerEnd, setOfferEnd] = useState('');
+  // Price: rows whose new price moves by more than this percent are flagged "Check". Starts from the store's setting
+  // (Pricing page); a change here is for this update only.
+  const storeWarn = useStoreWarnText();
+  const [warnEdit, setWarnText] = useState<string>();
+  const warnText = warnEdit ?? storeWarn;
+  const warn = op === 'price' ? readWarnPercent(warnText) : {};
+  const onWarnText = (v: string) => setWarnText(v);
   // Step 3: the server's own check (offers, block), the apply progress and the outcomes.
   const [check, setCheck] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; offer?: BulkOfferPreview; block?: BlockPreview; error?: string }>({ state: 'idle' });
   const [applying, setApplying] = useState<{ done: number; total: number } | null>(null);
@@ -100,10 +108,10 @@ export const BarcodeBulkDialog: React.FC<{
 
   const ctx: RowContext = {
     hasMarketplace: markets.state === 'loading' || markets.ids.length > 0,
-    offerStart, offerEnd, today, blockMode,
+    offerStart, offerEnd, today, blockMode, warnAbovePercent: warn.value,
   };
   const states = useMemo(() => new Map(rows.map(r => [r.key, rowState(op, r, ctx)])),
-    [rows, op, ctx.hasMarketplace, offerStart, offerEnd, today, blockMode]);
+    [rows, op, ctx.hasMarketplace, offerStart, offerEnd, today, blockMode, warn.value]);
   const t = tally([...states.values()]);
   const ready: ReadyRow[] = rows.filter(r => states.get(r.key)!.kind === 'ready').map(r => ({ key: r.key, product: productOf(r)!, value: states.get(r.key)!.value }));
   const busy = Boolean(lookup) || check.state === 'loading' || Boolean(applying);
@@ -360,7 +368,9 @@ export const BarcodeBulkDialog: React.FC<{
                 blockReason={blockReason} onBlockReason={r => { setBlockReason(r); setEdited(true); }}
                 offerStart={offerStart} offerEnd={offerEnd} today={today}
                 onOfferStart={v => { setOfferStart(v); setEdited(true); }} onOfferEnd={v => { setOfferEnd(v); setEdited(true); }}
+                warnText={warnText} onWarnText={onWarnText} warnError={warn.error}
               />
+              {op === 'price' && warn.value !== undefined && t.warned > 0 && <WarnBanner count={t.warned} percent={warn.value} />}
               {op !== 'block' && t.found > 0 && (
                 <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); setRows(rs => fillSelected(op, rs, fill, ctx)); setEdited(true); }}>
                   <label className="flex flex-col gap-1 text-xs font-semibold text-gray-700">
@@ -382,7 +392,7 @@ export const BarcodeBulkDialog: React.FC<{
 
           {step === 'confirm' && (
             <ConfirmStep
-              op={op} t={t} rows={rows} states={states} ready={ready} check={check} offerRejected={offerRejected}
+              op={op} t={t} rows={rows} states={states} ready={ready} check={check} offerRejected={offerRejected} warnAbovePercent={warn.value}
               blockMode={blockMode} blockReason={blockReason} marketplaces={markets.ids} applying={applying} applyError={applyError}
             />
           )}
@@ -590,15 +600,30 @@ const OperationControls: React.FC<{
   op: BulkOp; uid: string; marketplaces: readonly string[]; marketsKnown: boolean;
   blockMode: BlockMode; onBlockMode: (m: BlockMode) => void; blockReason: ProductBlockReason | ''; onBlockReason: (r: ProductBlockReason) => void;
   offerStart: string; offerEnd: string; today: string; onOfferStart: (v: string) => void; onOfferEnd: (v: string) => void;
+  warnText: string; onWarnText: (v: string) => void; warnError?: string;
 }> = p => {
   if (p.op === 'price') {
     return (
+      <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-[#FAFCFB] px-4 py-3">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-gray-700">Warn when a price changes by more than (%)
+          <input
+            value={p.warnText} onChange={e => p.onWarnText(e.target.value)} inputMode="decimal" placeholder="No warning"
+            aria-invalid={Boolean(p.warnError)} aria-describedby={`${p.uid}-warn-hint`}
+            className={`h-9 w-36 px-3 text-sm font-mono border rounded-xl bg-white ${p.warnError ? 'border-red-400' : 'border-gray-300'}`}
+          />
+        </label>
+        <p id={`${p.uid}-warn-hint`} className={`flex-1 min-w-[14rem] text-xs ${p.warnError ? 'text-red-700' : 'text-gray-600'}`}>
+          {p.warnError ?? 'Rows whose new price goes up or down by more than this are marked "Check". They are still applied. Starts from the store setting (Pricing page); a change here is for this update only. Empty: no warning.'}
+        </p>
+      </div>
       <Note testId="price-impact">
         {p.marketsKnown && p.marketplaces.length > 0
           ? `A new price is saved as the product's own price, so it applies on every marketplace you sell on: ${namesText(p.marketplaces)}.`
           : 'A new price is saved as the product\'s own price, so it applies on every marketplace you sell on.'}
         {' Your category, marketplace and default price rules are not changed.'}
       </Note>
+      </div>
     );
   }
   if (p.op === 'stock') {
@@ -666,7 +691,22 @@ const STATE_TONE: Record<RowState['kind'], string> = {
   lookup_error: 'bg-red-50 text-red-700',
 };
 
+/** The review's and the confirmation's warning: how many prices move by more than the chosen percent. */
+const WarnBanner: React.FC<{ count: number; percent: number }> = ({ count: n, percent }) => (
+  <p role="alert" data-testid="price-warning" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+    <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" aria-hidden="true" />
+    <span><b>{plural(n, 'product')}</b>{` ${n === 1 ? 'changes' : 'change'} price by more than ${percent}%. They are marked "Check": make sure each new price is right (a missing decimal point is a common slip).`}</span>
+  </p>
+);
+
 const StatusBadge: React.FC<{ state: RowState }> = ({ state }) => {
+  if (state.warning !== undefined) {
+    return (
+      <span data-testid="row-status" data-warning="true" className="inline-flex items-start gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-amber-100 text-amber-900">
+        <AlertTriangle className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />{state.message}
+      </span>
+    );
+  }
   const IconFor = state.kind === 'ready' ? CheckCircle2 : state.kind === 'not_found' || state.kind === 'invalid' || state.kind === 'lookup_error' ? XCircle : state.kind === 'ineligible' ? AlertTriangle : null;
   return (
     <span data-testid="row-status" className={`inline-flex items-start gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${STATE_TONE[state.kind]}`}>
@@ -721,7 +761,7 @@ const ProductTable: React.FC<{
             const locked = lockedKinds.has(s.kind);
             const name = p?.nameEn ?? r.barcodeText;
             return (
-              <tr key={r.key} data-testid="bulk-row" data-state={s.kind} className={s.kind === 'not_found' || s.kind === 'lookup_error' ? 'bg-red-50/40' : r.selected && !locked ? '' : 'bg-gray-50/60'}>
+              <tr key={r.key} data-testid="bulk-row" data-state={s.kind} className={s.kind === 'not_found' || s.kind === 'lookup_error' ? 'bg-red-50/40' : s.warning !== undefined ? 'bg-amber-50/70' : r.selected && !locked ? '' : 'bg-gray-50/60'}>
                 <td className="pl-4 py-2.5">
                   <input
                     type="checkbox" aria-label={`Select ${name}`} checked={r.selected && !locked} disabled={locked || (op === 'block' && s.kind === 'unchanged')}
@@ -741,7 +781,7 @@ const ProductTable: React.FC<{
                         inputMode={op === 'stock' ? 'numeric' : 'decimal'} aria-label={`${meta.next} for ${p.nameEn}`} aria-invalid={s.kind === 'invalid'}
                         placeholder={op === 'offer' ? 'Offer price' : undefined}
                         onChange={e => onRow(r.key, { value: e.target.value })}
-                        className={`h-9 w-32 px-3 rounded-xl border bg-white font-mono text-sm disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#027864]/30 ${s.kind === 'invalid' ? 'border-red-400' : 'border-gray-300'}`}
+                        className={`h-9 w-32 px-3 rounded-xl border bg-white font-mono text-sm disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#027864]/30 ${s.kind === 'invalid' ? 'border-red-400' : s.warning !== undefined ? 'border-amber-500' : 'border-gray-300'}`}
                       />
                     )}
                 </td>
@@ -770,8 +810,8 @@ const ConfirmStep: React.FC<{
   op: BulkOp; t: ReturnType<typeof tally>; rows: readonly BulkRow[]; states: Map<string, RowState>; ready: readonly ReadyRow[];
   check: { state: 'idle' | 'loading' | 'ok' | 'error'; offer?: BulkOfferPreview; block?: BlockPreview; error?: string };
   offerRejected: Map<string, string>; blockMode: BlockMode; blockReason: ProductBlockReason | ''; marketplaces: readonly string[];
-  applying: { done: number; total: number } | null; applyError?: string;
-}> = ({ op, t, rows, states, ready, check, offerRejected, blockMode, blockReason, marketplaces, applying, applyError }) => {
+  applying: { done: number; total: number } | null; applyError?: string; warnAbovePercent?: number;
+}> = ({ op, t, rows, states, ready, check, offerRejected, blockMode, blockReason, marketplaces, applying, applyError, warnAbovePercent }) => {
   const excluded = rows.filter(r => EXCLUDED_KINDS.includes(states.get(r.key)!.kind));
   // Rows that cannot take the operation are shown unticked: they are not counted as selected.
   const selected = rows.filter(r => r.selected && productOf(r) && !lockedKinds.has(states.get(r.key)!.kind)).length;
@@ -806,6 +846,7 @@ const ConfirmStep: React.FC<{
             offerRejected.size > 0 && `${plural(offerRejected.size, 'row')} rejected by the server check ${offerRejected.size === 1 ? 'is' : 'are'} left out.`].filter(Boolean).join(' ')}
         </p>
       )}
+      {op === 'price' && warnAbovePercent !== undefined && t.warned > 0 && <WarnBanner count={t.warned} percent={warnAbovePercent} />}
       {applying && <p role="status" className="text-xs text-gray-700">{`Applying… ${count(applying.done)} of ${count(applying.total)}. Keep this window open.`}</p>}
       {applyError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">{applyError}</p>}
 
@@ -814,19 +855,27 @@ const ConfirmStep: React.FC<{
         <div className="mt-2 max-h-72 overflow-y-auto rounded-2xl border border-gray-200">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-[#F5F8F7] text-xs font-semibold text-gray-600">
-              <tr><th className="px-4 py-2">Barcode</th><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Old</th><th className="px-3 py-2 text-right">New</th></tr>
+              <tr><th className="px-4 py-2">Barcode</th><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Old</th><th className="px-3 py-2 text-right">New</th>{op === 'price' && <th className="px-3 py-2 text-right">Change</th>}</tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {ready.map(r => {
                 const rejected = offerRejected.get(r.product.id);
+                const warning = states.get(r.key)?.warning;
+                const pct = op === 'price' ? pricePercentChange(r.product.marketplacePrice?.price, r.value!) : null;
                 return (
-                  <tr key={r.key} data-testid="change-row" className={rejected ? 'opacity-60' : ''}>
+                  <tr key={r.key} data-testid="change-row" data-warning={warning !== undefined || undefined} className={rejected ? 'opacity-60' : warning !== undefined ? 'bg-amber-50' : ''}>
                     <td className="px-4 py-2 font-mono text-xs">{r.product.barcode}</td>
                     <td className="px-3 py-2">{r.product.nameEn}{rejected && <span className="block text-xs text-red-700">{rejected}</span>}</td>
                     <td className="px-3 py-2 text-right font-mono text-gray-500">{currentOf(op, r.product).text}</td>
                     <td className="px-3 py-2 text-right font-mono font-semibold text-gray-900">
                       {op === 'block' ? (blockMode === 'block' ? 'Blocked' : 'Not blocked') : valueText(op, r.value!)}
                     </td>
+                    {op === 'price' && (
+                      <td className={`px-3 py-2 text-right font-mono whitespace-nowrap ${warning !== undefined ? 'font-bold text-amber-800' : 'text-gray-600'}`}>
+                        {warning !== undefined && <AlertTriangle className="inline w-3.5 h-3.5 mr-1 -mt-0.5 text-amber-600" aria-label="Over the warning threshold" />}
+                        {pct === null ? (warning ?? '—') : percentText(pct)}
+                      </td>
+                    )}
                   </tr>
                 );
               })}

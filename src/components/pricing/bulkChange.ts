@@ -1,7 +1,7 @@
 import {
-  BULK_PERCENT_DECREASE_MAX, BULK_PERCENT_INCREASE_MAX, BULK_PRICE_LIMIT, BULK_PRODUCT_IDS_MAX, PRICE_CHANGE_MAX,
-  type BulkAction, type BulkActionType, type BulkApplyResult, type BulkPreview, type BulkPriceRequest, type BulkRounding,
-  type PricingMarketplaceId,
+  BULK_PERCENT_DECREASE_MAX, BULK_PERCENT_INCREASE_MAX, BULK_PRICE_LIMIT, BULK_PRODUCT_IDS_MAX, BULK_WARN_PERCENT_MAX, PRICE_CHANGE_MAX,
+  type BulkAction, type BulkActionType, type BulkApplyResult, type BulkPreview, type BulkPriceRequest, type BulkPriceRow, type BulkRounding,
+  type PricingMarketplaceId, type PricingSettings,
 } from '../../api/pricing';
 import type { ReconReference } from '../../api/recon';
 import { MARKETPLACE_NAMES } from '../../lib/pricing';
@@ -167,7 +167,49 @@ export function buildBulkRequest(f: BulkForm): BuiltRequest {
   };
 }
 
-const roundedText = (r: BulkRounding) => (r === 'none' ? ', not rounded' : `, rounded to ${r}`);
+// ───────── Bulk: the price-change warning threshold ─────────
+
+/** The threshold until the store chooses one (the backend's own default), and while its settings are not known. */
+export const WARN_PERCENT_DEFAULT = 20;
+
+/**
+ * The text a bulk screen's threshold field starts with: the store's setting (Pricing → Bulk price change warning),
+ * '' when the store turned the warning off, the default when the setting is not known (not loaded, an older server).
+ */
+export function storeWarnText(settings: Pick<PricingSettings, 'bulkWarnPercent'> | undefined): string {
+  const v = settings?.bulkWarnPercent;
+  if (v === null) return '';
+  return String(v ?? WARN_PERCENT_DEFAULT);
+}
+
+/** The threshold field: empty = no warning; otherwise above 0, at most BULK_WARN_PERCENT_MAX, 3 decimals. */
+export function readWarnPercent(text: string): { value?: number; error?: string } {
+  if (!text.trim()) return {};
+  return readNumber(text, {
+    empty: '', min: 0, minInclusive: false, max: BULK_WARN_PERCENT_MAX,
+    range: `Enter a percent above 0 and at most ${count(BULK_WARN_PERCENT_MAX)}, or leave it empty for no warning`,
+  });
+}
+
+/**
+ * Whether a change moves the price by MORE than `percent` % of the old price, up or down: the server's rule, in whole
+ * fils (a move of exactly the threshold is not over it; any move from a price of 0 is).
+ */
+export function movesMoreThan(r: Pick<BulkPriceRow, 'oldPrice' | 'newPrice'>, percent: number): boolean {
+  const from = Math.round(r.oldPrice * 1000);
+  const d = Math.round(r.newPrice * 1000) - from;
+  if (from <= 0) return d !== 0;
+  return Math.abs(d) * 100_000 > Math.round(percent * 1000) * from;
+}
+
+/** "+25%", "−12.5%", or '—' with no percent (an old price of 0, or an older server). */
+export function percentText(p: number | null | undefined): string {
+  if (p === null || p === undefined || !Number.isFinite(p)) return '—';
+  if (p === 0) return '0%';
+  return `${p > 0 ? '+' : '−'}${Math.abs(p).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+}
+
+const roundedText = (r: BulkRounding) =>(r === 'none' ? ', not rounded' : `, rounded to ${r}`);
 
 /**
  * The action in plain words, as the preview's heading: "Increase by 5%, rounded to 0.25", "Decrease by 0.50 QAR, not

@@ -17,7 +17,7 @@ import { qatarToday } from '../pricing/offerTable';
 import { percentText, readWarnPercent } from '../pricing/bulkChange';
 import { invalidateStock } from '../stock/queries';
 import {
-  BULK_BARCODES_MAX, currentOf, fillSelected, initialValue, lookupBarcode, lookupBarcodes, parseBarcodes, plural, pricePercentChange, productOf, rowState, tally, valueText,
+  BULK_BARCODES_MAX, currentOf, fillSelected, initialValue, lookupBarcode, lookupBarcodes, normalPriceText, parseBarcodes, plural, pricePercentChange, productOf, rowState, tally, valueText,
   type BlockMode, type BulkOp, type BulkRow, type ParsedBarcodes, type RowContext, type RowState,
 } from './barcodeBulk';
 import {
@@ -749,6 +749,7 @@ const ProductTable: React.FC<{
             </th>
             <th className="px-3 py-3">Barcode</th>
             <th className="px-3 py-3">Product</th>
+            {op === 'offer' && <th className="px-3 py-3 text-right">Current price (QAR)</th>}
             <th className="px-3 py-3 text-right">{meta.current}</th>
             <th className="px-3 py-3">{meta.next}</th>
             <th className="px-3 py-3">Status</th>
@@ -770,6 +771,7 @@ const ProductTable: React.FC<{
                 </td>
                 <td className="px-3 py-2.5 font-mono text-xs text-gray-900 whitespace-nowrap">{r.barcodeText}</td>
                 <td className="px-3 py-2.5 min-w-[14rem]"><ProductCell row={r} /></td>
+                {op === 'offer' && <td className="px-3 py-2.5 text-right font-mono text-gray-900 whitespace-nowrap" data-testid="current-price">{p ? normalPriceText(p) : '—'}</td>}
                 <td className="px-3 py-2.5 text-right font-mono text-gray-700 whitespace-nowrap" data-testid="current-value">{p ? currentOf(op, p).text : '—'}</td>
                 <td className="px-3 py-2.5">
                   {!p ? <span className="text-gray-400">—</span>

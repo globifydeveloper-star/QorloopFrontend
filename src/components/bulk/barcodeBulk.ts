@@ -256,6 +256,12 @@ export function currentOf(op: BulkOp, p: ProductItem): { text: string; value: nu
   }
 }
 
+/** Bulk offer's "Current price" column: the normal price (without an offer), which the offer price must be below. */
+export function normalPriceText(p: ProductItem): string {
+  const n = normalPriceOf(p);
+  return n === null ? '—' : priceText(n);
+}
+
 /** The value a row starts with: today's price or stock (so a row nobody edits is "No change"), else empty. */
 export function initialValue(op: BulkOp, p: ProductItem | undefined, pasted?: string): string {
   if (!p) return '';

@@ -34,7 +34,8 @@ const mount = (path: string, ui: React.ReactNode = <App />) => {
 };
 const where = () => screen.getByTestId('where').textContent;
 const sidebar = () => within(document.querySelector('aside') as HTMLElement);
-const navLabels = () => sidebar().getAllByRole('button').map((b) => b.textContent?.trim() ?? '').filter(Boolean);
+// Navigation entries only: the account button at the bottom (name and role) is not one.
+const navLabels = () => sidebar().getAllByRole('button').filter((b) => b.getAttribute('aria-label') !== 'Your account').map((b) => b.textContent?.trim() ?? '').filter(Boolean);
 
 beforeEach(() => {
   // Screens wired to the backend (Team) stay loading; no request may reach a real server.
@@ -76,6 +77,7 @@ describe('Category mapping is removed from the navigation', () => {
     mount('/');
     openAdmin();
     expect(navLabels()).toEqual([...DAILY.map(([label]) => label), 'Admin', ...ADMIN.map(([label]) => label)]);
+    expect(sidebar().getByRole('button', { name: 'Your account' })).toBeTruthy();
     expect(sidebar().queryByText(/category mapping/i)).toBeNull();
     expect(screen.queryByText(/category mapping/i)).toBeNull();
   });

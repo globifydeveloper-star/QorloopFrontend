@@ -193,13 +193,19 @@ export const Sidebar: React.FC = () => {
       {/* Bottom */}
       <div className="pt-3 mt-6 border-t border-[#8CFFE7]/10">
         <div className="mt-2 flex items-center gap-2.5 rounded-xl bg-white/[0.05] px-3 py-2.5">
-          <div className="w-8 h-8 rounded-full bg-[#D9D9D9] text-[#06443D] text-xs font-bold flex items-center justify-center shrink-0">
-            {initials}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[0.875rem] font-semibold text-white truncate">{userName}</div>
-            <div className="text-[0.75rem] text-[#8FB8B0] truncate">{roleLabel}</div>
-          </div>
+          <button
+            type="button" onClick={() => { navigate('account'); mobileNav.close(); }} title="Your account" aria-label="Your account"
+            aria-current={currentView === 'account' ? 'page' : undefined}
+            className="min-w-0 flex-1 flex items-center gap-2.5 text-left rounded-lg -m-1 p-1 hover:bg-white/10"
+          >
+            <span className="w-8 h-8 rounded-full bg-[#D9D9D9] text-[#06443D] text-xs font-bold flex items-center justify-center shrink-0">
+              {initials}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.875rem] font-semibold text-white truncate">{userName}</span>
+              <span className="block text-[0.75rem] text-[#8FB8B0] truncate">{roleLabel}</span>
+            </span>
+          </button>
           <button onClick={logout} title="Sign out" className="p-1 rounded-md text-[#7FA8A0] hover:text-white hover:bg-white/10">
             <LogOut className="w-4 h-4" />
           </button>

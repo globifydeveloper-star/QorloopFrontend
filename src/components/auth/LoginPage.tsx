@@ -48,6 +48,7 @@ export const LoginPage: React.FC = () => {
     <AuthLayout title="Welcome back" subtitle="Sign in to your Qorloop workspace.">
       <form onSubmit={e => { e.preventDefault(); login.mutate(); }} className="space-y-4" noValidate>
         {params.get('reset') && !ended && <FormNotice>Your password was changed. Sign in with the new one.</FormNotice>}
+        {params.get('email') && !ended && <FormNotice>Your sign-in email was changed. Sign in with your new email and your current password.</FormNotice>}
         {ended && <FormError error={new Error(ended)} message={ended} />}
         <Field label="Work email" icon={Mail} type="email" autoComplete="username" value={email} onChange={setEmail} required autoFocus />
         <Field

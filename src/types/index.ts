@@ -22,6 +22,7 @@ export type ViewType =
   | 'stock-conflicts'
   | 'negative-stock'
   | 'team'
+  | 'account'
   | 'how-it-works'
   | 'update-files';
 

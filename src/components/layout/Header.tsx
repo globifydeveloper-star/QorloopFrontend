@@ -23,6 +23,7 @@ export const VIEW_TITLES: Record<ViewType, [Crumb, string]> = {
   'column-mapping': [UPLOADS, 'Match columns'],
   'update-files': [WORKSPACE, 'Update files'],
   'how-it-works': [WORKSPACE, 'How it works'],
+  account: [WORKSPACE, 'Your account'],
   reports: [REPORTS, 'Stock mismatches'],
   'reports-stock': [REPORTS, 'Stock mismatches'],
   'reports-price-discrepancies': [REPORTS, 'Price discrepancies'],

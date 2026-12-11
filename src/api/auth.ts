@@ -24,6 +24,9 @@ export const authApi = {
     api<{ success: boolean }>('/api/auth/password/forgot', { method: 'POST', body: { email }, expectUnauthorized: true }),
   resetPassword: (token: string, password: string) =>
     api<{ success: boolean }>('/api/auth/password/reset', { method: 'POST', body: { token, password }, expectUnauthorized: true }),
+  /** The link emailed to a new sign-in address. Switches the address and signs the user out everywhere. */
+  confirmEmail: (token: string) =>
+    api<{ success: boolean }>('/api/auth/email/confirm', { method: 'POST', body: { token }, expectUnauthorized: true }),
 
   /** "Confirm it's you" inside a session. A real SESSION_EXPIRED still signs the user out; wrong codes do not. */
   startStepUp: () => api<StepUpStart>('/api/auth/step-up/start', { method: 'POST', stepUp: false, expectedCodes: OTP_CODES }),

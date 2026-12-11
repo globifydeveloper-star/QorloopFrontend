@@ -163,24 +163,13 @@ describe('dashboard (DASH-001)', () => {
     expect(fresh.className).toContain('amber');
     expect(t.getByText('Uploaded 01 Nov 2026, 21:00')).toBeTruthy();
 
-    // Most urgent stock rows: the server's order, urgent (red) before lost sales (amber), in words with an icon.
-    const attention = within(t.getByRole('region', { name: 'Needs attention on Talabat' }));
-    const items = await attention.findAllByTestId('attention-row');
-    expect(items.map(li => li.getAttribute('data-issue'))).toEqual(['available_but_out_of_stock', 'unavailable_but_in_stock']);
-    expect(items[0].textContent).toContain('Available but out of stock');
-    expect(items[0].querySelector('span')!.className).toContain('red');
-    expect(items[0].querySelector('svg')).toBeTruthy();
-    expect(items[1].textContent).toContain('Lost sales');
-    expect(items[1].querySelector('span')!.className).toContain('amber');
-    expect(within(items[0]).getByRole('link', { name: 'Product 1' }).getAttribute('href')).toBe('/catalogue/1');
-    expect(attention.getByRole('link', { name: /See all 3 stock issues/ }).getAttribute('href')).toBe('/reports/stock?marketplace=talabat&reference=marketplace');
-
-    // Only Talabat is open: one rows request, for its 5 most urgent rows.
-    expect(calls(isRows).map(c => params(c[0] as string))).toEqual([{ marketplaceId: 'talabat', type: 'stock', reference: 'marketplace', limit: '5' }]);
+    // No "Most urgent stock issues" list: the stock report has the rows, so the Dashboard asks for none.
+    expect(screen.queryByText('Most urgent stock issues')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Needs attention on Talabat' })).toBeNull();
+    expect(calls(isRows)).toHaveLength(0);
 
     openTab('Snoonu');
     expect(screen.queryByRole('region', { name: 'Talabat' })).toBeNull();
-    expect(card('Snoonu').getByText('No stock issues on Snoonu.')).toBeTruthy();
     expect(card('Snoonu').getByTestId('freshness').textContent).toBe('Snoonu data is 2 hours old');
     expect(card('Snoonu').getByTestId('freshness').className).not.toContain('amber');
     expect(card('Snoonu').getByTestId('count-stock').textContent).toBe('All good');
@@ -228,24 +217,13 @@ describe('dashboard (DASH-001)', () => {
     expect(await screen.findByRole('region', { name: 'Talabat' })).toBeTruthy();
   });
 
-  it('shows an error inside a card when its needs-attention rows fail', async () => {
-    handler = (u, i) => (isRows(u, method(i)) ? fail(500, 'boom') : backend(u, i));
-    renderAt('/', <DashboardView />);
-    const attention = within(await screen.findByRole('region', { name: 'Needs attention on Talabat' }));
-    expect((await attention.findByRole('alert')).textContent).toContain('We could not load the stock issues');
-    expect(card('Talabat').getByTestId('count-stock').textContent).toBe('3 products');
-  });
-
   it('hides what the permissions do not allow', async () => {
     perms.delete('pricing.edit');
     perms.delete('uploads.upload');
     perms.delete('products.view');
     renderAt('/', <DashboardView />);
-    const attention = within(await screen.findByRole('region', { name: 'Needs attention on Talabat' }));
-    await attention.findAllByTestId('attention-row');
+    await screen.findByRole('region', { name: 'Talabat' });
     expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
-    expect(attention.queryByRole('link', { name: 'Product 1' })).toBeNull();
-    expect(attention.getByText('Product 1')).toBeTruthy();
     openTab('Keeta');
     expect(card('Keeta').queryByRole('button', { name: 'Upload Keeta file' })).toBeNull();
     expect(card('Keeta').getByText('Upload a Keeta file to compare')).toBeTruthy();
@@ -494,29 +472,6 @@ describe('marketplace values next to the catalogue values', () => {
 
   it('the global setup kept every VITE_REAL_* flag off', () => {
     expect(FLAGS_AT_LOAD).toEqual(REAL_FLAGS.map(() => ''));
-  });
-
-  it('Dashboard "Needs attention": catalogue and marketplace values for each problem type, the problem label and the file note', async () => {
-    handler = rowsWith(STOCK_CASES);
-    renderAt('/', <DashboardView />);
-    const attention = within(await screen.findByRole('region', { name: 'Needs attention on Talabat' }));
-    const items = await attention.findAllByTestId('attention-row');
-    expect(items).toHaveLength(4);
-    const [a, b, c, d] = items.map(el => within(el));
-    expect(a.getByText('Available but out of stock')).toBeTruthy();
-    expect(text(a, 'value-own')).toBe('Catalogue: Unavailable (stock 0)');
-    expect(text(a, 'value-marketplace')).toBe('Marketplace: Available');
-    expect(b.getByText('Lost sales')).toBeTruthy();
-    expect(text(b, 'value-own')).toBe('Catalogue: Available (stock 9)');
-    expect(text(b, 'value-marketplace')).toBe('Marketplace: Unavailable');
-    expect(text(c, 'value-own')).toBe('Catalogue: Unavailable (stock 0)');
-    expect(text(c, 'value-marketplace')).toBe('Marketplace: Available');
-    expect(text(d, 'value-marketplace')).toBe('Marketplace: Not in the file');
-    // Availability uses the app's badge (icon + word), never colour alone.
-    expect(a.getByTestId('value-marketplace').querySelector('svg')).toBeTruthy();
-    expect(attention.getByTestId('file-note').textContent).toBe('Marketplace values are from the latest Talabat file, uploaded 01 Nov 2026, 21:00 (Qatar time).');
-    // Stacked on a phone, side by side from the sm breakpoint.
-    expect(a.getByTestId('value-own').parentElement!.className).toContain('flex-col sm:flex-row');
   });
 
   it('stock report: a Marketplace column next to the catalogue column, "Not in the file" when the file has no listing', async () => {

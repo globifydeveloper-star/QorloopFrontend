@@ -20,7 +20,6 @@ vi.mock('../../../auth/AuthContext', () => ({ useAuth: () => ({ can: (p: string)
 const app = { showToast: vi.fn(), openUploadModal: vi.fn(), navigate: vi.fn(), compareReference: 'marketplace', setCompareReference: vi.fn() };
 vi.mock('../../../context/AppContext', () => ({ useApp: () => app }));
 
-import { DashboardView } from '../../views/DashboardView';
 import { StockMismatchesView } from '../../views/StockMismatchesView';
 import { PriceDiscrepanciesView } from '../../views/PriceDiscrepanciesView';
 import { reconTiming } from '../shared';
@@ -191,18 +190,10 @@ describe('quick edit drawer', () => {
     expect(FLAGS_AT_LOAD).toEqual(REAL_FLAGS.map(() => ''));
   });
 
-  it('opens from a Dashboard "Needs attention" row with the stock sections; Esc closes and focus returns to the row', async () => {
+  it('opens from a stock report row with the stock sections; Esc closes and focus returns to the row', async () => {
     ['files.view', 'files.preview', 'files.generate'].forEach(p => perms.add(p));
-    renderAt('/', <DashboardView />);
-    const card = within(await screen.findByRole('region', { name: 'Needs attention on Talabat' }));
-    const edit = await card.findByRole('button', { name: 'Edit Product 1' });
-    expect(card.getAllByRole('link', { name: 'Prepare Unavailable update' })[0].getAttribute('href'))
-      .toBe('/files?marketplace=talabat&kind=stock&scope=mismatches&reference=marketplace&from=stock-mismatch');
-    // A click on the row itself opens it too; the product link inside the row does not.
-    fireEvent.click(card.getAllByTestId('attention-row')[1]);
-    expect(await screen.findByRole('dialog', { name: 'Product 2' })).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    renderAt('/reports/stock?marketplace=talabat', <StockMismatchesView />);
+    const edit = await screen.findByRole('button', { name: 'Edit Product 1' });
 
     edit.focus();
     fireEvent.click(edit);
@@ -232,8 +223,8 @@ describe('quick edit drawer', () => {
 
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(card.getByRole('button', { name: 'Edit Product 1' }));
-    expect(screen.getByTestId('where').textContent).toBe('/');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Product 1' }));
+    expect(screen.getByTestId('where').textContent).toBe('/reports/stock?marketplace=talabat');
   });
 
   it('opens from a stock report row click and moves with Previous / Next and J / K, staying in the list', async () => {

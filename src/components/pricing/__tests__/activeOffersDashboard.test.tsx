@@ -26,8 +26,14 @@ describe('dashboard active offers', () => {
       items: url.includes('page=1') ? [offer(1)] : [offer(2)] }));
     mount();
     const region = within(screen.getByRole('region', { name: 'Offers running now' }));
+    // Closed at first, the size of the Negative inventory card: the card itself opens the list.
+    await waitFor(() => expect(region.getByTestId('offers-count').textContent).toBe('2'));
+    const toggle = region.getByRole('button', { name: /Offers running now/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(region.queryByText('Product 1')).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(await region.findByText('Product 1')).toBeTruthy();
-    expect(region.getByText('2 running')).toBeTruthy();
     expect(region.getByRole('link', { name: 'Product 1' }).getAttribute('href')).toBe('/catalogue/00000000-0000-4000-8000-000000000001');
     expect(region.getByText('No end date')).toBeTruthy();
     expect(region.getByRole('button', { name: 'Show more (1 of 2)' })).toBeTruthy();
@@ -35,6 +41,8 @@ describe('dashboard active offers', () => {
     expect(await region.findByText('Product 2')).toBeTruthy();
     expect(region.getAllByText('7.50')).toHaveLength(2);
     expect(region.queryByRole('button', { name: /Show more/ })).toBeNull();
+    fireEvent.click(toggle);
+    expect(region.queryByText('Product 1')).toBeNull();
   });
 
   it('shows an empty state and recovers from an API failure', async () => {
@@ -44,6 +52,8 @@ describe('dashboard active offers', () => {
     expect(await region.findByRole('alert')).toBeTruthy();
     fireEvent.click(region.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(region.getByText('No offers are running now.')).toBeTruthy());
-    expect(region.getByText('0 running')).toBeTruthy();
+    expect(region.getByTestId('offers-count').textContent).toBe('0');
+    // Nothing to open with no offers.
+    expect((region.getByRole('button', { name: /Offers running now/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

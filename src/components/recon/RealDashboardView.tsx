@@ -12,16 +12,10 @@ import { realCatalogueEnabled } from '../../lib/features';
 import { ActiveOffersDashboard } from '../pricing/ActiveOffersDashboard';
 import { EmptyState, ErrorState, LoadingState } from '../common/States';
 import { HOW_IT_WORKS } from '../../content/howItWorks';
-import { QuickEditButton, QuickEditDrawer, rowClickOpens } from './QuickEditDrawer';
-import { stockFileLink } from './stockFileLink';
 import { MarketplaceComparisonCard } from './MarketplaceComparisonCard';
 import {
-  NoReconAccess, RecomputeBanner, REFERENCE_IN_TEXT, RowValues, STOCK_ISSUE_META, fileNote, freshnessText, marketplaceName, qatarDateTime,
-  useRecomputeState, useReconRows, useReconSummary,
+  NoReconAccess, RecomputeBanner, REFERENCE_IN_TEXT, freshnessText, marketplaceName, qatarDateTime, useRecomputeState, useReconSummary,
 } from './shared';
-
-/** Rows shown under "Most urgent stock issues"; the full list is the stock report. */
-export const ATTENTION_ROWS = 5;
 
 /** A report link that keeps the marketplace and the compare choice (reference=erp opens Advanced on the report). */
 export const reportLink = (kind: 'stock' | 'price', marketplaceId: string, reference: ReconReference) =>
@@ -85,7 +79,13 @@ const Dashboard: React.FC = () => {
 
       <RecomputeBanner state={recomputeState} />
 
-      {data && <NegativeStockCard count={data.negativeStock ?? 0} />}
+      {/* Store-wide cards: Negative inventory (hidden at 0) and the offers running now, side by side. */}
+      {((data && (data.negativeStock ?? 0) > 0) || can('pricing.view')) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+          {data && <NegativeStockCard count={data.negativeStock ?? 0} />}
+          {can('pricing.view') && <ActiveOffersDashboard />}
+        </div>
+      )}
 
       {summary.isPending ? (
         <LoadingState label="Loading the comparison…" rows={4} />
@@ -132,20 +132,10 @@ const Dashboard: React.FC = () => {
       )}
 
       {/* Below: the two marketplaces compared with each other (needs the real catalogue: GET /api/products),
-          with the running offers in a side panel next to it. */}
-      {(() => {
-        // The comparison card shows only with two marketplaces that have a file; otherwise the offers take the row.
-        const compare = data && realCatalogueEnabled() && can('products.view') && data.marketplaces.filter(m => m.hasData).length >= 2
-          ? <MarketplaceComparisonCard marketplaces={data.marketplaces} /> : null;
-        const offers = can('pricing.view') ? <ActiveOffersDashboard /> : null;
-        if (!compare || !offers) return <>{compare}{offers}</>;
-        return (
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-            <div className="xl:col-span-2 min-w-0">{compare}</div>
-            <aside className="min-w-0">{offers}</aside>
-          </div>
-        );
-      })()}
+          shown only with two marketplaces that have a file. */}
+      {data && realCatalogueEnabled() && can('products.view') && data.marketplaces.filter(m => m.hasData).length >= 2 && (
+        <MarketplaceComparisonCard marketplaces={data.marketplaces} />
+      )}
     </div>
   );
 };
@@ -205,7 +195,7 @@ type Issue = {
   pillTone: string;
 };
 
-/** One marketplace: KPI cards, what needs attention and the most urgent stock rows. */
+/** One marketplace: KPI cards and what needs attention. */
 const MarketplacePanel: React.FC<{ summary: ReconMarketplaceSummary; reference: ReconReference }> = ({ summary: s, reference }) => {
   const { can } = useAuth();
   const name = marketplaceName(s.marketplaceId);
@@ -305,8 +295,6 @@ const MarketplacePanel: React.FC<{ summary: ReconMarketplaceSummary; reference: 
           ))}
         </ul>
       </div>
-
-      <NeedsAttention summary={s} reference={reference} />
     </>,
   );
 };
@@ -325,76 +313,3 @@ const Kpi: React.FC<{ label: string; value: number; testId: string; Icon: React.
 export const notListedLink = (marketplaceId: string) =>
   `${pathFor('catalogue')}?${new URLSearchParams({ marketplace: marketplaceId, notListed: '1' })}`;
 
-/** The most urgent stock rows, in the server's order (available but out of stock first, then lost sales). */
-const NeedsAttention: React.FC<{ summary: ReconMarketplaceSummary; reference: ReconReference }> = ({ summary: s, reference }) => {
-  const { can } = useAuth();
-  const rows = useReconRows({ marketplaceId: s.marketplaceId, type: 'stock', reference }, { enabled: s.stock > 0, limit: ATTENTION_ROWS });
-  const items = rows.data?.pages[0]?.items ?? [];
-  const name = marketplaceName(s.marketplaceId);
-  // Quick edit loads the product and its stock, so it needs products.view.
-  const editable = can('products.view');
-  const [editing, setEditing] = useState<string | null>(null);
-
-  return (
-    <div aria-label={`Needs attention on ${name}`} role="region" className="bg-white border border-gray-200 rounded-2xl shadow-xs px-5 py-4">
-      <h2 className="text-sm font-bold text-gray-900">Most urgent stock issues</h2>
-      {s.stock > 0 && <p data-testid="file-note" className="mt-0.5 text-xs text-gray-500">{fileNote(s)}</p>}
-      {s.stock === 0 ? (
-        <p className="mt-2 text-xs text-gray-500">No stock issues on {name}.</p>
-      ) : rows.isPending ? (
-        <LoadingState label={`Loading ${name} stock issues…`} rows={2} />
-      ) : rows.isError ? (
-        <div role="alert" className="mt-2 text-xs text-red-700 flex items-center gap-2">
-          We could not load the stock issues. <button onClick={() => void rows.refetch()} className="font-semibold underline">Try again</button>
-        </div>
-      ) : (
-        <ul className="mt-2 divide-y divide-gray-100">
-          {items.map(r => {
-            const meta = r.stockIssue ? STOCK_ISSUE_META[r.stockIssue] : undefined;
-            return (
-              <li
-                key={r.productId} data-testid="attention-row" data-issue={r.stockIssue ?? ''}
-                onClick={editable ? e => { if (rowClickOpens(e)) setEditing(r.productId); } : undefined}
-                className={`py-2.5 flex flex-col sm:flex-row sm:items-start lg:flex-col 2xl:flex-row gap-1.5 sm:gap-3 text-sm ${editable ? 'cursor-pointer hover:bg-gray-50' : ''}`}
-              >
-                {meta && (
-                  <span className={`self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[0.75rem] font-semibold whitespace-nowrap ${meta.tone}`}>
-                    <meta.Icon className="w-3 h-3" aria-hidden /> {meta.label}
-                  </span>
-                )}
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="truncate">
-                    {can('products.view')
-                      ? <Link to={pathFor('product-detail', r.productId)} className="font-semibold text-gray-900 hover:text-[#027864] hover:underline">{r.nameEn}</Link>
-                      : <span className="font-semibold text-gray-900">{r.nameEn}</span>}
-                    <span className="ml-2 font-mono text-xs text-gray-500">{r.barcode}</span>
-                  </div>
-                  <RowValues row={r} kind="stock" reference={reference} />
-                </div>
-                <span className="self-start flex flex-wrap items-center gap-2">
-                  {can('files.view') && can('files.preview') && can('files.generate') && r.stockIssue && (
-                    <Link to={stockFileLink(s.marketplaceId, reference)} className="text-xs font-semibold text-[#027864] hover:underline">
-                      Prepare {r.stockIssue === 'available_but_out_of_stock' ? 'Unavailable' : 'Available'} update
-                    </Link>
-                  )}
-                  {editable && <QuickEditButton row={r} onOpen={setEditing} />}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {s.stock > 0 && (
-        <Link to={reportLink('stock', s.marketplaceId, reference)} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-[#027864] hover:underline">
-          See all {s.stock} stock {s.stock === 1 ? 'issue' : 'issues'} <ChevronRight className="w-3.5 h-3.5" aria-hidden />
-        </Link>
-      )}
-      {editing && (
-        <QuickEditDrawer
-          list={{ kind: 'stock', rows: items, summary: s, reference, more: s.stock > items.length }}
-          productId={editing} onNavigate={setEditing} onClose={() => setEditing(null)}
-        />
-      )}
-    </div>
-  );
-};

@@ -59,7 +59,7 @@ export const QuickEditButton: React.FC<{ row: ReconRow; onOpen: (productId: stri
 export const rowClickOpens = (e: React.MouseEvent) => !(e.target instanceof Element && e.target.closest('a, button, input, select, label'));
 
 /**
- * The "Quick edit" drawer for one mismatch row (Dashboard "Needs attention", stock and price reports): what differs, and
+ * The "Quick edit" drawer for one mismatch row (stock and price reports): what differs, and
  * the existing stock panel or price editor to fix it without leaving the page. Saves go through those components, which
  * refresh the product, the lists and the comparison (expectRecompute); the drawer then says "Saved. The comparison is
  * updating…" until the recompute lands. Rows are never removed here: the list changes only when the comparison does.

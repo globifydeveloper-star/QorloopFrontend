@@ -349,6 +349,9 @@ describe('barcode bulk update: offer', () => {
     const d = await open('Bulk offer…', 'Bulk offer');
     paste(d, '6686\n6538');
     await d.findByTestId('match-summary');
+    // Each row shows today's normal price next to its current offer, the price an offer must be below.
+    expect(d.getByRole('columnheader', { name: 'Current price (QAR)' })).toBeTruthy();
+    expect(rowOf(d, 'Breathable Cat Harness').getByTestId('current-price').textContent).toBe('121.00');
     fireEvent.change(d.getByRole('textbox', { name: 'Offer price (QAR) for Royal Canin Cat Food 400g' }), { target: { value: '25' } });
     fireEvent.change(d.getByRole('textbox', { name: 'Offer price (QAR) for Breathable Cat Harness' }), { target: { value: '100' } });
     expect(rowOf(d, 'Royal Canin Cat Food 400g').getByTestId('row-status').textContent).toBe('Enter an end date');
